@@ -29,12 +29,16 @@ export async function generateMetadata({ searchParams }) {
     return {
       title: `Search results for "${query}" | ${SITE_NAME}`,
       description: `Browse matching products for "${query}" at ${SITE_NAME} with best prices and fast shipping.`,
+      alternates: { canonical: '/search' },
+      robots: { index: false, follow: true },
     };
   }
 
   return {
     title: `Search Products | ${SITE_NAME}`,
     description: `Search quality kitchenware, household items, tools, and unique lifestyle essentials at ${SITE_NAME}.`,
+    alternates: { canonical: '/search' },
+    robots: { index: false, follow: true },
   };
 }
 

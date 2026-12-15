@@ -74,6 +74,7 @@ import { getPrimaryProductImage } from '@/lib/productImages';
 import { cn } from '@/lib/utils';
 import { calculateCheckoutPricing } from '@/lib/checkoutPricing';
 import { formatPrice, getSellingPrice } from '@/lib/pricing';
+import { createWhatsAppUrl } from '@/lib/whatsapp';
 import styles from './CheckoutClient.module.css';
 
 const formatPriceLabel = formatPrice;
@@ -573,7 +574,11 @@ export default function CheckoutClient({ settings }) {
   const [couponLoading, setCouponLoading] = useState(false);
   const [couponError, setCouponError] = useState('');
   const isCodAllowed = settings?.codEnabled !== false;
-  const [paymentMethod, setPaymentMethod] = useState(isCodAllowed ? 'cod' : (settings?.bankDepositEnabled ? 'bank' : 'cod'));
+  // Bank Deposit is offered only when it is switched on AND account details exist,
+  // the same rule the server applies in submitOrderAction.
+  const isBankDepositAvailable =
+    settings?.bankDepositEnabled === true && String(settings?.bankDepositAccountDetails || '').trim().length > 0;
+  const [paymentMethod, setPaymentMethod] = useState(isCodAllowed ? 'cod' : (isBankDepositAvailable ? 'bank' : 'cod'));
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1109,6 +1114,8 @@ export default function CheckoutClient({ settings }) {
           isOpen={!!orderState.orderId} 
           onClose={handleModalClose} 
           orderId={orderState.orderId} 
+          paymentMethod={orderState.paymentMethod}
+          whatsappUrl={orderState.whatsappUrl}
         />
       </div>
     );
@@ -1456,7 +1463,7 @@ export default function CheckoutClient({ settings }) {
                 )}
 
                 {/* Bank Deposit */}
-                {settings?.bankDepositEnabled && (
+                {isBankDepositAvailable && (
                   <div
                     id="payment-bank"
                     role="radio"
@@ -1480,7 +1487,7 @@ export default function CheckoutClient({ settings }) {
                         <p className="font-semibold">
                           Send payment slip to:{' '}
                           <a
-                            href={`https://wa.me/${settings?.whatsappNumber?.replace(/\D/g, '')}`}
+                            href={createWhatsAppUrl(settings?.whatsappNumber)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-primary hover:underline"
@@ -1489,7 +1496,7 @@ export default function CheckoutClient({ settings }) {
                           </a>
                         </p>
                         <div className={styles.bankInfoCode}>
-                          {settings?.bankDepositAccountDetails || 'Account details will appear here.'}
+                          {settings.bankDepositAccountDetails}
                         </div>
                       </div>
                     )}

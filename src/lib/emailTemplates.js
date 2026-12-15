@@ -3,6 +3,7 @@ import { EMAIL_CID, cidSrc } from '@/lib/emailInlineAssets';
 import { getSiteUrl } from '@/lib/siteUrl';
 import Settings from '@/models/Settings';
 import { SITE_NAME } from '@/lib/siteSeo';
+import { getPaymentMethodLabel, PAYMENT_METHODS, resolvePaymentMethod } from '@/lib/payment';
 
 const SETTINGS_KEY = 'site-settings';
 const DEFAULT_BASE_URL = getSiteUrl();
@@ -22,6 +23,11 @@ const DEFAULT_BRANDING = {
 };
 
 const FONT = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+
+function getEmailPaymentInfo(order) {
+  const isBankDeposit = resolvePaymentMethod(order) === PAYMENT_METHODS.BANK;
+  return { isBankDeposit, paymentMethodLabel: getPaymentMethodLabel(order) };
+}
 
 function esc(value) {
   return String(value ?? '')
@@ -328,6 +334,7 @@ export async function getEmailBranding() {
  */
 export function generateCustomerOrderConfirmationHtml(order, brandingInput = {}) {
   const branding = { ...DEFAULT_BRANDING, ...brandingInput };
+  const { isBankDeposit, paymentMethodLabel } = getEmailPaymentInfo(order);
   const items = getItems(order, branding.baseUrl);
   const pricing = getPricing(order, items);
   const customerName = getText(order?.customerName, 'Valued Customer');
@@ -430,7 +437,7 @@ export function generateCustomerOrderConfirmationHtml(order, brandingInput = {})
                         <!-- Col 1: Summary -->
                         <td class="stack-col" width="48%" valign="top" style="text-align: left;">
                           <div style="font-size: 11px; font-weight: 800; color: #064e3b; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px;">Summary</div>
-                          <div style="font-size: 12px; font-weight: 700; color: #059669; margin-bottom: 4px;">Ready to Ship (COD)</div>
+                          <div style="font-size: 12px; font-weight: 700; color: #059669; margin-bottom: 4px;">${esc(isBankDeposit ? 'Bank Deposit: payment slip pending' : 'Ready to Ship (COD)')}</div>
                           <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">${esc(orderIdDisplay)} &bull; ${esc(orderDate)}</div>
                           <div style="font-size: 15px; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums;">${esc(formatCurrency(pricing.total))}</div>
                         </td>
@@ -662,6 +669,7 @@ export function generateCustomerOrderConfirmationHtml(order, brandingInput = {})
  */
 export function generateOrderEmailHtml(order, brandingInput = {}) {
   const branding = { ...DEFAULT_BRANDING, ...brandingInput };
+  const { isBankDeposit, paymentMethodLabel } = getEmailPaymentInfo(order);
   const items = getItems(order, branding.baseUrl);
   const pricing = getPricing(order, items);
   const orderIdDisplay = getText(order?.orderId ? `#${order.orderId}` : '#ORDER');
@@ -728,7 +736,7 @@ export function generateOrderEmailHtml(order, brandingInput = {}) {
               </h1>
 
               <div class="admin-price-mobile" style="font-size: 12.5px; font-weight: 800; color: #0f172a; margin-bottom: 10px; font-variant-numeric: tabular-nums; text-align: center; white-space: normal;">
-                ${esc(formatCurrency(pricing.total))} &nbsp;&bull;&nbsp; <span style="font-size: 10px; font-weight: 700; color: #059669; background: #ffffff; padding: 1px 5px; border-radius: 4px; border: 1px solid #c7eedb; vertical-align: middle;">Cash on Delivery</span>
+                ${esc(formatCurrency(pricing.total))} &nbsp;&bull;&nbsp; <span style="font-size: 10px; font-weight: 700; color: #059669; background: #ffffff; padding: 1px 5px; border-radius: 4px; border: 1px solid #c7eedb; vertical-align: middle;">${esc(paymentMethodLabel)}</span>
               </div>
 
               <!-- Open in Dashboard Button -->
@@ -818,7 +826,7 @@ export function generateOrderEmailHtml(order, brandingInput = {}) {
                   <td align="right" style="padding: 2px 0; font-size: 11px; font-weight: 700; color: #059669; font-variant-numeric: tabular-nums;">${pricing.shipping > 0 ? esc(formatCurrency(pricing.shipping)) : 'FREE'}</td>
                 </tr>
                 <tr>
-                  <td style="border-top: 1px solid #e2e8f0; padding: 6px 0 0 0; font-size: 12.5px; font-weight: 800; color: #0f172a;">Total Collectible (COD):</td>
+                  <td style="border-top: 1px solid #e2e8f0; padding: 6px 0 0 0; font-size: 12.5px; font-weight: 800; color: #0f172a;">${esc(isBankDeposit ? 'Total (Bank Deposit, verify slip before dispatch):' : 'Total Collectible (COD):')}</td>
                   <td align="right" style="border-top: 1px solid #e2e8f0; padding: 6px 0 0 0; font-size: 13.5px; font-weight: 800; color: #064e3b; font-variant-numeric: tabular-nums;">${esc(formatCurrency(pricing.total))}</td>
                 </tr>
               </table>

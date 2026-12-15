@@ -9,7 +9,8 @@ import Notification from '@/models/Notification';
 import Order from '@/models/Order';
 import User from '@/models/User';
 import Product from '@/models/Product';
-import { getPhoneRegex, normalizeEmail } from '@/lib/admin';
+import { normalizeEmail } from '@/lib/admin';
+import { getAccountOrderFilter } from '@/lib/orderOwnership';
 import { reviewSchema } from '@/lib/validation';
 
 // GET reviews for a specific product
@@ -83,30 +84,17 @@ export async function POST(req) {
     // Case 1: Authenticated User
     if (session?.user?.email) {
       const email = normalizeEmail(session.user.email);
-      let user = await User.findOne({ email }).select('_id name phone').lean();
+      let user = await User.findOne({ email }).select('_id name').lean();
       if (!user) {
         user = await User.findOneAndUpdate(
           { email },
           { name: session.user.name || 'Customer', email },
           { upsert: true, new: true }
-        ).select('_id name phone').lean();
+        ).select('_id name').lean();
       }
 
       reviewerName = user.name || session.user.name || 'Customer';
       reviewerUserId = user._id;
-
-      const emailRegex = new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-      const orConditions = [
-        { customerEmail: email },
-        { customerEmail: emailRegex }
-      ];
-
-      if (user?.phone) {
-        const phoneRegex = getPhoneRegex(user.phone);
-        if (phoneRegex) {
-          orConditions.push({ customerPhone: { $regex: phoneRegex } });
-        }
-      }
 
       const eligibleOrder = await Order.findOne({
         status: { $in: ['Delivered', 'delivered'] },
@@ -115,7 +103,7 @@ export async function POST(req) {
             productId: { $in: productIdentifiers },
           },
         },
-        $or: orConditions,
+        ...getAccountOrderFilter(email),
       }).select('_id orderId').lean();
 
       if (!eligibleOrder) {

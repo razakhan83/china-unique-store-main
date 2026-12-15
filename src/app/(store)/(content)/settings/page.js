@@ -8,6 +8,7 @@ import { connection } from 'next/server';
 export const metadata = {
   title: 'User Settings | China Unique',
   description: 'Manage your profile and delivery preferences.',
+  robots: { index: false, follow: false },
 };
 
 export default function SettingsPage() {

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { DEFAULT_ORDER_STATUS, normalizeOrderStatus, ORDER_STATUSES } from '@/lib/order-status';
+import { PAYMENT_METHOD_VALUES, PAYMENT_METHODS, PAYMENT_STATUS_VALUES, PAYMENT_STATUSES } from '@/lib/payment';
 
 const OrderSchema = new mongoose.Schema(
     {
@@ -18,6 +19,12 @@ const OrderSchema = new mongoose.Schema(
             type: String,
             required: false,
             lowercase: true,
+        },
+        // true when the order was placed without signing in. customerEmail is then only a
+        // contact address and gives no account access (see lib/orderOwnership.js).
+        isGuestOrder: {
+            type: Boolean,
+            required: false,
         },
         customerName: {
             type: String,
@@ -39,10 +46,17 @@ const OrderSchema = new mongoose.Schema(
             type: String,
             required: false,
         },
+        // How the customer chose to pay at checkout. Older orders have no value here;
+        // lib/payment.js infers it from paymentStatus when reading them.
+        paymentMethod: {
+            type: String,
+            enum: PAYMENT_METHOD_VALUES,
+            default: PAYMENT_METHODS.COD,
+        },
         paymentStatus: {
             type: String,
-            enum: ['COD', 'Online'],
-            default: 'COD',
+            enum: PAYMENT_STATUS_VALUES,
+            default: PAYMENT_STATUSES.COD,
         },
         weight: {
             type: Number,
@@ -288,8 +302,10 @@ if (cachedOrder) {
     const hasOrderType = !!cachedOrder.schema.paths.orderType;
     const hasRefunds = !!cachedOrder.schema.paths.refundedAmount;
     const hasTax = !!cachedOrder.schema.paths.taxAmount;
+    const hasPaymentMethod = !!cachedOrder.schema.paths.paymentMethod;
+    const hasGuestFlag = !!cachedOrder.schema.paths.isGuestOrder;
     
-    if (!hasExpectedStatuses || !hasTracking || !hasNocFields || !hasNocAccountId || !hasOrderType || !hasRefunds || !hasTax) {
+    if (!hasExpectedStatuses || !hasTracking || !hasNocFields || !hasNocAccountId || !hasOrderType || !hasRefunds || !hasTax || !hasPaymentMethod || !hasGuestFlag) {
         delete mongoose.models.Order;
     }
 }

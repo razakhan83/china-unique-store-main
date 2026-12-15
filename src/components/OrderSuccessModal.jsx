@@ -14,7 +14,8 @@ import { Check, Leaf, X, Copy } from 'lucide-react';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import Link from 'next/link';
 
-export default function OrderSuccessModal({ isOpen, onClose, orderId }) {
+export default function OrderSuccessModal({ isOpen, onClose, orderId, paymentMethod = 'cod', whatsappUrl = '' }) {
+  const isBankDeposit = paymentMethod === 'bank';
   const router = useRouter();
   const { data: session, status } = useSession();
   
@@ -149,6 +150,25 @@ export default function OrderSuccessModal({ isOpen, onClose, orderId }) {
           <p className="text-foreground font-semibold mb-8 text-[15px] sm:text-sm relative z-10">
             Thank you for your purchase!
           </p>
+
+          {isBankDeposit ? (
+            <div className="relative z-10 mb-6 w-full rounded-xl border border-border bg-muted/40 p-4 text-left text-sm">
+              <p className="font-semibold text-foreground">Next step: send your payment slip</p>
+              <p className="mt-1 text-muted-foreground">
+                Transfer the order total to the bank account shown at checkout, then send the payment slip with your order ID on WhatsApp. We dispatch after the payment is verified.
+              </p>
+              {whatsappUrl ? (
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground hover:bg-muted/60"
+                >
+                  Send slip on WhatsApp
+                </a>
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="w-full space-y-3 relative z-10 slide-up-fade">
             {isSignedIn ? (

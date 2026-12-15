@@ -5,6 +5,7 @@ import CheckoutClient from './CheckoutClient';
 export const metadata = {
   title: 'Checkout',
   description: 'Complete your order at China Unique Store.',
+  robots: { index: false, follow: false },
 };
 
 export default async function CheckoutPage() {

@@ -22,6 +22,7 @@ import OrdersClient from './OrdersClient';
 
 export const metadata = {
   title: 'My Orders | China Unique Store',
+  robots: { index: false, follow: false },
 };
 
 export default function OrdersPage() {

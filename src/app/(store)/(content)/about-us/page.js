@@ -8,12 +8,14 @@ export async function generateMetadata() {
   try {
     const page = await getStoreCustomPageBySlug('about-us');
     return pageMetadata({
+    canonical: '/about-us',
       title: page?.seoTitle || page?.title || 'About Us',
       description: page?.seoDescription || page?.description || '',
     });
   } catch {
     const fallbackPage = getCustomPageBySlug(DEFAULT_CUSTOM_PAGES, 'about-us');
     return pageMetadata({
+    canonical: '/about-us',
       title: fallbackPage?.seoTitle || 'About Us',
       description: fallbackPage?.seoDescription || '',
     });

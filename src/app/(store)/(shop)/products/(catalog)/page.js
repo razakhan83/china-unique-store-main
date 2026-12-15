@@ -27,10 +27,18 @@ export async function generateMetadata({ searchParams }) {
   const search = params.search || '';
   const price = params.price || 'all';
 
+  // Filtered and searched listings are thin copies of the catalog: keep them out of
+  // the index and point search engines at the main catalog URL.
+  const filteredListing = {
+    alternates: { canonical: '/products' },
+    robots: { index: false, follow: true },
+  };
+
   if (price === 'under300' || price === 'under-300' || price === 'dollar-store' || price === 'dollar') {
     return {
       title: 'Dollar Store (Under Rs 300)',
       description: `Browse budget-friendly essentials under Rs 300 at ${SITE_NAME}.`,
+      ...filteredListing,
     };
   }
 
@@ -38,6 +46,7 @@ export async function generateMetadata({ searchParams }) {
     return {
       title: `Search results for "${search}"`,
       description: `Browse matching products for "${search}" at ${SITE_NAME}.`,
+      ...filteredListing,
     };
   }
 
@@ -45,12 +54,14 @@ export async function generateMetadata({ searchParams }) {
     return {
       title: category === 'new-arrivals' ? 'New Arrivals' : 'Products',
       description: `Browse products by category at ${SITE_NAME}.`,
+      alternates: { canonical: `/products?category=${encodeURIComponent(category)}` },
     };
   }
 
   return {
     title: 'All Products',
     description: `Browse the complete ${SITE_NAME} catalog.`,
+    alternates: { canonical: '/products' },
   };
 }
 

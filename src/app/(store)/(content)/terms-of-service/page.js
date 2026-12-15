@@ -8,6 +8,7 @@ export async function generateMetadata() {
   const page = await getStoreCustomPageBySlug('terms-of-service');
 
   return pageMetadata({
+    canonical: '/terms-of-service',
     title: page?.seoTitle || page?.title || 'Terms of Service',
     description: page?.seoDescription || page?.description || '',
   });

@@ -93,6 +93,7 @@ export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, o
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           orderId: order._id,
+          secureToken: order.secureToken,
           reviews: reviewsToSubmit
         }),
       });

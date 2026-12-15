@@ -1,8 +1,13 @@
 import { normalizePhone } from '@/lib/admin';
 import { SITE_NAME } from '@/lib/siteSeo';
 
+// wa.me only opens a chat for a full international number without "+" or leading zeros.
+// Store numbers are often saved the local way (0300 1234567), so Pakistani formats are
+// converted to 92XXXXXXXXXX here. Every WhatsApp link must be built through this file.
 export function normalizeWhatsappNumber(value) {
-  return normalizePhone(value || '');
+  const digits = normalizePhone(value || '').replace(/^00/, '');
+  const pakistaniMobile = digits.match(/^(?:92)?0?(3\d{9})$/);
+  return pakistaniMobile ? `92${pakistaniMobile[1]}` : digits;
 }
 
 export function createWhatsAppUrl(number, message = '') {

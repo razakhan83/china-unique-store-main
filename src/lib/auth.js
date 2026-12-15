@@ -1,10 +1,27 @@
 import bcrypt from "bcryptjs";
 import NextAuth from "next-auth";
+import { cookies } from "next/headers";
 import GoogleProvider from "next-auth/providers/google";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { isAdminEmail, normalizeEmail } from "@/lib/admin";
 import mongooseConnect from "@/lib/mongooseConnect";
+import { getSignInClaimFilter, GUEST_ORDERS_COOKIE, parseGuestOrderIds } from "@/lib/orderOwnership";
 import User from "@/models/User";
+
+// Moves guest orders into the account when this browser placed them with the email
+// Google has just verified. A failure here must never block the sign-in itself.
+async function claimGuestOrdersOnSignIn(email) {
+  try {
+    const cookieStore = await cookies();
+    const orderIds = parseGuestOrderIds(cookieStore.get(GUEST_ORDERS_COOKIE)?.value);
+    if (orderIds.length === 0) return;
+
+    const Order = (await import("@/models/Order")).default;
+    await Order.updateMany(getSignInClaimFilter(email, orderIds), { $set: { isGuestOrder: false } });
+  } catch (error) {
+    console.error("Error claiming guest orders on sign-in:", error);
+  }
+}
 
 /** @type {import("next-auth").NextAuthOptions} */
 export const authOptions = {
@@ -62,6 +79,8 @@ export const authOptions = {
             },
             { upsert: true, new: true }
           ).lean();
+
+          await claimGuestOrdersOnSignIn(normalizedEmail);
 
           if (!existingUser) {
             // New User Signup - Create Notification

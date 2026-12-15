@@ -12,6 +12,7 @@ import { Calendar, Search, X, PackageCheck, Printer, Download, Truck, RotateCcw,
 import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 // Pure utility constants & functions (co-located to avoid prop-drilling)
 const statusVariant = {
@@ -228,7 +229,7 @@ export function OrderTable(props) {
                               </span>
                             </div>
                           </td>
-                          <td className="px-2 py-2 text-[12px] font-semibold text-foreground whitespace-nowrap">{order.paymentStatus || 'COD'}</td>
+                          <td className="px-2 py-2 text-[12px] font-semibold text-foreground whitespace-nowrap" title={getPaymentStatusLabel(order)}>{getPaymentMethodLabel(order)}</td>
 
                           {/* 1. Combined Tracking & Courier Column (Only on Post-Pack tabs) */}
                           {showNocColumns && (

@@ -7,6 +7,14 @@ import { normalizeVendorSnapshot } from '@/lib/vendors';
 import { normalizeProductImages } from '@/lib/productImages';
 import { getActiveSellingPrice, isDiscountActive } from '@/lib/discount';
 
+// An error whose message is written for the customer and is safe to show at checkout.
+export class CheckoutError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'CheckoutError';
+  }
+}
+
 function toCleanId(value = '') {
   return String(value || '').trim();
 }
@@ -120,7 +128,8 @@ export async function buildOrderItemsWithSourcing(items = []) {
     .map((item) => item.productId)
     .filter((productId) => !productMap.has(productId));
   if (missingProductIds.length > 0) {
-    throw new Error(`Some checkout items are no longer available: ${missingProductIds.join(', ')}`);
+    console.warn(`[checkout] Items no longer available: ${missingProductIds.join(', ')}`);
+    throw new CheckoutError('Some items in your cart are no longer available. Please remove them from your cart and try again.');
   }
 
   const vendorIds = Array.from(

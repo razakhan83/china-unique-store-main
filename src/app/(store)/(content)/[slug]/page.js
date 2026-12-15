@@ -47,6 +47,7 @@ export async function generateMetadata({ params }) {
   }
 
   return pageMetadata({
+    canonical: `/${String(page.slug || slug).replace(/^\/+/, '')}`,
     title: page.seoTitle || page.title || 'Store Page',
     description: page.seoDescription || page.description || '',
   });

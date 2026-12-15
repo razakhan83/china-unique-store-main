@@ -55,14 +55,10 @@ export const metadata = {
       { url: '/favicon-192.png', sizes: '192x192', type: 'image/png' },
     ],
   },
-  alternates: {
-    canonical: '/',
-  },
   openGraph: {
     title: SITE_TITLE_DEFAULT,
     description: SITE_DESCRIPTION,
     type: 'website',
-    url: 'https://www.chinauniquestore.com',
     siteName: SITE_NAME,
     locale: 'en_PK',
     images: [

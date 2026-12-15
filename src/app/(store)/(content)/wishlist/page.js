@@ -6,6 +6,7 @@ import ProductCardSkeleton from '@/components/ProductCardSkeleton';
 export const metadata = {
   title: 'My Wishlist | China Unique',
   description: 'Review your saved products and add them to cart anytime.',
+  robots: { index: false, follow: false },
 };
 
 export default function WishlistPage() {

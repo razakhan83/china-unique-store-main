@@ -21,8 +21,11 @@ import {
   HOME_PAGE_PRODUCT_COLLECTIONS,
   normalizeHomePageSections,
 } from '@/lib/homePageSections';
-import { normalizeEmail, getPhoneRegex } from '@/lib/admin';
+import { normalizeEmail } from '@/lib/admin';
 import { normalizeVendorSnapshot } from '@/lib/vendors';
+import { toCustomerOrderView } from '@/lib/customerOrderView';
+import { getAccountOrderFilter } from '@/lib/orderOwnership';
+import { resolvePaymentMethod } from '@/lib/payment';
 import { getSiteUrl } from '@/lib/siteUrl';
 import { SITE_NAME } from '@/lib/siteSeo';
 import {
@@ -131,6 +134,7 @@ export const ORDER_SUMMARY_PROJECTION = [
   'customerAddress',
   'customerCity',
   'landmark',
+  'paymentMethod',
   'paymentStatus',
   'weight',
   'manualCodAmount',
@@ -497,6 +501,7 @@ function toOrderSummaryRow(order) {
     customerAddress: order.customerAddress || '',
     customerCity: order.customerCity || '',
     landmark: order.landmark || '',
+    paymentMethod: resolvePaymentMethod(order),
     paymentStatus: order.paymentStatus || 'COD',
     weight: Number(order.weight ?? 2),
     manualCodAmount: order.manualCodAmount,
@@ -2632,26 +2637,13 @@ export async function getUserOrders(email) {
   
   const normalizedEmail = normalizeEmail(email);
 
-  // 1. Fetch user to see if they have a phone number linked
-  const user = await User.findOne({ email: normalizedEmail }).lean();
-  
-  // 2. Build query: match by customerEmail OR by customerPhone if phone exists (fuzzy)
-  const query = {
-    isDraft: { $ne: true },
-    $or: [
-      { customerEmail: normalizedEmail }
-    ]
-  };
-
-  if (user?.phone) {
-    const phoneRegex = getPhoneRegex(user.phone);
-    if (phoneRegex) {
-      query.$or.push({ customerPhone: { $regex: phoneRegex } });
-    }
-  }
-
-  const orders = await Order.find(query).sort({ createdAt: -1 }).limit(100).lean();
-  return orders.map(toOrderSummaryRow);
+  // A phone number or a typed email is not proof of ownership, so guest orders are never
+  // listed here until they are claimed. The rules live in lib/orderOwnership.js.
+  const orders = await Order.find({ isDraft: { $ne: true }, ...getAccountOrderFilter(normalizedEmail) })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .lean();
+  return orders.map(toCustomerOrderView);
 }
 
 export async function getOrderById(id) {

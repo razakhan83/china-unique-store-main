@@ -1,4 +1,5 @@
 import { SITE_NAME } from '@/lib/siteSeo';
+import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 function getText(value, fallback = '') {
   const text = String(value ?? '').trim();
@@ -243,7 +244,7 @@ export const generateInvoice = async (order, branding = {}) => {
   const total = Math.max(getNumber(order?.totalAmount, subtotal), subtotal);
   const shipping = Math.max(total - subtotal, 0);
 
-  const paymentMethod = getText(order?.paymentStatus, 'COD');
+  const paymentMethod = `${getPaymentMethodLabel(order)} (${getPaymentStatusLabel(order)})`;
   const invoiceNumber = getText(order?.orderId, 'Draft');
   const storeName = getText(branding?.storeName || order?.storeName, SITE_NAME);
   const supportEmail = getText(branding?.supportEmail);

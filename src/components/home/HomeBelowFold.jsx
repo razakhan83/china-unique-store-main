@@ -64,7 +64,7 @@ export default async function HomeBelowFold() {
       </div>
 
       <div id="store-faq-wrapper">
-        <HomeFaqSection />
+        <HomeFaqSection whatsappUrl={whatsappLink} />
       </div>
     </>
   );

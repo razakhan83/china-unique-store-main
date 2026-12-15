@@ -9,12 +9,15 @@ import mongooseConnect from '@/lib/mongooseConnect';
 import { getStoreSettings } from '@/lib/data';
 import { getSiteUrl } from '@/lib/siteUrl';
 import Order from '@/models/Order';
+import { toCustomerOrderView } from '@/lib/customerOrderView';
+import { isOrderOwnedByAccount } from '@/lib/orderOwnership';
 import OrderDetailsClient from './OrderDetailsClient';
 import { Button } from '@/components/ui/button';
 
 export const metadata = {
   title: 'Order Details | China Unique',
   description: 'View your order status and invoice.',
+  robots: { index: false, follow: false },
 };
 
 export default function SingleOrderPage({ params, searchParams }) {
@@ -103,17 +106,19 @@ async function SingleOrderContent({ params, searchParams }) {
     redirect('/orders');
   }
 
-  const order = JSON.parse(JSON.stringify(orderDoc));
   const session = await getServerSession(authOptions);
 
   // 2. Security Check (Magic Link vs Session)
-  const isAuthorizedViaToken = token && order.secureToken === token;
-  const isAuthorizedViaSession = session?.user?.email && order.customerEmail === session.user.email;
+  const isAuthorizedViaToken = Boolean(token) && Boolean(orderDoc.secureToken) && orderDoc.secureToken === token;
+  const isAuthorizedViaSession = isOrderOwnedByAccount(orderDoc, session?.user?.email);
 
   if (!isAuthorizedViaToken && !isAuthorizedViaSession) {
     // If neither authorized, force login
     redirect('/api/auth/signin?callbackUrl=/orders/' + id);
   }
+
+  // Only customer-safe fields leave the server (no vendor sourcing, cost or internal data).
+  const order = toCustomerOrderView(orderDoc);
 
   const settings = await getStoreSettings();
   const siteUrl = getSiteUrl();

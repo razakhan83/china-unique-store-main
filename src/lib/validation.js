@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PAYMENT_METHOD_VALUES } from '@/lib/payment';
 
 // Shared base fields
 const nameSchema = z.string().trim().max(100, 'Name is too long');
@@ -47,7 +48,7 @@ export const submitOrderSchema = z.object({
   notes: notesSchema,
   whatsappNumber: phoneSchema.optional().or(z.literal('')),
   couponCode: z.string().trim().max(50).optional().or(z.literal('')),
-  paymentMethod: z.string().trim().max(50).optional().or(z.literal('')),
+  paymentMethod: z.enum(PAYMENT_METHOD_VALUES, { message: 'Please choose a valid payment method.' }).optional(),
   totalAmount: z.number().positive('Total amount must be greater than zero'),
   items: z.array(orderItemSchema).min(1, 'At least one item is required'),
 });

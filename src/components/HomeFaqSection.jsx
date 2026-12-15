@@ -6,7 +6,7 @@ import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/
 import { HOME_FAQS } from '@/lib/faqs';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 
-export default function HomeFaqSection() {
+export default function HomeFaqSection({ whatsappUrl = '' }) {
   return (
     <section
       className="border-t border-border/70 bg-background py-12 sm:py-16 lg:py-20"
@@ -50,17 +50,21 @@ export default function HomeFaqSection() {
           </span>
 
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            <a
-              href="https://wa.me/923180211186"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-primary/80 transition-colors"
-            >
-              <WhatsAppIcon className="size-4 shrink-0" />
-              <span>WhatsApp Support</span>
-            </a>
+            {whatsappUrl ? (
+              <>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-primary hover:text-primary/80 transition-colors"
+                >
+                  <WhatsAppIcon className="size-4 shrink-0" />
+                  <span>WhatsApp Support</span>
+                </a>
 
-            <span className="text-border">|</span>
+                <span className="text-border">|</span>
+              </>
+            ) : null}
 
             <Link
               href="/faq"

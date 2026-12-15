@@ -8,6 +8,7 @@ export async function generateMetadata() {
   const page = await getStoreCustomPageBySlug('refund-policy');
 
   return pageMetadata({
+    canonical: '/refund-policy',
     title: page?.seoTitle || page?.title || 'Refund Policy',
     description: page?.seoDescription || page?.description || '',
   });

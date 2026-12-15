@@ -33,6 +33,7 @@ import {
 import { cn } from '@/lib/utils';
 import { getStatusBadgeClass } from '@/lib/order-status';
 import { formatSmartTimeAgo } from '@/lib/timeAgo';
+import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 function formatPakistaniPhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
@@ -347,7 +348,7 @@ export default function CustomerDetailClient({ customer }) {
                         </TableCell>
                         <TableCell>
                           <span className="text-xs font-semibold text-foreground">
-                            {order.paymentStatus === 'Paid' ? 'Paid' : 'COD'}
+                            {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
                           </span>
                         </TableCell>
                         <TableCell className="text-right font-mono font-bold text-foreground text-xs">

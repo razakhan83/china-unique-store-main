@@ -19,6 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { normalizeOrderStatus, getOrderOriginInfo } from '@/lib/order-status';
 import { formatSmartTimeAgo, formatFullDateTime } from '@/lib/timeAgo';
+import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 export function getStatusBadgeClass(status, isDraft = false) {
   if (isDraft) {
@@ -207,7 +208,7 @@ export default function OrderQuickViewDialog({
                   {statusLabel}
                 </Badge>
                 <Badge variant="secondary" className="rounded-full px-3 py-0.5 text-xs font-semibold">
-                  {order?.paymentStatus || 'COD'}
+                  {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
                 </Badge>
               </div>
             </div>

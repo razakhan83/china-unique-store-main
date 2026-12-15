@@ -53,6 +53,7 @@ import { updateOrderAction } from '@/app/actions/order.actions';
 import { PAKISTAN_CITIES } from '@/lib/cities';
 import { formatSmartTimeAgo, formatFullDateTime, formatSmartTimeAgoWithExact } from '@/lib/timeAgo';
 import { openPrintWindow, writePrintWindow, formatPrintCurrency, escapeHtml } from '../orderPrintUtils';
+import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 async function safeReadJson(res) {
   try {
@@ -585,7 +586,7 @@ export default function OrderDetailView({
           </div>
           <div>
             <h3 style="margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b;">Shipment & Payment:</h3>
-            <p style="margin: 0; font-size: 14px;"><strong>Payment Method:</strong> ${escapeHtml(order.paymentStatus === 'Paid' ? 'Paid / Online' : 'Cash on Delivery (COD)')}</p>
+            <p style="margin: 0; font-size: 14px;"><strong>Payment:</strong> ${escapeHtml(`${getPaymentMethodLabel(order)} (${getPaymentStatusLabel(order)})`)}</p>
             <p style="margin: 6px 0 0; font-size: 14px;"><strong>Courier:</strong> ${escapeHtml(order.courierName || 'NOC Express')}</p>
             ${order.nocThirdPartyNo || order.nocParcelNo || order.trackingNumber ? `<p style="margin: 6px 0 0; font-size: 14px;"><strong>Tracking No:</strong> ${escapeHtml(order.nocThirdPartyNo || order.nocParcelNo || order.trackingNumber)}</p>` : ''}
           </div>
@@ -753,7 +754,7 @@ export default function OrderDetailView({
 
             {/* Payment Badge */}
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
-              {order.paymentStatus === 'Paid' ? 'Paid' : 'COD'}
+              {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
             </span>
 
             {/* Source Tag if specified */}
@@ -1138,7 +1139,7 @@ export default function OrderDetailView({
                     COD to Collect:
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Method: {order.paymentStatus === 'Paid' ? 'Paid / Remitted' : 'Cash on Delivery'}
+                    Method: {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
                   </span>
                 </div>
                 <span className="text-lg font-black text-foreground font-mono">

@@ -8,6 +8,7 @@ export async function generateMetadata() {
   const page = await getStoreCustomPageBySlug('faq');
 
   return pageMetadata({
+    canonical: '/faq',
     title: page?.seoTitle || page?.title || 'Frequently Asked Questions',
     description: page?.seoDescription || 'Find quick answers about shipping, delivery times, cash on delivery, returns, and product usage.',
   });

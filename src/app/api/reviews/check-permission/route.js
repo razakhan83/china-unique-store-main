@@ -6,8 +6,10 @@ import { authOptions } from '@/lib/auth';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
 import Product from '@/models/Product';
+import Review from '@/models/Review';
 import User from '@/models/User';
-import { normalizeEmail, getPhoneRegex } from '@/lib/admin';
+import { normalizeEmail } from '@/lib/admin';
+import { getAccountOrderFilter } from '@/lib/orderOwnership';
 
 export async function GET(req) {
   await connection();
@@ -44,7 +46,7 @@ export async function GET(req) {
     // 2. If user is logged in
     if (session?.user?.email) {
       const email = normalizeEmail(session.user.email);
-      const user = await User.findOne({ email }).select('_id phone').lean();
+      const user = await User.findOne({ email }).select('_id').lean();
 
       // Check if user already reviewed this product
       if (user?._id) {
@@ -58,19 +60,6 @@ export async function GET(req) {
         }
       }
 
-      const emailRegex = new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-      const orConditions = [
-        { customerEmail: email },
-        { customerEmail: emailRegex }
-      ];
-
-      if (user?.phone) {
-        const phoneRegex = getPhoneRegex(user.phone);
-        if (phoneRegex) {
-          orConditions.push({ customerPhone: { $regex: phoneRegex } });
-        }
-      }
-
       const eligibleOrder = await Order.findOne({
         status: { $in: ['Delivered', 'delivered'] },
         items: {
@@ -79,7 +68,7 @@ export async function GET(req) {
             isReviewed: { $ne: true }
           }
         },
-        $or: orConditions
+        ...getAccountOrderFilter(email)
       }).select('_id orderId customerName').lean();
 
       return NextResponse.json({ 

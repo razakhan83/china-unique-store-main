@@ -8,11 +8,15 @@ import { getConfiguredAdminEmails, normalizeEmail, normalizePhone, getPhoneRegex
 import { authOptions } from '@/lib/auth';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { submitOrderSchema, draftOrderSchema, updateOrderSchema, trackGuestOrderSchema, linkOrdersSchema } from '@/lib/validation';
-import { applyInventoryAdjustments, buildOrderItemsWithSourcing, calculateOrderTotal } from '@/lib/orderFulfillment';
+import { applyInventoryAdjustments, buildOrderItemsWithSourcing, calculateOrderTotal, CheckoutError } from '@/lib/orderFulfillment';
+import { getInitialPaymentStatus, getPaymentMethodLabel, PAYMENT_METHODS, resolvePaymentMethod } from '@/lib/payment';
 import { calculateCheckoutPricing } from '@/lib/checkoutPricing';
+import { validateCouponLogic } from '@/lib/couponValidation';
+import { getAccountOrderFilter, getPhoneClaimFilter, GUEST_ORDERS_COOKIE, parseGuestOrderIds } from '@/lib/orderOwnership';
 import { getStoreSettings } from '@/lib/data';
 import { DEFAULT_ORDER_STATUS, getOrderStatusQueryValue, isValidOrderStatus, normalizeOrderStatus } from '@/lib/order-status';
 import { getSiteUrlFromHeaders } from '@/lib/siteUrl';
+import { createWhatsAppUrl } from '@/lib/whatsapp';
 import { sendPurchaseTrackingEvents } from '@/lib/trackingServer';
 import { generateOrderEmailHtml, generateCustomerOrderConfirmationHtml, generateCustomerOrderDeliveredHtml, getEmailBranding } from '@/lib/emailTemplates';
 import { getEmailInlineAttachments } from '@/lib/emailInlineAssets';
@@ -112,46 +116,6 @@ async function sendOrderEmails({ order, customerName, userEmail }) {
   }
 }
 
-// Extracted logic so submitOrderAction and validateCouponAction can share it
-async function validateCouponLogic(code, subtotal, email, phone) {
-  const Coupon = (await import('@/models/Coupon')).default;
-  if (!code) return { success: false, message: 'Coupon code is required.' };
-
-  const coupon = await Coupon.findOne({ code: code.toUpperCase() }).lean();
-  if (!coupon) return { success: false, message: 'Invalid coupon code.' };
-  if (!coupon.isActive) return { success: false, message: 'This coupon is no longer active.' };
-
-  const now = new Date();
-  if (coupon.startDate && now < coupon.startDate) return { success: false, message: 'This coupon is not valid yet.' };
-  if (coupon.endDate && now > coupon.endDate) return { success: false, message: 'This coupon has expired.' };
-  if (coupon.minOrderAmount > 0 && subtotal < coupon.minOrderAmount) return { success: false, message: `Minimum order amount of Rs. ${coupon.minOrderAmount} required.` };
-  if (coupon.usageLimitPerCoupon && coupon.usedCount >= coupon.usageLimitPerCoupon) return { success: false, message: 'This coupon has reached its usage limit.' };
-
-  // Check per-user limit
-  if (coupon.usageLimitPerUser) {
-    if (!email && !phone) {
-      return { success: false, message: 'Please enter your email or phone number in the checkout form to use this coupon.' };
-    }
-
-    const Order = (await import('@/models/Order')).default;
-    const query = { couponCode: coupon.code, status: { $ne: 'Cancelled' }, isDraft: { $ne: true } };
-    if (email && phone) {
-      query.$or = [{ customerEmail: email }, { customerPhone: phone }];
-    } else if (email) {
-      query.customerEmail = email;
-    } else {
-      query.customerPhone = phone;
-    }
-
-    const pastUses = await Order.countDocuments(query);
-    if (pastUses >= coupon.usageLimitPerUser) {
-      return { success: false, message: `You have already used this coupon the maximum number of times (${coupon.usageLimitPerUser}).` };
-    }
-  }
-
-  return { success: true, coupon: coupon.toObject() };
-}
-
 // ---------------------------------------------------------------------------
 // Exported Server Actions
 // ---------------------------------------------------------------------------
@@ -194,7 +158,6 @@ export async function submitOrderAction(input) {
     const items = validatedData.items;
     const totalAmount = validatedData.totalAmount;
     const notes = validatedData.notes;
-    const whatsappNumber = validatedData.whatsappNumber;
     const couponCodeInput = validatedData.couponCode;
     const customerEmail = validatedData.customerEmail;
     const landmark = validatedData.landmark;
@@ -203,13 +166,17 @@ export async function submitOrderAction(input) {
     if (idempotencyKey) {
       const existing = await Order.findOne({ idempotencyKey }).lean();
       if (existing) {
+        // The WhatsApp link always uses the store's own number from settings,
+        // never a number sent by the browser.
+        const storeSettings = await getStoreSettings();
         return {
           success: true,
           orderId: existing.orderId,
           orderRecordId: String(existing._id),
           secureToken: existing.secureToken || '',
           totalAmount: existing.totalAmount,
-          whatsappUrl: whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent([
+          paymentMethod: resolvePaymentMethod(existing),
+          whatsappUrl: createWhatsAppUrl(storeSettings?.whatsappNumber, [
             `*New Order from ${SITE_NAME}*`,
             '',
             '*Customer Details*',
@@ -218,8 +185,9 @@ export async function submitOrderAction(input) {
             `Address: ${existing.customerAddress}`,
             '',
             `*Total:* Rs. ${(existing.totalAmount || 0).toLocaleString('en-PK')}`,
+            `*Payment:* ${getPaymentMethodLabel(existing)}`,
             `*Order ID:* ${existing.orderId}`,
-          ].join('\n'))}` : '',
+          ].join('\n')),
           duplicate: true,
         };
       }
@@ -268,9 +236,22 @@ export async function submitOrderAction(input) {
       items: normalizedItems,
     });
 
-    const chosenPaymentMethod = validatedData.paymentMethod || 'cod';
-    if (chosenPaymentMethod === 'cod' && settings?.codEnabled === false) {
-      return { success: false, error: 'Cash on Delivery (COD) is currently disabled. Please select Bank Deposit or contact support.' };
+    const chosenPaymentMethod = validatedData.paymentMethod || PAYMENT_METHODS.COD;
+    const isBankDepositAvailable =
+      settings?.bankDepositEnabled === true && String(settings?.bankDepositAccountDetails || '').trim().length > 0;
+    if (chosenPaymentMethod === PAYMENT_METHODS.COD && settings?.codEnabled === false) {
+      return {
+        success: false,
+        error: isBankDepositAvailable
+          ? 'Cash on Delivery is not available right now. Please choose Bank Deposit.'
+          : 'Cash on Delivery is not available right now. Please contact us on WhatsApp to place your order.',
+      };
+    }
+    if (chosenPaymentMethod === PAYMENT_METHODS.BANK && !isBankDepositAvailable) {
+      return {
+        success: false,
+        error: 'Bank Deposit is not available right now. Please choose Cash on Delivery.',
+      };
     }
 
     // STRICT VALIDATION
@@ -287,6 +268,7 @@ export async function submitOrderAction(input) {
         idempotencyKey: idempotencyKey || undefined,
         secureToken: crypto.randomUUID(),
         customerEmail: userEmail || null,
+        isGuestOrder: !sessionEmail,
         customerName,
         customerPhone,
         customerAddress,
@@ -295,7 +277,8 @@ export async function submitOrderAction(input) {
         items: normalizedItems,
         totalAmount: pricing.total,
         status: DEFAULT_ORDER_STATUS,
-        paymentStatus: chosenPaymentMethod === 'bank' ? 'Pending Bank Verification' : 'COD',
+        paymentMethod: chosenPaymentMethod,
+        paymentStatus: getInitialPaymentStatus(chosenPaymentMethod),
         notes,
         couponCode: appliedCoupon ? appliedCoupon.code : undefined,
         discountAmount: pricing.discountAmount || 0,
@@ -315,6 +298,7 @@ export async function submitOrderAction(input) {
             orderRecordId: String(existing._id),
             secureToken: existing.secureToken || '',
             totalAmount: existing.totalAmount,
+            paymentMethod: resolvePaymentMethod(existing),
             duplicate: true,
           };
         }
@@ -399,15 +383,17 @@ export async function submitOrderAction(input) {
         }),
       ];
 
-      if (userEmail) {
+      // Only a signed-in customer's own profile is updated. An email typed into the
+      // guest checkout form is used for the confirmation email, never to edit an account.
+      if (sessionEmail) {
         backgroundTasks.push(
           (async () => {
             try {
               await User.findOneAndUpdate(
-                { email: userEmail },
+                { email: sessionEmail },
                 {
                   $set: {
-                    email: userEmail,
+                    email: sessionEmail,
                     name: customerName,
                     phone: customerPhone,
                     city: customerCity,
@@ -417,20 +403,8 @@ export async function submitOrderAction(input) {
                 },
                 { new: true, upsert: true, setDefaultsOnInsert: true }
               );
-
-              const phoneRegex = getPhoneRegex(customerPhone);
-              if (phoneRegex) {
-                const linkResult = await Order.updateMany(
-                  { customerPhone: { $regex: phoneRegex }, customerEmail: null },
-                  { customerEmail: userEmail }
-                );
-
-                if (linkResult.modifiedCount > 0) {
-                  console.log(`Linked ${linkResult.modifiedCount} previous orders to ${userEmail} via fuzzy phone ${customerPhone}`);
-                }
-              }
             } catch (profileError) {
-              console.error('Error updating user profile/linking orders:', profileError);
+              console.error('Error updating user profile:', profileError);
             }
           })()
         );
@@ -493,17 +467,15 @@ export async function submitOrderAction(input) {
       lines.push(`${index + 1}. ${item.name} - ${item.quantity} x Rs. ${item.price.toLocaleString('en-PK')}`);
     });
     lines.push('', `*Total:* Rs. ${pricing.total.toLocaleString('en-PK')}`);
+    lines.push(`*Payment:* ${getPaymentMethodLabel(order)}`);
     lines.push(`*Order ID:* ${order.orderId}`);
 
     try {
-      const existingGuestCookie = cookieStore.get('cu_guest_orders')?.value || '';
-      const existingGuestIds = existingGuestCookie
-        ? existingGuestCookie.split(',').map((s) => s.trim()).filter(Boolean)
-        : [];
+      const existingGuestIds = parseGuestOrderIds(cookieStore.get(GUEST_ORDERS_COOKIE)?.value);
       if (!existingGuestIds.includes(order.orderId)) {
         existingGuestIds.push(order.orderId);
       }
-      cookieStore.set('cu_guest_orders', existingGuestIds.slice(-20).join(','), {
+      cookieStore.set(GUEST_ORDERS_COOKIE, existingGuestIds.slice(-20).join(','), {
         path: '/',
         httpOnly: true,
         sameSite: 'lax',
@@ -519,18 +491,22 @@ export async function submitOrderAction(input) {
       orderRecordId: String(order._id),
       secureToken: order.secureToken,
       totalAmount: pricing.total,
+      paymentMethod: chosenPaymentMethod,
       items: normalizedItems.map(item => ({
         productId: item.productId,
         name: item.name,
         image: item.image || '',
       })),
-      whatsappUrl: whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}` : '',
+      whatsappUrl: createWhatsAppUrl(settings?.whatsappNumber, lines.join('\n')),
     };
   } catch (error) {
     console.error('submitOrderAction failed:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unable to place the order right now.',
+      error:
+        error instanceof CheckoutError
+          ? error.message
+          : 'We could not place your order right now. Please try again, or message us on WhatsApp and we will place it for you.',
     };
   }
 }
@@ -542,7 +518,7 @@ export async function getLastOrderDetailsAction() {
   await mongooseConnect();
   const Order = (await import('@/models/Order')).default;
 
-  const lastOrder = await Order.findOne({ customerEmail: normalizeEmail(session.user.email) })
+  const lastOrder = await Order.findOne(getAccountOrderFilter(session.user.email))
     .sort({ createdAt: -1 })
     .lean();
 
@@ -614,10 +590,7 @@ export async function linkOrdersAction(phone) {
 
   // 2. Only link orders placed in the same browser session to prevent unauthorized claiming
   const cookieStore = await cookies();
-  const guestCookie = cookieStore.get('cu_guest_orders')?.value || '';
-  const sessionOrderIds = guestCookie
-    ? guestCookie.split(',').map((s) => s.trim()).filter(Boolean)
-    : [];
+  const sessionOrderIds = parseGuestOrderIds(cookieStore.get(GUEST_ORDERS_COOKIE)?.value);
 
   if (sessionOrderIds.length === 0) {
     return {
@@ -631,12 +604,8 @@ export async function linkOrdersAction(phone) {
 
   if (phoneRegex) {
     const result = await Order.updateMany(
-      {
-        orderId: { $in: sessionOrderIds },
-        customerPhone: { $regex: phoneRegex },
-        customerEmail: null,
-      },
-      { customerEmail: userEmail }
+      getPhoneClaimFilter(phoneRegex, sessionOrderIds),
+      { $set: { customerEmail: userEmail, isGuestOrder: false } }
     );
     modifiedCount = result.modifiedCount;
   }

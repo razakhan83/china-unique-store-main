@@ -10,6 +10,7 @@ import Product from '@/models/Product';
 import Notification from '@/models/Notification';
 import User from '@/models/User';
 import { normalizeEmail } from '@/lib/admin';
+import { isOrderOwnedByAccount } from '@/lib/orderOwnership';
 
 export async function POST(req) {
   try {
@@ -19,7 +20,7 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { orderId, reviews } = body;
+    const { orderId, secureToken, reviews } = body;
 
     if (!orderId || !reviews || !Array.isArray(reviews)) {
       return NextResponse.json({ success: false, error: 'Invalid request data' }, { status: 400 });
@@ -39,13 +40,14 @@ export async function POST(req) {
     }
 
     // Check if order exists and belongs to user
-    const order = await Order.findById(orderId).select('_id customerEmail items').lean();
+    const order = await Order.findById(orderId).select('_id customerEmail isGuestOrder secureToken items').lean();
     if (!order) {
       return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
     }
 
-    // Verify ownership (by email)
-    if (order.customerEmail && order.customerEmail.toLowerCase() !== email.toLowerCase()) {
+    // Same access rule as the order page: the account owns it, or the private order link was used
+    const hasOrderToken = Boolean(order.secureToken) && order.secureToken === secureToken;
+    if (!isOrderOwnedByAccount(order, email) && !hasOrderToken) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

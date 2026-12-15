@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { pageMetadata } from '@/lib/siteSeo';
 
 export const metadata = pageMetadata({
+    canonical: '/contact-us',
   title: 'Contact Us',
   description: 'Contact China Unique customer support on WhatsApp, phone, or email for order assistance and inquiries.',
 });

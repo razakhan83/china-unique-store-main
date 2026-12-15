@@ -380,9 +380,12 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
               <CardTitle className="text-sm">Payment Method</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-sm text-muted-foreground">
-                {currentOrder.paymentMethod || 'Cash on Delivery'}
+              <div className="text-sm text-foreground">
+                {currentOrder.paymentMethodLabel || 'Cash on Delivery'}
               </div>
+              {currentOrder.paymentStatusLabel ? (
+                <div className="mt-0.5 text-xs text-muted-foreground">{currentOrder.paymentStatusLabel}</div>
+              ) : null}
             </CardContent>
           </Card>
           

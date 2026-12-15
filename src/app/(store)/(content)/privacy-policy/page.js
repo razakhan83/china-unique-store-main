@@ -8,6 +8,7 @@ export async function generateMetadata() {
   const page = await getStoreCustomPageBySlug('privacy-policy');
 
   return pageMetadata({
+    canonical: '/privacy-policy',
     title: page?.seoTitle || page?.title || 'Privacy Policy',
     description: page?.seoDescription || page?.description || '',
   });

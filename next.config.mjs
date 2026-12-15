@@ -24,10 +24,6 @@ const nextConfig = {
 
   experimental: {
     agentUpgrade: 'latest',
-    staleTimes: {
-      dynamic: 180,
-      static: 600,
-    },
     optimizePackageImports: [
       'lucide-react',
       'recharts',
