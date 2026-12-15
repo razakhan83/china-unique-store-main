@@ -15,12 +15,14 @@ import WebsiteFeedbackButton from '@/components/WebsiteFeedbackButton';
 import FooterNewsletter from '@/components/FooterNewsletter';
 import ProductPageScrollReset from '@/components/ProductPageScrollReset';
 import { SITE_NAME } from '@/lib/siteSeo';
+import { DELIVERY_DAYS_MAJOR_CITIES, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
 
+// Only promises the store actually keeps. The numbers live in lib/storePolicy.js.
 const TRUST_BADGES = [
-  { icon: ShieldCheck, title: 'Secure Payment', sub: '100% encrypted checkout' },
-  { icon: Truck, title: 'Fast Delivery', sub: 'Nationwide shipping' },
-  { icon: RefreshCcw, title: 'Easy Returns', sub: 'Hassle-free process' },
-  { icon: BadgeCheck, title: '100% Authentic', sub: 'Verified quality items' },
+  { icon: BadgeCheck, title: 'Cash on Delivery', sub: 'Pay when your parcel arrives' },
+  { icon: Truck, title: 'Nationwide Delivery', sub: `${DELIVERY_DAYS_MAJOR_CITIES} working days in major cities` },
+  { icon: RefreshCcw, title: `${RETURN_WINDOW_DAYS}-Day Replacement`, sub: 'For damaged or incorrect items' },
+  { icon: ShieldCheck, title: 'WhatsApp Support', sub: 'Real people, order help' },
 ];
 
 export default function LayoutWrapper({ children, categories, settings }) {

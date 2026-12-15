@@ -20,7 +20,6 @@ import {
   Tag,
   Truck,
   Banknote,
-  CreditCard,
   HelpCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -31,7 +30,6 @@ import AuthModal from '@/components/AuthModal';
 import OrderSuccessModal from '@/components/OrderSuccessModal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import StoreLogo from '@/components/StoreLogo';
 import CheckoutPageSkeleton from '@/components/CheckoutPageSkeleton';
@@ -1415,29 +1413,9 @@ export default function CheckoutClient({ settings }) {
             {/* ── PAYMENT ── */}
             <div className={styles.sectionBlock}>
               <h2 className={styles.sectionTitle}>Payment</h2>
-              <p className={styles.sectionSubtitle}>All transactions are secure and encrypted.</p>
+              <p className={styles.sectionSubtitle}>Choose how you would like to pay.</p>
 
               <div className={styles.paymentOptions}>
-
-                {/* Credit card is visible, but it is not a payment method until a gateway exists. */}
-                <div
-                  className={cn(styles.paymentOption, styles.paymentOptionDisabled, 'relative overflow-hidden')}
-                  aria-disabled="true"
-                >
-                  <div className={styles.paymentOptionHeader}>
-                    <div className={styles.paymentOptionLeft}>
-                      <CreditCard className="size-4 text-muted-foreground shrink-0" aria-hidden />
-                      <span className={styles.paymentOptionLabel}>Credit card</span>
-                      <Badge variant="secondary" className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/20">
-                        Coming soon
-                      </Badge>
-                    </div>
-                    <div className={styles.paymentCardLogos}>
-                      <Image src="/VISA-logo.png" alt="Visa" width={36} height={24} className={styles.paymentCardLogo} style={{ width: 'auto' }} />
-                      <Image src="/Mastercard-Logo.png" alt="Mastercard" width={36} height={24} className={styles.paymentCardLogo} style={{ width: 'auto' }} />
-                    </div>
-                  </div>
-                </div>
 
                 {/* Cash on Delivery */}
                 {isCodAllowed && (

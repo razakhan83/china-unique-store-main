@@ -29,6 +29,8 @@ async function CartPageContent() {
     <CartPageClient
       whatsappNumber={settings?.whatsappNumber || ''}
       storeName={settings?.storeName || 'China Unique Store'}
+      karachiFee={Number(settings?.karachiDeliveryFee) || 200}
+      outsideKarachiFee={Number(settings?.outsideKarachiDeliveryFee) || 300}
     />
   );
 }

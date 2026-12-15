@@ -15,6 +15,7 @@ import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { toast } from 'sonner';
 import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { SITE_NAME } from '@/lib/siteSeo';
+import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
 import { getProductTagById } from '@/lib/productTags';
 import { flyToCart } from '@/lib/flyToCart';
 import FlashSaleTimer, { useFlashSaleActive } from '@/components/FlashSaleTimer';
@@ -424,7 +425,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                             <p className="font-semibold text-foreground leading-tight truncate">
                                 {isOutOfStock ? "Out of Stock" : "In Stock & Ready"}
                             </p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Dispatched in 24 hrs</p>
+                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Dispatched within {DISPATCH_HOURS} hrs</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -432,8 +433,8 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                             <Truck className="size-4" />
                         </div>
                         <div className="min-w-0">
-                            <p className="font-semibold text-foreground leading-tight truncate">2–4 Days Delivery</p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Karachi & Nationwide</p>
+                            <p className="font-semibold text-foreground leading-tight truncate">{DELIVERY_DAYS_MAJOR_CITIES} Days Delivery</p>
+                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Elsewhere {DELIVERY_DAYS_OTHER_CITIES} days</p>
                         </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -450,8 +451,8 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                             <ShieldCheck className="size-4" />
                         </div>
                         <div className="min-w-0">
-                            <p className="font-semibold text-foreground leading-tight truncate">7-Day Replacement</p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Check before paying</p>
+                            <p className="font-semibold text-foreground leading-tight truncate">{RETURN_WINDOW_DAYS}-Day Replacement</p>
+                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Damaged or incorrect items</p>
                         </div>
                     </div>
                 </div>

@@ -301,27 +301,6 @@
   color: var(--color-foreground);
 }
 
-.paymentOptionDisabled {
-  opacity: 0.72;
-  cursor: not-allowed;
-  pointer-events: none;
-}
-
-.paymentCardLogos {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-shrink: 0;
-}
-
-.paymentCardLogo {
-  height: 1.4rem;
-  width: auto;
-  border-radius: 3px;
-  border: 1px solid oklch(0.9 0.01 95);
-  object-fit: contain;
-}
-
 .comingSoonBadge {
   display: inline-flex;
   align-items: center;

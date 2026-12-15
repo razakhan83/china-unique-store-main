@@ -3322,26 +3322,32 @@ export async function getStoreStats() {
 
   try {
     await mongooseConnect();
-    const [totalOrders, customersAgg] = await Promise.all([
-      Order.countDocuments().exec(),
+    // Only numbers that can be proven from the database: delivered orders, the distinct
+    // phone numbers behind them, and approved customer reviews.
+    const Review = (await import('@/models/Review')).default;
+    const deliveredFilter = { status: 'Delivered', isDraft: { $ne: true }, isDeleted: { $ne: true } };
+    const approvedReviews = { $or: [{ status: 'Approved' }, { isApproved: true }] };
+
+    const [deliveredOrders, customersAgg, reviewCount, positiveReviewCount] = await Promise.all([
+      Order.countDocuments(deliveredFilter).exec(),
       Order.aggregate([
-        { $group: { _id: '$customerName' } },
+        { $match: { ...deliveredFilter, customerPhone: { $nin: [null, ''] } } },
+        { $group: { _id: { $substrCP: ['$customerPhone', 0, 64] } } },
         { $count: 'count' },
       ]),
+      Review.countDocuments(approvedReviews).exec(),
+      Review.countDocuments({ ...approvedReviews, rating: { $gte: 4 } }).exec(),
     ]);
 
-    const totalCustomers = customersAgg[0]?.count || 0;
-
     return {
-      totalOrders: Math.max(0, Number(totalOrders) || 0),
-      totalCustomers: Math.max(0, Number(totalCustomers) || 0),
+      deliveredOrders: Math.max(0, Number(deliveredOrders) || 0),
+      customers: Math.max(0, Number(customersAgg[0]?.count) || 0),
+      reviewCount: Math.max(0, Number(reviewCount) || 0),
+      positiveReviewCount: Math.max(0, Number(positiveReviewCount) || 0),
     };
   } catch (error) {
     console.error('Failed to fetch store stats:', error);
-    return {
-      totalOrders: 0,
-      totalCustomers: 0,
-    };
+    return { deliveredOrders: 0, customers: 0, reviewCount: 0, positiveReviewCount: 0 };
   }
 }
 

@@ -16,8 +16,9 @@ import { getPrimaryProductImage } from '@/lib/productImages';
 import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import { buildCartWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { formatPrice, getSellingPrice } from '@/lib/pricing';
+import { DELIVERY_DAYS_MAJOR_CITIES, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
 
-export default function CartPageClient({ whatsappNumber = '', storeName = 'China Unique Store' }) {
+export default function CartPageClient({ whatsappNumber = '', storeName = 'China Unique Store', karachiFee = 200, outsideKarachiFee = 300 }) {
   const router = useRouter();
   const { cart = [] } = useCartItems() || {};
   const { updateQuantity, removeFromCart, clearCart } = useCartActions() || {};
@@ -232,7 +233,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
                       <p className="text-[11px] text-muted-foreground/80">Calculated by city</p>
                     </div>
                     <span className="text-xs font-medium text-muted-foreground">
-                      Karachi Rs 200 / Nationwide Rs 300
+                      Karachi {formatPrice(karachiFee)} / Nationwide {formatPrice(outsideKarachiFee)}
                     </span>
                   </div>
                 </div>
@@ -277,7 +278,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
             <div className="rounded-2xl border border-border/60 bg-muted/30 p-4 space-y-3">
               <div className="flex items-center gap-2.5 text-xs">
                 <Truck className="size-4 text-primary shrink-0" />
-                <span className="text-foreground font-medium">Fast 2–4 days express delivery across Pakistan</span>
+                <span className="text-foreground font-medium">Delivery in {DELIVERY_DAYS_MAJOR_CITIES} working days in major cities</span>
               </div>
               <div className="flex items-center gap-2.5 text-xs">
                 <BadgeCheck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -285,7 +286,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
               </div>
               <div className="flex items-center gap-2.5 text-xs">
                 <ShieldCheck className="size-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                <span className="text-foreground font-medium">7-day replacement guarantee • Inspect before paying</span>
+                <span className="text-foreground font-medium">{RETURN_WINDOW_DAYS}-day replacement for damaged or incorrect items</span>
               </div>
             </div>
 

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
 import Image from 'next/image';
 import { ArrowUpRight, CircleHelp, FileText, Lock, Phone, RotateCcw, Store, Truck } from 'lucide-react';
 import FaqAccordion from '@/components/FaqAccordion';
@@ -22,7 +23,7 @@ const FULL_FAQ = [
     id: 'f1',
     question: 'What kind of products do you sell?',
     answer:
-      'We sell a wide range of kitchen appliances, home décor, personal care gadgets, lighting, storage solutions, baby products, tools, and lifestyle accessories directly from verified manufacturers.',
+      'We sell a wide range of kitchen appliances, home décor, personal care gadgets, lighting, storage solutions, baby products, tools, and lifestyle accessories through our suppliers.',
   },
   {
     id: 'f2',
@@ -40,7 +41,7 @@ const FULL_FAQ = [
     id: 'f4',
     question: 'Do you deliver all over Pakistan?',
     answer:
-      'Yes, we ship to all major cities and towns across Pakistan including Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, and beyond. Delivery typically takes 3–6 working days.',
+      `Yes, we ship to all major cities and towns across Pakistan including Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, and beyond. Delivery typically takes ${DELIVERY_DAYS_MAJOR_CITIES} working days in major cities and ${DELIVERY_DAYS_OTHER_CITIES} elsewhere.`,
   },
   {
     id: 'f5',
@@ -52,13 +53,13 @@ const FULL_FAQ = [
     id: 'f6',
     question: 'What payment methods do you accept?',
     answer:
-      'We accept Cash on Delivery (COD) across Pakistan. You pay when the parcel arrives at your door. Bank transfer and online payment are also available at checkout.',
+      'We accept Cash on Delivery (COD) across Pakistan: you pay when the parcel arrives at your door. Bank Deposit is offered at checkout when it is switched on. We do not take card payments.',
   },
   {
     id: 'f7',
     question: 'Is it safe to order online from your store?',
     answer:
-      'Completely safe. Our website uses HTTPS encryption. For COD orders, you don\'t share any card details: just your name, phone, and address. Your information is never sold or shared.',
+      'Our website uses HTTPS encryption. For COD orders you share no card details: just your name, phone and address. We do not sell your information.',
   },
   {
     id: 'f8',
@@ -70,13 +71,13 @@ const FULL_FAQ = [
     id: 'f9',
     question: 'How do I track my order?',
     answer:
-      'Once your order ships, you\'ll receive a tracking number via WhatsApp or SMS. You can use it to track your parcel on the courier\'s website. You can also check order status in your account under "My Orders".',
+      'Once your order ships, the tracking number appears on your order page under "My Orders", and our team can share it with you on WhatsApp.',
   },
   {
     id: 'f10',
     question: 'What if I receive a wrong or damaged item?',
     answer:
-      'Contact us within 48 hours of delivery via WhatsApp with your order number and a photo of the item. We will either send a replacement or issue a full refund with zero hassle.',
+      `Contact us on WhatsApp within ${RETURN_WINDOW_DAYS} days of delivery with your order number and a photo or video of the item. We will review it and arrange a replacement or refund as described in our Refund Policy.`,
   },
   {
     id: 'f11',
@@ -88,19 +89,19 @@ const FULL_FAQ = [
     id: 'f12',
     question: 'Are your products authentic and good quality?',
     answer:
-      'Every product listed is sourced from verified suppliers and checked for quality before listing. We have been importing directly from China for years: quality is our top priority.',
+      'We describe every product with its real photos and specifications. If an item arrives damaged, incorrect or not as described, contact us and we will resolve it under our Refund Policy.',
   },
   {
     id: 'f13',
     question: 'Do you offer deals or discounts?',
     answer:
-      'Yes! Check the Deals section on our website for current promotions. We also run WhatsApp-exclusive flash sales: follow us on WhatsApp or Instagram to stay updated.',
+      'Yes. Check the Deals section on our website for current promotions, and follow us on Instagram for announcements.',
   },
   {
     id: 'f14',
     question: 'Do you offer wholesale or bulk ordering?',
     answer:
-      'Yes, we supply retailers, resellers, and wholesalers. Chat with us on WhatsApp with your product requirements and quantities. We offer competitive B2B pricing with flexible payment terms.',
+      'Yes, we supply retailers, resellers, and wholesalers. Chat with us on WhatsApp with your product requirements and quantities. Send us the products and quantities you need and we will reply with wholesale pricing.',
   },
   {
     id: 'f15',

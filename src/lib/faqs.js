@@ -1,20 +1,27 @@
 /**
- * Official FAQs for China Unique Store
- * Accurate, reassuring, and concise store policies.
+ * Official FAQs for China Unique Store.
+ * Delivery, dispatch and return numbers come from lib/storePolicy.js so they always
+ * match the product page, cart, footer and policy pages.
  */
+import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
+
+const DELIVERY_ANSWER = `Confirmed orders are dispatched within ${DISPATCH_HOURS} hours. Major cities (Karachi, Lahore, Islamabad) usually receive parcels in ${DELIVERY_DAYS_MAJOR_CITIES} working days, other cities in ${DELIVERY_DAYS_OTHER_CITIES} working days.`;
+const DAMAGED_ANSWER = `Record a short unboxing video or take clear photos and send them to us on WhatsApp within ${RETURN_WINDOW_DAYS} days of delivery. Once we verify the issue, we send a replacement at no extra charge.`;
+const ACCURACY_ANSWER = 'We show each product with its real photos and specifications. If what you receive is damaged, incorrect or not as described, contact us within the replacement window and we will make it right.';
+const TRACKING_ANSWER = 'Once your parcel is handed to the courier, the tracking number appears under My Orders after you sign in, or through your private order link, and our team can share it with you on WhatsApp.';
 
 export const HOME_FAQS = [
   {
     id: 'h1',
     question: 'How long does delivery take across Pakistan?',
     answer:
-      'Orders are processed and dispatched within 24 hours. Major hubs (Karachi, Lahore, Islamabad) receive deliveries in 2 to 3 business days, while other cities take 3 to 5 business days.',
+      DELIVERY_ANSWER,
   },
   {
     id: 'h2',
     question: 'What if the item arrives broken or defective?',
     answer:
-      'Simply record a quick unboxing video or take clear photos and share them with us on WhatsApp within 3 to 5 days. Once verified, we will dispatch a brand-new replacement unit at zero extra charge.',
+      DAMAGED_ANSWER,
   },
   {
     id: 'h3',
@@ -26,13 +33,13 @@ export const HOME_FAQS = [
     id: 'h4',
     question: 'Will I receive the exact same product shown on the website?',
     answer:
-      'Absolutely. All product images and specifications reflect the actual physical stock we dispatch. What you see on the store is exactly what arrives at your doorstep.',
+      ACCURACY_ANSWER,
   },
   {
     id: 'h5',
     question: 'How can I track my parcel once ordered?',
     answer:
-      'As soon as your parcel is handed over to the courier, an automated tracking ID and link are sent to your WhatsApp/SMS for real-time tracking. Furthermore, by simply signing in to your account on our website, you can view your complete order history, live parcel statuses, and past invoices in one place.',
+      TRACKING_ANSWER,
   },
 ];
 
@@ -49,7 +56,7 @@ export const FULL_FAQS = [
     categoryId: 'delivery',
     question: 'How long does delivery take across Pakistan?',
     answer:
-      'Orders are processed and dispatched within 24 hours. Major hubs (Karachi, Lahore, Islamabad) receive deliveries in 2 to 3 business days, while other cities take 3 to 5 business days.',
+      DELIVERY_ANSWER,
   },
   {
     id: 'f2',
@@ -63,14 +70,14 @@ export const FULL_FAQS = [
     categoryId: 'delivery',
     question: 'Which courier services do you use?',
     answer:
-      'We partner with Pakistan’s leading logistics networks (including TCS, Leopards, and PostEx) to ensure fast and secure parcel transit.',
+      'We ship through NOC Express, a courier network that delivers across Pakistan. The courier name and tracking number are shown on your order page.',
   },
   {
     id: 'f4',
     categoryId: 'delivery',
     question: 'How do I track my order once it is shipped?',
     answer:
-      'As soon as your parcel is handed over to the courier, an automated tracking ID and link are sent to your WhatsApp/SMS for real-time tracking. Furthermore, by simply signing in to your account on our website, you can view your complete order history, live parcel statuses, and past invoices in one place.',
+      TRACKING_ANSWER,
   },
   {
     id: 'f5',
@@ -114,7 +121,7 @@ export const FULL_FAQS = [
     categoryId: 'orders',
     question: 'Will I receive the exact same product shown on the website?',
     answer:
-      'Absolutely. All product images and specifications reflect the actual physical stock we dispatch. What you see on the store is exactly what arrives at your doorstep.',
+      ACCURACY_ANSWER,
   },
 
   // ── 3. Returns, Replacements & Support ──
@@ -123,14 +130,14 @@ export const FULL_FAQS = [
     categoryId: 'returns',
     question: 'What if the item arrives broken or defective?',
     answer:
-      'Simply record a quick unboxing video or take clear photos and share them with us on WhatsApp within 3 to 5 days. Once verified, we will dispatch a brand-new replacement unit at zero extra charge.',
+      DAMAGED_ANSWER,
   },
   {
     id: 'f12',
     categoryId: 'returns',
     question: 'What is your claim window for damaged products?',
     answer:
-      'You must report any transit defect, crack, or missing part within 3 to 5 days of delivery along with photographic or video proof.',
+      `Report any transit defect, crack or missing part within ${RETURN_WINDOW_DAYS} days of delivery, with photo or video proof.`,
   },
   {
     id: 'f13',
@@ -144,7 +151,7 @@ export const FULL_FAQS = [
     categoryId: 'returns',
     question: 'Can I get a cash refund instead of a replacement?',
     answer:
-      'Our standard procedure is a direct replacement. If the exact product is out of stock or permanently unavailable, we issue a monetary refund directly to your Bank Account, JazzCash, or Easypaisa within 3 to 5 working days.',
+      'Our standard procedure is a direct replacement. If the exact product is out of stock or permanently unavailable, we arrange a refund directly to your bank account or mobile wallet once the request is approved.',
   },
   {
     id: 'f15',
