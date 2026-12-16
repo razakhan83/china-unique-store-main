@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
 import { bookNocParcels } from '@/lib/nocCourier';
+import { BANK_PENDING_MESSAGE, getCodAmount, isBankPaymentPending } from '@/lib/payment';
+import { syncOrderStock } from '@/lib/inventory';
 import { requireApiAdmin } from '@/lib/requireAdmin';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function POST(request) {
-  const auth = await requireApiAdmin();
+  const auth = await requireApiAdmin({ permission: 'editOrders' });
   if (auth.error) return auth.error;
 
   try {
@@ -67,10 +69,12 @@ export async function POST(request) {
     const parcelNumbers = [];
 
     const bookingPromises = targetOrders.map(async (order) => {
-      const codVal =
-        order.manualCodAmount != null && order.manualCodAmount !== ''
-          ? Number(order.manualCodAmount)
-          : Number(order.totalAmount || 0);
+      if (isBankPaymentPending(order)) {
+        return { success: false, orderId: order.orderId, error: BANK_PENDING_MESSAGE };
+      }
+
+      const wasDraft = order.isDraft === true;
+      const codVal = getCodAmount(order);
 
       const emailRaw = (order.customerEmail || '').trim();
       const emailVal =
@@ -137,6 +141,7 @@ export async function POST(request) {
         order.statusHistory.push({ status: 'Shipped', timestamp: now });
 
         await order.save();
+        await syncOrderStock(order._id, { publishing: wasDraft });
 
         return {
           success: true,

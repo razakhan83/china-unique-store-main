@@ -4,7 +4,7 @@ import { bulkDeleteOrdersAction } from '@/app/actions/order.actions';
 
 export async function POST(request) {
   try {
-    const auth = await requireApiAdmin({ mutation: true, requireRealAdmin: true });
+    const auth = await requireApiAdmin({ mutation: true, requireRealAdmin: true, permission: 'editOrders' });
     if (auth.error) return auth.error;
 
     const body = await request.json().catch(() => ({}));

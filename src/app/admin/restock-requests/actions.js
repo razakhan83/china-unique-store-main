@@ -7,7 +7,7 @@ import { revalidatePath } from 'next/cache';
 
 export async function updateStockRequestStatus(requestId, newStatus) {
   try {
-    await requireMutationAccess();
+    await requireMutationAccess({ permission: 'editProducts' });
 
     await mongooseConnect();
     const updated = await StockRequest.findByIdAndUpdate(

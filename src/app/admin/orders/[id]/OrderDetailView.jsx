@@ -49,11 +49,11 @@ import {
 import NocTrackingModal from '@/components/NocTrackingModal';
 import { NOC_PORTALS } from '@/lib/nocCourier';
 import { normalizeOrderStatus, getOrderOriginInfo } from '@/lib/order-status';
-import { updateOrderAction } from '@/app/actions/order.actions';
+import { markBankPaymentReceivedAction, updateOrderAction } from '@/app/actions/order.actions';
 import { PAKISTAN_CITIES } from '@/lib/cities';
 import { formatSmartTimeAgo, formatFullDateTime, formatSmartTimeAgoWithExact } from '@/lib/timeAgo';
 import { openPrintWindow, writePrintWindow, formatPrintCurrency, escapeHtml } from '../orderPrintUtils';
-import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
+import { getCodAmount, getPaymentMethodLabel, getPaymentStatusLabel, isBankPaymentPending } from '@/lib/payment';
 
 async function safeReadJson(res) {
   try {
@@ -145,6 +145,31 @@ export default function OrderDetailView({
   const [isSubmittingRefund, setIsSubmittingRefund] = useState(false);
   const [refundedAmount, setRefundedAmount] = useState(order.refundedAmount || 0);
   const [orderRefunds, setOrderRefunds] = useState(order.refunds || []);
+
+  // Bank deposit verification: the screen updates as soon as the server confirms.
+  const [bankPaymentReceived, setBankPaymentReceived] = useState(false);
+  const [isMarkingPaid, setIsMarkingPaid] = useState(false);
+  const paymentView = bankPaymentReceived ? { ...order, paymentStatus: 'Paid' } : order;
+  const bankPending = isBankPaymentPending(paymentView);
+
+  const handleMarkBankReceived = async () => {
+    if (!window.confirm(`Confirm that the bank payment for ${order.orderId} has arrived in your account?`)) return;
+    setIsMarkingPaid(true);
+    try {
+      const res = await markBankPaymentReceivedAction(order._id);
+      if (res.success) {
+        setBankPaymentReceived(true);
+        toast.success('Bank payment marked as received. Courier will collect Rs. 0.');
+        router.refresh();
+      } else {
+        toast.error(res.error);
+      }
+    } catch {
+      toast.error('Could not save the payment. Please try again.');
+    } finally {
+      setIsMarkingPaid(false);
+    }
+  };
 
   // Edit Order State
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -754,7 +779,7 @@ export default function OrderDetailView({
 
             {/* Payment Badge */}
             <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
-              {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
+              {getPaymentMethodLabel(paymentView)} · {getPaymentStatusLabel(paymentView)}
             </span>
 
             {/* Source Tag if specified */}
@@ -779,6 +804,19 @@ export default function OrderDetailView({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5">
+          {bankPending && (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleMarkBankReceived}
+              disabled={isMarkingPaid}
+              className="h-9 px-3.5 rounded-lg gap-2 text-xs font-semibold cursor-pointer"
+            >
+              <CheckCircle2 className="size-3.5" />
+              <span>{isMarkingPaid ? 'Saving...' : 'Mark bank payment received'}</span>
+            </Button>
+          )}
+
           {/* Edit Order Button (Enabled up to Packed status) */}
           {isOrderEditable && (
             <Button
@@ -1139,11 +1177,11 @@ export default function OrderDetailView({
                     COD to Collect:
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Method: {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
+                    Method: {getPaymentMethodLabel(paymentView)} · {getPaymentStatusLabel(paymentView)}
                   </span>
                 </div>
                 <span className="text-lg font-black text-foreground font-mono">
-                  Rs. {Number(order.manualCodAmount ?? order.totalAmount ?? 0).toLocaleString('en-PK')}
+                  Rs. {getCodAmount(paymentView).toLocaleString('en-PK')}
                 </span>
               </div>
 
@@ -1885,7 +1923,7 @@ export default function OrderDetailView({
               </div>
               <div className="flex justify-between">
                 <span className="text-muted-foreground">COD Amount:</span>
-                <span className="font-bold text-foreground">Rs. {Number(order.manualCodAmount ?? order.totalAmount ?? 0).toLocaleString('en-PK')}</span>
+                <span className="font-bold text-foreground">Rs. {getCodAmount(paymentView).toLocaleString('en-PK')}</span>
               </div>
             </div>
           </div>

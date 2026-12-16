@@ -1,5 +1,6 @@
 'use server';
 
+import { hasPermission } from '@/lib/permissions';
 import { revalidateTag } from 'next/cache';
 
 import { authOptions } from '@/lib/auth';
@@ -16,7 +17,7 @@ const SETTINGS_KEY = 'site-settings';
 
 async function assertAdmin(isMutation = true) {
   const session = await getServerSession(authOptions);
-  if (!session || !session.user?.isAdmin) {
+  if (!hasPermission(session, isMutation ? 'manageSettings' : 'manageSettings')) {
     throw new Error('Unauthorized access');
   }
   if (isMutation && session.user?.isDemo) {

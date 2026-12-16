@@ -12,7 +12,7 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent, EmptyMe
 import { CouponActions } from './CouponActions';
 
 export default async function CouponCodesPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
   
   await mongooseConnect();
   // Fetch coupons, sorted by creation date (newest first)

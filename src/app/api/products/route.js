@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -115,7 +116,7 @@ export async function POST(req) {
         // Validation: Verify if the requester is the authorized Admin
         const session = await getServerSession(authOptions);
 
-        if (!session || !session.user?.isAdmin) {
+        if (!hasPermission(session, 'editProducts')) {
             return NextResponse.json({ success: false, message: 'Unauthorized Access' }, { status: 401 });
         }
 

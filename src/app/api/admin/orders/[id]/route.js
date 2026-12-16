@@ -1,18 +1,19 @@
 import { NextResponse } from 'next/server';
 import { after } from 'next/server';
-import { requireAdmin, requireMutationAccess } from '@/lib/requireAdmin';
+import { requireApiAdmin } from '@/lib/requireAdmin';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
 import OrderLog from '@/models/OrderLog';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
-import { applyInventoryAdjustments } from '@/lib/orderFulfillment';
+import { syncOrderStock } from '@/lib/inventory';
 import { isValidOrderStatus, normalizeOrderStatus } from '@/lib/order-status';
-import { sendOrderDeliveredEmail } from '@/app/actions/order.actions';
+import { sendOrderDeliveredEmail } from '@/lib/orderDeliveredEmail';
 
 export async function PATCH(req, { params }) {
   try {
-    await requireMutationAccess();
+    const auth = await requireApiAdmin({ permission: 'editOrders' });
+    if (auth.error) return auth.error;
     const { id } = await params;
     const body = await req.json();
     
@@ -56,9 +57,7 @@ export async function PATCH(req, { params }) {
 
     await order.save();
 
-    if (wasDraft && order.isDraft === false) {
-      await applyInventoryAdjustments(order.items);
-    }
+    await syncOrderStock(order._id, { publishing: wasDraft });
 
     // Log the change
     try {

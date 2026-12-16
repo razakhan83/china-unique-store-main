@@ -4,10 +4,12 @@ import mongoose from 'mongoose';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
 import { trackNocParcel } from '@/lib/nocCourier';
+import { BANK_PENDING_MESSAGE, isBankPaymentPending } from '@/lib/payment';
+import { syncOrderStock } from '@/lib/inventory';
 import { requireApiAdmin } from '@/lib/requireAdmin';
 
 export async function POST(request) {
-  const auth = await requireApiAdmin({ mutation: true });
+  const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
   if (auth.error) return auth.error;
 
   try {
@@ -42,6 +44,11 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Order not found.' }, { status: 404 });
     }
 
+    if (isBankPaymentPending(order)) {
+      return NextResponse.json({ success: false, error: BANK_PENDING_MESSAGE }, { status: 400 });
+    }
+
+    const wasDraft = order.isDraft === true;
     const now = new Date();
     const formattedNow =
       nocStatusTime ||
@@ -88,6 +95,7 @@ export async function POST(request) {
     }
 
     await order.save();
+    await syncOrderStock(order._id, { publishing: wasDraft });
 
     try {
       revalidateTag('orders');

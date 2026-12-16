@@ -6,7 +6,7 @@ import { isAdminEmail } from '@/lib/admin';
 import AdminSettingsClient from './AdminSettingsClient';
 
 export default async function AdminSettingsPage() {
-  const session = await requireAdmin();
+  const session = await requireAdmin({ permission: 'manageSettings' });
   const isConfiguredAdmin = Boolean(session?.user?.email) && isAdminEmail(session.user.email);
 
   return <SettingsContent isConfiguredAdmin={isConfiguredAdmin} />;

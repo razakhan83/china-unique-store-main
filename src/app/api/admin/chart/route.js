@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from 'next/server';
 
 
@@ -10,7 +11,7 @@ export async function GET(req) {
   try {
 
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'viewReports')) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

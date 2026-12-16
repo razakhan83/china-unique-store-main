@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
@@ -52,7 +53,7 @@ function serializeProduct(product, activeVendor, vendorId) {
 
 async function requireAdminSession(allowDemo = false) {
   const session = await getServerSession(authOptions);
-  if (!session || !session.user?.isAdmin) {
+  if (!hasPermission(session, 'editProducts')) {
     return NextResponse.json({ success: false, error: 'Unauthorized Access' }, { status: 401 });
   }
   if (!allowDemo && session.user?.isDemo) {

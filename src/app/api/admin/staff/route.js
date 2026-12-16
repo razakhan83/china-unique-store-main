@@ -11,7 +11,7 @@ export { ROLE_PRESETS };
 
 export async function GET() {
   try {
-    const { session, error: authError } = await requireApiAdmin();
+    const { session, error: authError } = await requireApiAdmin({ permission: 'manageSettings' });
     if (authError) return authError;
 
     await mongooseConnect();
@@ -30,7 +30,7 @@ export async function GET() {
 
 export async function POST(req) {
   try {
-    const { session, error: authError } = await requireApiAdmin();
+    const { session, error: authError } = await requireApiAdmin({ permission: 'manageSettings' });
     if (authError) return authError;
 
     const body = await req.json();
@@ -98,7 +98,7 @@ export async function POST(req) {
 
 export async function PATCH(req) {
   try {
-    const { session, error: authError } = await requireApiAdmin();
+    const { session, error: authError } = await requireApiAdmin({ permission: 'manageSettings' });
     if (authError) return authError;
 
     const body = await req.json();
@@ -131,6 +131,7 @@ export async function PATCH(req) {
     if (status) {
       member.status = status;
     }
+    settings.markModified('staffMembers');
 
     await settings.save();
 
@@ -147,7 +148,7 @@ export async function PATCH(req) {
 
 export async function DELETE(req) {
   try {
-    const { session, error: authError } = await requireApiAdmin();
+    const { session, error: authError } = await requireApiAdmin({ permission: 'manageSettings' });
     if (authError) return authError;
 
     const { searchParams } = new URL(req.url);
@@ -164,9 +165,11 @@ export async function DELETE(req) {
       return NextResponse.json({ success: true, staffMembers: [] });
     }
 
-    settings.staffMembers = settings.staffMembers.filter(
-      (m) => String(m._id) !== String(id) && (!email || normalizeEmail(m.email) !== email)
-    );
+    const isTarget = (m) => String(m._id) === String(id) || (email && normalizeEmail(m.email) === email);
+    const removedEmails = settings.staffMembers.filter(isTarget).map((m) => normalizeEmail(m.email));
+    settings.staffMembers = settings.staffMembers.filter((m) => !isTarget(m));
+    // Otherwise they would fall back to a full admin, because their email is still listed.
+    settings.adminEmails = (settings.adminEmails || []).filter((e) => !removedEmails.includes(normalizeEmail(e)));
 
     await settings.save();
 

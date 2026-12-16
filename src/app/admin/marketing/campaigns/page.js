@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function DiscountCampaignsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
   await mongooseConnect();
 
   const discountedProducts = await Product.find({

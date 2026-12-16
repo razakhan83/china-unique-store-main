@@ -1,5 +1,6 @@
 'use server';
 
+import { hasPermission } from '@/lib/permissions';
 import { updateTag } from 'next/cache';
 
 import { authOptions } from '@/lib/auth';
@@ -12,7 +13,7 @@ import { getServerSession } from 'next-auth';
 
 async function assertAdmin(isMutation = true) {
   const session = await getServerSession(authOptions);
-  if (!session || !session.user?.isAdmin) {
+  if (!hasPermission(session, isMutation ? 'editProducts' : 'viewProducts')) {
     throw new Error('Unauthorized access');
   }
   if (isMutation && session.user?.isDemo) {

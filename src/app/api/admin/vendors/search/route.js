@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
@@ -14,7 +15,7 @@ function escapeRegex(value) {
 export async function GET(request) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'viewProducts')) {
       return NextResponse.json({ success: false, error: 'Unauthorized Access' }, { status: 401 });
     }
 

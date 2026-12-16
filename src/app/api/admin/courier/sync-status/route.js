@@ -7,6 +7,7 @@ import { trackNocParcel, fetchNocPortalDashboard } from '@/lib/nocCourier';
 import { mapNocStatusToStoreLifecycle } from '@/lib/order-status';
 import { parseDateSafe } from '@/lib/timeAgo';
 import { requireApiAdmin } from '@/lib/requireAdmin';
+import { syncOrderStock } from '@/lib/inventory';
 
 function findLatestNocEvent(details) {
   if (!Array.isArray(details) || details.length === 0) return null;
@@ -30,7 +31,7 @@ function findLatestNocEvent(details) {
 }
 
 export async function POST(request) {
-  const auth = await requireApiAdmin({ mutation: true });
+  const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
   if (auth.error) return auth.error;
 
   try {
@@ -92,31 +93,14 @@ export async function POST(request) {
     // Process all orders concurrently in parallel
     const results = await Promise.all(
       orders.map(async (order) => {
+        const wasDraft = order.isDraft === true;
         let trackingNumber = (order.nocParcelNo || order.trackingNumber || order.nocThirdPartyNo || '').trim();
         const portalKey = order.nocAccountId || 'portal_1';
 
-        // Auto-match from live portal dashboard if order has tracking or by consignee name & city if unlinked
+        // Matched by tracking number only. Name or city matching can attach another customer's parcel.
         let portalInfo = trackingNumber
           ? (portalRowsMap.get(trackingNumber) || portalRowsMap.get(order.nocParcelNo) || portalRowsMap.get(order.trackingNumber))
           : null;
-
-        if (!portalInfo && (!trackingNumber || trackingNumber === '')) {
-          const cName = String(order.customerName || '').trim().toLowerCase();
-          const cCity = String(order.customerCity || '').trim().toLowerCase();
-          
-          if (cName) {
-            for (const [, r] of portalRowsMap) {
-              const rName = String(r.consignee || '').trim().toLowerCase();
-              const rCity = String(r.city || '').trim().toLowerCase();
-              if (rName && (rName.includes(cName) || cName.includes(rName))) {
-                if (!cCity || !rCity || rCity.includes(cCity) || cCity.includes(rCity)) {
-                  portalInfo = r;
-                  break;
-                }
-              }
-            }
-          }
-        }
 
         if (portalInfo) {
           if (portalInfo.courier) order.courierName = portalInfo.courier;
@@ -300,6 +284,7 @@ export async function POST(request) {
             order.paymentStatus = newPaymentStatus;
 
             await order.save();
+            await syncOrderStock(order._id, { publishing: wasDraft });
 
             return {
               orderId: order.orderId,
@@ -387,6 +372,7 @@ export async function POST(request) {
             order.paymentStatus = newPaymentStatus;
 
             await order.save();
+            await syncOrderStock(order._id, { publishing: wasDraft });
 
             return {
               orderId: order.orderId,
@@ -408,6 +394,7 @@ export async function POST(request) {
 
           // Fallback if no timeline details yet
           await order.save();
+          await syncOrderStock(order._id, { publishing: wasDraft });
           return {
             orderId: order.orderId,
             _id: String(order._id),

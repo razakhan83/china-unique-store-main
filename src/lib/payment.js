@@ -58,3 +58,17 @@ export function isOrderPaid(order) {
   return order?.paymentStatus === PAYMENT_STATUSES.PAID || order?.paymentStatus === PAYMENT_STATUSES.ONLINE;
 }
 
+/** The customer chose bank deposit and the money is not confirmed yet: do not ship. */
+export function isBankPaymentPending(order) {
+  return resolvePaymentMethod(order) === PAYMENT_METHODS.BANK && !isOrderPaid(order);
+}
+
+export const BANK_PENDING_MESSAGE = 'Bank payment is not verified yet. Mark the payment as received before booking the courier.';
+
+/** Cash the courier must collect. Single rule for booking, sheets and every admin screen. */
+export function getCodAmount(order) {
+  if (isOrderPaid(order)) return 0;
+  if (order?.manualCodAmount != null && order.manualCodAmount !== '') return Number(order.manualCodAmount);
+  return Number(order?.totalAmount || 0);
+}
+

@@ -8,8 +8,13 @@ import { getConfiguredAdminEmails, normalizeEmail, normalizePhone, getPhoneRegex
 import { authOptions } from '@/lib/auth';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { submitOrderSchema, draftOrderSchema, updateOrderSchema, trackGuestOrderSchema, linkOrdersSchema } from '@/lib/validation';
-import { applyInventoryAdjustments, buildOrderItemsWithSourcing, calculateOrderTotal, CheckoutError } from '@/lib/orderFulfillment';
-import { getInitialPaymentStatus, getPaymentMethodLabel, PAYMENT_METHODS, resolvePaymentMethod } from '@/lib/payment';
+import { buildOrderItemsWithSourcing, calculateOrderTotal, CheckoutError } from '@/lib/orderFulfillment';
+import { releaseOrderStock, releaseReservedItems, reserveStockForCheckout, syncOrderStock } from '@/lib/inventory';
+import { hasPermission } from '@/lib/permissions';
+import { checkRateLimit } from '@/lib/rateLimit';
+import { getResendClient } from '@/lib/email';
+import { sendOrderDeliveredEmail } from '@/lib/orderDeliveredEmail';
+import { getInitialPaymentStatus, getPaymentMethodLabel, PAYMENT_METHODS, PAYMENT_STATUSES, resolvePaymentMethod } from '@/lib/payment';
 import { calculateCheckoutPricing } from '@/lib/checkoutPricing';
 import { validateCouponLogic } from '@/lib/couponValidation';
 import { getAccountOrderFilter, getPhoneClaimFilter, GUEST_ORDERS_COOKIE, parseGuestOrderIds } from '@/lib/orderOwnership';
@@ -21,25 +26,24 @@ import { sendPurchaseTrackingEvents } from '@/lib/trackingServer';
 import { generateOrderEmailHtml, generateCustomerOrderConfirmationHtml, generateCustomerOrderDeliveredHtml, getEmailBranding } from '@/lib/emailTemplates';
 import { getEmailInlineAttachments } from '@/lib/emailInlineAssets';
 import { getServerSession } from 'next-auth';
-import { Resend } from 'resend';
 import { SITE_NAME } from '@/lib/siteSeo';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 // ---------------------------------------------------------------------------
 // Internal helpers
 // ---------------------------------------------------------------------------
 
-async function assertAdmin(isMutation = true, requireRealAdmin = false) {
+// Every admin action in this file changes orders.
+async function assertAdmin() {
   const session = await getServerSession(authOptions);
-  if (!session || !session.user?.isAdmin) {
+  if (!hasPermission(session, 'editOrders')) {
     throw new Error('Unauthorized access');
-  }
-  if ((isMutation || requireRealAdmin) && session.user?.isDemo) {
-    throw new Error('Demo Mode: Access to real customer data is restricted.');
   }
   return session;
 }
+
+// Within 10 minutes. Mobile networks share IP addresses, so the address limit is generous.
+const MAX_ORDERS_PER_ADDRESS = 15;
+const MAX_ORDERS_PER_PHONE = 3;
 
 function makeOrderId() {
   return `ORD-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
@@ -47,31 +51,6 @@ function makeOrderId() {
 
 function normalizeSourceTag(value) {
   return String(value || '').trim();
-}
-
-export async function sendOrderDeliveredEmail({ order }) {
-  try {
-    if (!order?.customerEmail) return;
-    const emailBranding = { ...(await getEmailBranding()), inlineImages: true };
-    const emailFrom = process.env.EMAIL_FROM || `${emailBranding.storeName || SITE_NAME} <onboarding@resend.dev>`;
-    const replyTo = emailBranding.supportEmail || undefined;
-    const deliveredHtml = generateCustomerOrderDeliveredHtml(order, emailBranding);
-    const customerEmailResult = await resend.emails.send({
-      from: emailFrom,
-      to: order.customerEmail,
-      replyTo,
-      subject: `Your Order Has Been Delivered! - ${order.orderId}`,
-      html: deliveredHtml,
-      attachments: getEmailInlineAttachments(deliveredHtml),
-      headers: {
-        'X-Click-Tracking': 'off',
-      },
-    });
-    console.log(`Customer Delivered email triggered for ${order.orderId}:`, customerEmailResult);
-    return customerEmailResult;
-  } catch (emailError) {
-    console.error(`Failed to send delivered email for ${order?.orderId}:`, emailError);
-  }
 }
 
 async function sendOrderEmails({ order, customerName, userEmail }) {
@@ -82,7 +61,7 @@ async function sendOrderEmails({ order, customerName, userEmail }) {
     const replyTo = emailBranding.supportEmail || undefined;
     if (adminRecipients.length > 0) {
       const adminHtml = generateOrderEmailHtml(order, emailBranding);
-      const adminEmailResult = await resend.emails.send({
+      const adminEmailResult = await getResendClient().emails.send({
         from: emailFrom,
         to: adminRecipients,
         replyTo: order.customerEmail || replyTo,
@@ -98,7 +77,7 @@ async function sendOrderEmails({ order, customerName, userEmail }) {
 
     if (userEmail) {
       const customerHtml = generateCustomerOrderConfirmationHtml(order, emailBranding);
-      const customerEmailResult = await resend.emails.send({
+      const customerEmailResult = await getResendClient().emails.send({
         from: emailFrom,
         to: userEmail,
         replyTo,
@@ -199,6 +178,23 @@ export async function submitOrderAction(input) {
       requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ||
       requestHeaders.get('x-real-ip') ||
       undefined;
+
+    // Two limits: the in-memory one stops bursts from one address, the database one
+    // holds across server instances and restarts.
+    const windowMs = 10 * 60 * 1000;
+    const tooMany =
+      !checkRateLimit(`order_${clientIp || 'unknown'}`, { limit: MAX_ORDERS_PER_ADDRESS, windowMs }).allowed ||
+      (await Order.countDocuments({
+        customerPhone,
+        orderType: 'Online',
+        createdAt: { $gte: new Date(Date.now() - windowMs) },
+      })) >= MAX_ORDERS_PER_PHONE;
+    if (tooMany) {
+      return {
+        success: false,
+        error: 'Too many orders in a short time. Please wait a few minutes, or message us on WhatsApp.',
+      };
+    }
     const clientUserAgent = requestHeaders.get('user-agent') || undefined;
     const siteUrl = getSiteUrlFromHeaders(requestHeaders);
     const fbp = cookieStore.get('_fbp')?.value;
@@ -259,6 +255,10 @@ export async function submitOrderAction(input) {
       return { success: false, error: 'Unable to capture user email.' };
     }
 
+    // Take the stock first (all lines or none), so an order can never be created for
+    // units that are not there.
+    const orderItems = await reserveStockForCheckout(normalizedItems);
+
     // Create Order record with idempotency guard
     let order;
     try {
@@ -274,7 +274,7 @@ export async function submitOrderAction(input) {
         customerAddress,
         customerCity,
         landmark,
-        items: normalizedItems,
+        items: orderItems,
         totalAmount: pricing.total,
         status: DEFAULT_ORDER_STATUS,
         paymentMethod: chosenPaymentMethod,
@@ -289,6 +289,7 @@ export async function submitOrderAction(input) {
         statusHistory: [{ status: DEFAULT_ORDER_STATUS, timestamp: new Date() }],
       });
     } catch (createErr) {
+      await releaseReservedItems(orderItems);
       if (createErr?.code === 11000 && idempotencyKey) {
         const existing = await Order.findOne({ idempotencyKey }).lean();
         if (existing) {
@@ -309,8 +310,6 @@ export async function submitOrderAction(input) {
     if (appliedCoupon) {
       await Coupon.findByIdAndUpdate(appliedCoupon._id, { $inc: { usedCount: 1 } });
     }
-
-    await applyInventoryAdjustments(normalizedItems);
 
     after(async () => {
       try {
@@ -859,6 +858,8 @@ export async function updateOrderAction(id, updates) {
     if (validatedData.notes !== undefined) order.notes = validatedData.notes;
     if (validatedData.items !== undefined && Array.isArray(validatedData.items)) {
       const normalizedItems = await buildOrderItemsWithSourcing(validatedData.items);
+      // Give back what the old lines held; the new lines take stock after saving.
+      await releaseOrderStock(order._id);
       order.items = normalizedItems;
       const subtotal = calculateOrderTotal(normalizedItems);
       const taxAmount = Number(order.taxAmount) || 0;
@@ -901,11 +902,7 @@ export async function updateOrderAction(id, updates) {
       console.error('Failed to upsert manual customer on update:', err);
     }
 
-    if (wasDraft && order.isDraft === false && !order.inventoryAdjusted) {
-      await applyInventoryAdjustments(order.items);
-      order.inventoryAdjusted = true;
-      await order.save();
-    }
+    await syncOrderStock(order._id, { publishing: wasDraft });
 
     // Auto-sync: When order moves to Shipped/Delivered, automatically move linked DRAFT invoice to SENT
     try {
@@ -1058,11 +1055,8 @@ export async function bulkUpdateOrderStatusAction({
         status: normalizedNextStatus,
         timestamp: new Date(),
       });
-      if (wasDraft && !order.inventoryAdjusted) {
-        await applyInventoryAdjustments(order.items);
-        order.inventoryAdjusted = true;
-      }
       await order.save();
+      await syncOrderStock(order._id, { publishing: wasDraft });
 
       updatedOrders.push(order._id.toString());
       logs.push({
@@ -1146,6 +1140,7 @@ export async function deleteOrderAction(id) {
     order.isDeleted = true;
     order.deletedAt = new Date();
     await order.save();
+    await syncOrderStock(order._id);
 
     // 2-way sync: Also move linked invoice to trash
     try {
@@ -1222,6 +1217,9 @@ export async function bulkDeleteOrdersAction(orderIds) {
       { _id: { $in: matchedIds } },
       { $set: { isDeleted: true, deletedAt: now } }
     );
+    for (const orderRecordId of matchedIds) {
+      await syncOrderStock(orderRecordId);
+    }
 
     // Sync invoices
     try {
@@ -1283,6 +1281,7 @@ export async function restoreOrderAction(id) {
     order.isDeleted = false;
     order.deletedAt = null;
     await order.save();
+    await syncOrderStock(order._id);
 
     // 2-way sync: Also restore linked invoice from trash
     try {
@@ -1329,6 +1328,9 @@ export async function hardDeleteOrderAction(id) {
   try {
     const order = await Order.findById(id);
     if (!order) return { success: false, error: 'Order not found.' };
+    order.isDeleted = true;
+    await order.save();
+    await syncOrderStock(order._id);
     await Order.deleteOne({ _id: id });
 
     revalidateTag('orders');
@@ -1347,6 +1349,9 @@ export async function emptyTrashAction() {
   const Order = (await import('@/models/Order')).default;
 
   try {
+    for (const trashed of await Order.find({ isDeleted: true }).select('_id').lean()) {
+      await syncOrderStock(trashed._id);
+    }
     const result = await Order.deleteMany({ isDeleted: true });
     revalidateTag('orders');
     revalidateTag('admin-dashboard');
@@ -1355,5 +1360,61 @@ export async function emptyTrashAction() {
   } catch (error) {
     console.error('Failed to empty trash:', error);
     return { success: false, error: error.message };
+  }
+}
+
+export async function markBankPaymentReceivedAction(id) {
+  const session = await assertAdmin();
+  await mongooseConnect();
+  const Order = (await import('@/models/Order')).default;
+  const OrderLog = (await import('@/models/OrderLog')).default;
+
+  try {
+    // Conditional update: clicking twice, or two staff at once, records one payment.
+    const order = await Order.findOneAndUpdate(
+      { _id: id, isDeleted: { $ne: true }, paymentStatus: PAYMENT_STATUSES.PENDING_BANK },
+      { $set: { paymentStatus: PAYMENT_STATUSES.PAID } },
+      { returnDocument: 'after' },
+    ).lean();
+    if (!order) {
+      return { success: false, error: 'This order has no bank payment waiting for verification.' };
+    }
+
+    await OrderLog.create({
+      orderId: order._id,
+      action: 'PAYMENT_RECEIVED',
+      details: 'Bank payment marked as received',
+      adminName: session?.user?.name,
+      adminEmail: session?.user?.email,
+    });
+
+    try {
+      const Invoice = (await import('@/models/Invoice')).default;
+      const invoice = await Invoice.findOne({
+        $or: [{ orderRef: order._id }, ...(order.invoiceId ? [{ _id: order.invoiceId }] : [])],
+        isDeleted: false,
+      }).select('_id balanceDue').lean();
+      if (invoice && invoice.balanceDue > 0) {
+        const { recordPaymentAction } = await import('@/app/actions/invoice.actions');
+        await recordPaymentAction({
+          invoiceId: String(invoice._id),
+          amount: invoice.balanceDue,
+          paymentMode: 'Bank Transfer',
+          notes: `Bank deposit verified for ${order.orderId}`,
+        });
+      }
+    } catch (invoiceError) {
+      console.error('Payment saved, but the linked invoice could not be updated:', invoiceError);
+    }
+
+    revalidateTag('orders');
+    revalidateTag('admin-dashboard');
+    revalidatePath('/admin/orders');
+    revalidatePath(`/admin/orders/${order._id}`);
+
+    return { success: true, paymentStatus: order.paymentStatus };
+  } catch (error) {
+    console.error('Failed to mark bank payment received:', error);
+    return { success: false, error: 'Could not save the payment. Please try again.' };
   }
 }

@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 export default async function AdminRestockRequestsPage({ searchParams }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
 
   const params = await searchParams;
   const page = Math.max(1, Number(params?.page) || 1);

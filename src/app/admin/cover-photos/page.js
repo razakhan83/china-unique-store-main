@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/requireAdmin';
 import CoverPhotosClient from './CoverPhotosClient';
 
 export default async function AdminCoverPhotosPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
 
   return <CoverPhotosContent />;
 }

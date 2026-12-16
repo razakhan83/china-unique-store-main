@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 export default async function EditInvoicePage({ params }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   const { id } = await params;
   const invoice = await getInvoiceByIdAction(id);
   if (!invoice) notFound();

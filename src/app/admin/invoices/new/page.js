@@ -6,6 +6,6 @@ export const metadata = {
 };
 
 export default async function NewInvoicePage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   return <InvoiceFormClient isEdit={false} />;
 }

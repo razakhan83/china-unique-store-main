@@ -5,7 +5,7 @@ import { requireApiAdmin } from '@/lib/requireAdmin';
 
 export async function PATCH(req, { params }) {
   try {
-    const { error } = await requireApiAdmin({ mutation: true });
+    const { error } = await requireApiAdmin({ mutation: true, permission: 'viewCustomers' });
     if (error) return error;
 
     const { id } = await params;
@@ -48,7 +48,7 @@ export async function PATCH(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
-    const { error } = await requireApiAdmin({ mutation: true });
+    const { error } = await requireApiAdmin({ mutation: true, permission: 'viewCustomers' });
     if (error) return error;
 
     const { id } = await params;

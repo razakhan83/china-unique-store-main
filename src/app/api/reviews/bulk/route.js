@@ -40,7 +40,7 @@ export async function POST(req) {
     }
 
     // Check if order exists and belongs to user
-    const order = await Order.findById(orderId).select('_id customerEmail isGuestOrder secureToken items').lean();
+    const order = await Order.findById(orderId).select('_id customerEmail isGuestOrder secureToken status items').lean();
     if (!order) {
       return NextResponse.json({ success: false, error: 'Order not found' }, { status: 404 });
     }
@@ -51,11 +51,28 @@ export async function POST(req) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
+    if (order.status !== 'Delivered') {
+      return NextResponse.json({ success: false, error: 'Only delivered orders can be reviewed' }, { status: 403 });
+    }
+
     const results = [];
     const errors = [];
+    // Only products that are in this order and not yet reviewed, once each.
+    const reviewable = new Set(
+      (order.items || []).filter((item) => !item.isReviewed).map((item) => String(item.productId)),
+    );
 
     for (const reviewData of reviews) {
-      const { productId, rating, comment } = reviewData;
+      const { productId, comment } = reviewData;
+      const rating = Number(reviewData.rating);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        errors.push({ productId, error: 'Please choose a rating from 1 to 5' });
+        continue;
+      }
+      if (!reviewable.delete(String(productId))) {
+        errors.push({ productId, error: 'This product is not waiting for a review on this order' });
+        continue;
+      }
 
       // 1. Resolve product — productId in Order.items is stored as a string (may be slug or ObjectId)
       let product = null;

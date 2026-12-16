@@ -264,11 +264,14 @@ const SettingsSchema = new mongoose.Schema(
             type: [
                 new mongoose.Schema(
                     {
+                        name: { type: String, default: '', trim: true },
                         email: { type: String, required: true, lowercase: true, trim: true },
                         role: { type: String, default: 'Store Manager', trim: true },
-                        permissions: { type: [String], default: [] },
-                    },
-                    { _id: false }
+                        // { viewOrders: true, editOrders: false, ... }, see lib/permissions.js
+                        permissions: { type: mongoose.Schema.Types.Mixed, default: {} },
+                        status: { type: String, default: 'Active' },
+                        createdAt: { type: Date, default: Date.now },
+                    }
                 ),
             ],
             default: [],

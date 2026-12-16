@@ -5,7 +5,7 @@ import AbandonedCart from '@/models/AbandonedCart';
 
 export async function GET(req) {
   try {
-    const auth = await requireApiAdmin({ requireRealAdmin: true });
+    const auth = await requireApiAdmin({ requireRealAdmin: true, permission: 'viewOrders' });
     if (auth.error) return auth.error;
 
     const { searchParams } = new URL(req.url);
@@ -44,7 +44,7 @@ export async function GET(req) {
 
 export async function PATCH(req) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
     if (auth.error) return auth.error;
 
     const { id, status } = await req.json();

@@ -37,7 +37,7 @@ async function loadSelected(ids) {
 }
 
 export async function GET(request) {
-  const auth = await requireApiAdmin();
+  const auth = await requireApiAdmin({ permission: 'viewProducts' });
   if (auth.error) return auth.error;
 
   await mongooseConnect();
@@ -70,7 +70,7 @@ export async function GET(request) {
 }
 
 export async function PUT(request) {
-  const auth = await requireApiAdmin({ mutation: true });
+  const auth = await requireApiAdmin({ mutation: true, permission: 'editProducts' });
   if (auth.error) return auth.error;
 
   const body = await request.json().catch(() => ({}));

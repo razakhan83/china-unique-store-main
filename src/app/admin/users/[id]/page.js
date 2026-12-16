@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function CustomerDetailPage({ params }) {
-  await requireAdmin({ requireRealAdmin: true });
+  await requireAdmin({ requireRealAdmin: true, permission: 'viewCustomers' });
   const { id } = await params;
   const customer = await getCustomerDetail(id);
 

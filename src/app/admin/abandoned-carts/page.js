@@ -4,7 +4,7 @@ import AbandonedCart from '@/models/AbandonedCart';
 import AbandonedCartsClient from './AbandonedCartsClient';
 
 export default async function AdminAbandonedCartsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   await mongooseConnect();
 
   const carts = await AbandonedCart.find()

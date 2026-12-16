@@ -7,7 +7,7 @@ export const metadata = {
 };
 
 export default async function WhatsAppSettingsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'manageSettings' });
   const settings = await getStoreSettings();
 
   return <AdminWhatsAppSettingsClient initialSettings={settings} />;

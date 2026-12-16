@@ -6,7 +6,7 @@ import Review from '@/models/Review';
 
 export async function GET() {
   try {
-    const auth = await requireApiAdmin();
+    const auth = await requireApiAdmin({ permission: 'viewProducts' });
     if (auth.error) return auth.error;
     await mongooseConnect();
 
@@ -39,7 +39,7 @@ export async function GET() {
 
 export async function PATCH(req) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'editProducts' });
     if (auth.error) return auth.error;
     const body = await req.json();
     const { id, status, showOnHome } = body;
@@ -124,7 +124,7 @@ revalidateTag('home-page');
 
 export async function DELETE(req) {
   try {
-    const auth = await requireApiAdmin({ mutation: true, requireRealAdmin: true });
+    const auth = await requireApiAdmin({ mutation: true, requireRealAdmin: true, permission: 'editProducts' });
     if (auth.error) return auth.error;
 
     let body = {};

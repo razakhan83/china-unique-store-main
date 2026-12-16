@@ -15,7 +15,7 @@ export async function generateMetadata({ params }) {
 
 export default async function AdminOrderDetailPage({ params }) {
   await connection();
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   const { id } = await params;
 
   const [order, logs, settings] = await Promise.all([

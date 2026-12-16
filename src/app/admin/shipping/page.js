@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function ShippingPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'manageSettings' });
   const settings = await getAdminSettings();
 
   return (

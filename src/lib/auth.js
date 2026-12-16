@@ -6,6 +6,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { isAdminEmail, normalizeEmail } from "@/lib/admin";
 import mongooseConnect from "@/lib/mongooseConnect";
 import { getSignInClaimFilter, GUEST_ORDERS_COOKIE, parseGuestOrderIds } from "@/lib/orderOwnership";
+import { ALL_PERMISSIONS, resolveStaffPermissions } from "@/lib/permissions";
 import User from "@/models/User";
 
 // Moves guest orders into the account when this browser placed them with the email
@@ -114,12 +115,17 @@ export const authOptions = {
         let isAdmin = isAdminEmail(email);
         
         // Also check dynamically managed admin emails stored in DB
+        let permissions = isAdmin ? ALL_PERMISSIONS : [];
         if (!isAdmin) {
           try {
+            await mongooseConnect();
             const Settings = (await import('@/models/Settings')).default;
-            const settings = await Settings.findOne({ singletonKey: 'site-settings' }).select('adminEmails').lean();
-            if (settings?.adminEmails?.includes(normalizeEmail(email))) {
-              isAdmin = true;
+            const settings = await Settings.findOne({ singletonKey: 'site-settings' }).select('adminEmails staffMembers').lean();
+            const member = settings?.staffMembers?.find((m) => normalizeEmail(m.email) === token.email);
+            if (member || settings?.adminEmails?.includes(token.email)) {
+              const granted = resolveStaffPermissions(member);
+              isAdmin = granted !== null;
+              permissions = granted || [];
             }
           } catch (err) {
             console.error('DB admin check failed:', err);
@@ -127,6 +133,7 @@ export const authOptions = {
         }
 
         token.isAdmin = isAdmin;
+        token.permissions = permissions;
         token.isDemo = false;
 
         try {
@@ -163,6 +170,8 @@ export const authOptions = {
         session.user.email = normalizeEmail(session.user.email || token?.email);
         // @ts-ignore - isAdmin is custom
         session.user.isAdmin = Boolean(token?.isAdmin);
+        // @ts-ignore - permissions is custom
+        session.user.permissions = token?.permissions || [];
         // @ts-ignore - isDemo is custom
         session.user.isDemo = false;
       }

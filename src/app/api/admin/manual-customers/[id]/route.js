@@ -5,7 +5,7 @@ import { requireApiAdmin } from '@/lib/requireAdmin';
 
 export async function PUT(req, { params }) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'viewCustomers' });
     if (auth.error) return auth.error;
     await mongooseConnect();
 
@@ -35,7 +35,7 @@ export async function PUT(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'viewCustomers' });
     if (auth.error) return auth.error;
     await mongooseConnect();
 

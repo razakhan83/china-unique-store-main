@@ -17,7 +17,7 @@ const slugify = (text) => {
 
 export async function POST(req) {
     try {
-        const auth = await requireApiAdmin({ mutation: true });
+        const auth = await requireApiAdmin({ mutation: true, permission: 'editProducts' });
         if (auth.error) return auth.error;
 
         const formData = await req.formData();

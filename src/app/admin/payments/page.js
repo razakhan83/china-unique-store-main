@@ -6,6 +6,6 @@ export const metadata = {
 };
 
 export default async function PaymentsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   return <AdminPaymentsClient />;
 }

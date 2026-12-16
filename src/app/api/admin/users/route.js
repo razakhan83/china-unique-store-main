@@ -7,7 +7,7 @@ import User from '@/models/User';
 
 export async function GET() {
   try {
-    const auth = await requireApiAdmin({ requireRealAdmin: true });
+    const auth = await requireApiAdmin({ requireRealAdmin: true, permission: 'viewCustomers' });
     if (auth.error) return auth.error;
 
     await mongooseConnect();

@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 export default async function AdminReviewsPage({ searchParams }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
 
   const params = await searchParams;
   const search = String(params?.search || '').trim();

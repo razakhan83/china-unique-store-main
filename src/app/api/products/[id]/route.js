@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { revalidateTag, revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -109,7 +110,7 @@ export async function GET(_request, { params }) {
 export async function PUT(request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || !session.user?.isAdmin) {
+        if (!hasPermission(session, 'editProducts')) {
             return NextResponse.json({ success: false, message: 'Unauthorized Access' }, { status: 401 });
         }
         if (session.user?.isDemo) {
@@ -245,7 +246,7 @@ export async function PUT(request, { params }) {
 export async function PATCH(request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || !session.user?.isAdmin) {
+        if (!hasPermission(session, 'editProducts')) {
             return NextResponse.json({ success: false, message: 'Unauthorized Access' }, { status: 401 });
         }
         if (session.user?.isDemo) {
@@ -408,7 +409,7 @@ export async function PATCH(request, { params }) {
 export async function DELETE(_request, { params }) {
     try {
         const session = await getServerSession(authOptions);
-        if (!session || !session.user?.isAdmin) {
+        if (!hasPermission(session, 'editProducts')) {
             return NextResponse.json({ success: false, message: 'Unauthorized Access' }, { status: 401 });
         }
         if (session.user?.isDemo) {

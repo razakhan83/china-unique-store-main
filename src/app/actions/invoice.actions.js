@@ -1,5 +1,7 @@
 'use server';
 
+import { hasPermission } from '@/lib/permissions';
+import { syncOrderStock } from '@/lib/inventory';
 import { revalidatePath } from 'next/cache';
 import { connection } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -16,7 +18,7 @@ import { normalizePhone } from '@/lib/admin';
 
 async function assertAdmin(isMutation = true, requireRealAdmin = false) {
   const session = await getServerSession(authOptions);
-  if (!session || !session.user?.isAdmin) {
+  if (!hasPermission(session, isMutation ? 'editOrders' : 'viewOrders')) {
     throw new Error('Unauthorized access');
   }
   if ((isMutation || requireRealAdmin) && session.user?.isDemo) {
@@ -256,12 +258,16 @@ export async function createInvoiceAction(formData) {
       })),
       totalAmount,
       shippingAmount: shipAmt,
-      paymentStatus: status === 'PAID' ? 'Online' : 'COD',
+      paymentStatus: status === 'PAID' ? 'Paid' : 'COD',
       status: 'Order Confirmed',
       invoiceId: invoice._id,
       invoiceNumber: invoice.invoiceNumber,
       isDraft: status === 'DRAFT',
     });
+
+    if (!newOrder.isDraft) {
+      await syncOrderStock(newOrder._id, { publishing: true });
+    }
 
     // Update Invoice with Order link
     invoice.orderId = newOrder.orderId;
@@ -599,14 +605,11 @@ export async function recordPaymentAction(paymentData) {
 
   await invoice.save();
 
-  // Sync payment status to order
-  if (invoice.orderRef || invoice.orderId) {
+  // Sync payment status to order. A part payment changes nothing: the order stays COD,
+  // or stays waiting for bank verification.
+  if (invoice.status === 'PAID' && (invoice.orderRef || invoice.orderId)) {
     const query = invoice.orderRef ? { _id: invoice.orderRef } : { orderId: invoice.orderId };
-    await Order.updateOne(query, {
-      $set: {
-        paymentStatus: invoice.status === 'PAID' ? 'Online' : 'COD',
-      },
-    }).catch(() => {});
+    await Order.updateOne(query, { $set: { paymentStatus: 'Paid' } }).catch(() => {});
   }
 
   revalidatePath('/admin/invoices');

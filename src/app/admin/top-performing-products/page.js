@@ -14,7 +14,7 @@ export const metadata = {
 export const instant = false;
 
 export default async function TopPerformingProductsPage({ searchParams }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewReports' });
   const params = await searchParams;
   const page = Math.max(1, Number(params?.page) || 1);
   const limit = 20;

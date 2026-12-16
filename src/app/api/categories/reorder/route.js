@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -8,7 +9,7 @@ import { revalidateTag } from 'next/cache';
 export async function PATCH(req) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

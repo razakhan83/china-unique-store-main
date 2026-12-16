@@ -11,7 +11,7 @@ import {
 // Admin-only: builds a blur placeholder for an image already uploaded to this
 // store's Cloudinary account. Any other URL is rejected.
 export async function POST(req) {
-  const { error: authError } = await requireApiAdmin();
+  const { error: authError } = await requireApiAdmin({ permission: 'editProducts' });
   if (authError) return authError;
 
   let body;

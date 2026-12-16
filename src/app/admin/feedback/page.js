@@ -9,7 +9,7 @@ export const metadata = {
 };
 
 export default async function AdminFeedbackPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewCustomers' });
   await mongooseConnect();
 
   const [items, total, allDocs] = await Promise.all([

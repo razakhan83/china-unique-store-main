@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -9,7 +10,7 @@ import Coupon from "@/models/Coupon";
 export async function POST(req) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
     if (session?.user?.isDemo) {

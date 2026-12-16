@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import mongooseConnect from "@/lib/mongooseConnect";
@@ -7,7 +8,7 @@ import { authOptions } from "@/lib/auth";
 export async function GET(req, { params }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.isAdmin) {
+    if (!hasPermission(session, 'viewProducts')) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
 
@@ -29,7 +30,7 @@ export async function GET(req, { params }) {
 export async function PUT(req, { params }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
     if (session?.user?.isDemo) {
@@ -74,7 +75,7 @@ export async function PUT(req, { params }) {
 export async function DELETE(req, { params }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
     }
     if (session?.user?.isDemo) {

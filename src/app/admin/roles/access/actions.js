@@ -6,6 +6,6 @@ import Settings from '@/models/Settings';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 export async function toggleGuestModeAction() {
-  await requireMutationAccess();
+  await requireMutationAccess({ permission: 'manageSettings' });
   return { success: false, error: 'Guest demo mode is permanently disabled for security.' };
 }

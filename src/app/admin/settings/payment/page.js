@@ -7,7 +7,7 @@ export const metadata = {
 };
 
 export default async function PaymentMethodsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'manageSettings' });
   const settings = await getStoreSettings();
 
   return <AdminPaymentSettingsClient initialSettings={settings} />;

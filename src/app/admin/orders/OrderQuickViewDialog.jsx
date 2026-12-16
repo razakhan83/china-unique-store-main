@@ -19,7 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { normalizeOrderStatus, getOrderOriginInfo } from '@/lib/order-status';
 import { formatSmartTimeAgo, formatFullDateTime } from '@/lib/timeAgo';
-import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
+import { getCodAmount, getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 export function getStatusBadgeClass(status, isDraft = false) {
   if (isDraft) {
@@ -69,13 +69,6 @@ function getTotalUnits(items) {
     (sum, item) => sum + Number(item?.quantity || 0),
     0
   );
-}
-
-function getCodAmount(order) {
-  if (order?.manualCodAmount != null && order.manualCodAmount !== '') {
-    return Number(order.manualCodAmount);
-  }
-  return Number(order?.totalAmount || 0);
 }
 
 export default function OrderQuickViewDialog({

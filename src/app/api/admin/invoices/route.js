@@ -4,7 +4,7 @@ import { getInvoicesAction, createInvoiceAction } from '@/app/actions/invoice.ac
 
 export async function GET(request) {
   try {
-    const auth = await requireApiAdmin({ requireRealAdmin: true });
+    const auth = await requireApiAdmin({ requireRealAdmin: true, permission: 'viewOrders' });
     if (auth.error) return auth.error;
 
     const { searchParams } = new URL(request.url);
@@ -23,7 +23,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
     if (auth.error) return auth.error;
 
     const body = await request.json();

@@ -6,7 +6,7 @@ import { revalidateTag } from 'next/cache';
 
 export async function PATCH(req) {
     try {
-        const auth = await requireApiAdmin({ mutation: true });
+        const auth = await requireApiAdmin({ mutation: true, permission: 'editProducts' });
         if (auth.error) return auth.error;
 
         const body = await req.json();

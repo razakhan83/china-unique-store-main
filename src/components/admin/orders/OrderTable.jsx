@@ -12,7 +12,7 @@ import { Calendar, Search, X, PackageCheck, Printer, Download, Truck, RotateCcw,
 import Image from 'next/image';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
-import { getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
+import { getCodAmount, getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
 
 // Pure utility constants & functions (co-located to avoid prop-drilling)
 const statusVariant = {
@@ -44,13 +44,6 @@ function getCityColorClass(city) {
   }
   return CITY_COLOR_PALETTE[Math.abs(hash) % CITY_COLOR_PALETTE.length];
 }
-
-const getCodAmount = (order) => {
-  if (order?.manualCodAmount != null && order.manualCodAmount !== '') {
-    return Number(order.manualCodAmount);
-  }
-  return Number(order?.totalAmount || 0);
-};
 
 const formatPrice = (price) => `Rs ${Number(price || 0).toLocaleString('en-PK')}`;
 

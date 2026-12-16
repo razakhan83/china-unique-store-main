@@ -10,7 +10,7 @@ export const metadata = {
 };
 
 export default async function LimitedOffersPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
   await mongooseConnect();
 
   const settings = await Settings.findOne({ singletonKey: 'site-settings' }).select('limitedOfferProductIds').lean();

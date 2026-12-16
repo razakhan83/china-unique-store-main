@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/requireAdmin';
 import HomePageBuilderWrapper from './HomePageBuilderWrapper';
 
 export default async function AdminHomePageBuilderPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
 
   const data = await getAdminHomePageBuilderData();
 

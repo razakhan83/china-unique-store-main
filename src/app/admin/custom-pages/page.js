@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/requireAdmin';
 import AdminCustomPagesClient from './AdminCustomPagesClient';
 
 export default async function AdminCustomPagesPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'manageSettings' });
 
   const settings = await getAdminSettings();
 

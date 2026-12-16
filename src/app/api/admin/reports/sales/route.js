@@ -12,7 +12,7 @@ function escapeCsvField(val) {
 
 export async function GET(req) {
   try {
-    const { session, error: authError } = await requireApiAdmin();
+    const { session, error: authError } = await requireApiAdmin({ permission: 'viewReports' });
     if (authError) return authError;
 
     const { searchParams } = new URL(req.url);

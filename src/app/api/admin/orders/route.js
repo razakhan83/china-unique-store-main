@@ -6,7 +6,7 @@ import { ORDER_SUMMARY_PROJECTION } from '@/lib/data';
 
 export async function GET(request) {
   try {
-    const auth = await requireApiAdmin({ requireRealAdmin: true });
+    const auth = await requireApiAdmin({ requireRealAdmin: true, permission: 'viewOrders' });
     if (auth.error) return auth.error;
 
     await mongooseConnect();

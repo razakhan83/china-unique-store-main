@@ -7,7 +7,7 @@ export const metadata = {
 };
 
 export default async function AdminVendorsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
 
   return (
     <div className="w-full">

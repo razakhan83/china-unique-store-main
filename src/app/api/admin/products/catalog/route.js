@@ -8,7 +8,7 @@ function escapeRegex(value) {
 }
 
 export async function GET(request) {
-  const auth = await requireApiAdmin();
+  const auth = await requireApiAdmin({ permission: 'viewProducts' });
   if (auth.error) return auth.error;
 
   try {

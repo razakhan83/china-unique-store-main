@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/requireAdmin';
 
 export async function generateMetadata({ params }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   const { id } = await params;
   const invoice = await getInvoiceByIdAction(id);
   if (!invoice) return { title: 'Invoice Not Found' };
@@ -12,7 +12,7 @@ export async function generateMetadata({ params }) {
 }
 
 export default async function InvoiceDetailPage({ params }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewOrders' });
   const { id } = await params;
   const invoice = await getInvoiceByIdAction(id);
   if (!invoice) notFound();

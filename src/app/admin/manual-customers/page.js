@@ -6,7 +6,7 @@ export const metadata = {
 };
 
 export default async function ManualCustomersPage() {
-  await requireAdmin({ requireRealAdmin: true });
+  await requireAdmin({ requireRealAdmin: true, permission: 'viewCustomers' });
   
   return (
     <div className="flex h-full w-full flex-col">

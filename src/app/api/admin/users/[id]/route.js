@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -8,7 +9,7 @@ import User from '@/models/User';
 export async function PATCH(request, { params }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'viewCustomers')) {
       return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 401 });
     }
     if (session.user?.isDemo) {

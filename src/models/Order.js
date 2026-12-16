@@ -80,7 +80,9 @@ const OrderSchema = new mongoose.Schema(
                 name: { type: String },
                 price: { type: Number },
                 packLabel: { type: String, default: '' },
+                variantId: { type: String, default: '' },
                 quantity: { type: Number, default: 1 },
+                reservedQuantity: { type: Number },
                 image: { type: String },
                 isReviewed: { type: Boolean, default: false },
                 sourcingVendors: [
@@ -109,6 +111,11 @@ const OrderSchema = new mongoose.Schema(
         inventoryAdjusted: {
             type: Boolean,
             default: false,
+        },
+        // true after the order gave its stock back (returned or deleted), see lib/inventory.js
+        inventoryReleased: {
+            type: Boolean,
+            required: false,
         },
         orderType: {
             type: String,
@@ -304,8 +311,9 @@ if (cachedOrder) {
     const hasTax = !!cachedOrder.schema.paths.taxAmount;
     const hasPaymentMethod = !!cachedOrder.schema.paths.paymentMethod;
     const hasGuestFlag = !!cachedOrder.schema.paths.isGuestOrder;
+    const hasStockFields = !!cachedOrder.schema.paths.inventoryReleased;
     
-    if (!hasExpectedStatuses || !hasTracking || !hasNocFields || !hasNocAccountId || !hasOrderType || !hasRefunds || !hasTax || !hasPaymentMethod || !hasGuestFlag) {
+    if (!hasExpectedStatuses || !hasTracking || !hasNocFields || !hasNocAccountId || !hasOrderType || !hasRefunds || !hasTax || !hasPaymentMethod || !hasGuestFlag || !hasStockFields) {
         delete mongoose.models.Order;
     }
 }

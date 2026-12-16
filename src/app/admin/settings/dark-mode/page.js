@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { requireAdmin } from '@/lib/requireAdmin';
 
 export default async function DarkModeSettingsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'manageSettings' });
   
   return (
     <div className="w-full">

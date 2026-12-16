@@ -8,7 +8,7 @@ import AdminOrdersSkeleton from './AdminOrdersSkeleton';
 export const instant = false;
 
 export default async function AdminOrdersPage({ searchParams }) {
-  const session = await requireAdmin();
+  const session = await requireAdmin({ permission: 'viewOrders' });
 
   const params = await searchParams;
   const search = String(params?.search || '').trim();
@@ -23,10 +23,11 @@ export default async function AdminOrdersPage({ searchParams }) {
   const initialCreateOrder = params?.createOrder === '1';
   const isAllOrdersTab = status === 'all';
   const isDateFiltered = Boolean(startDate || endDate);
-  const limit = isAllOrdersTab ? (isDateFiltered ? 200 : 25) : 500;
+  // Every tab is paged. A date filter keeps larger pages so a day's orders can be bulk processed.
+  const limit = isDateFiltered ? 200 : isAllOrdersTab ? 25 : 50;
 
   const [orders, trashOrders, settings] = await Promise.all([
-    getAdminOrdersPage({ search, status, paymentFilter, startDate, endDate, page: isAllOrdersTab ? page : 1, limit }),
+    getAdminOrdersPage({ search, status, paymentFilter, startDate, endDate, page, limit }),
     getAdminTrashOrders(),
     getStoreSettings(),
   ]);

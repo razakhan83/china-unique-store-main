@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { hasPermission } from '@/lib/permissions';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -77,7 +78,7 @@ export async function GET() {
 export async function POST(req) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
@@ -188,7 +189,7 @@ revalidateTag('home-sections');
 export async function PUT(req) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
@@ -245,7 +246,7 @@ export async function PUT(req) {
 export async function DELETE(req) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 

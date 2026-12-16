@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 export default async function AdminUsersPage({ searchParams }) {
-  await requireAdmin({ requireRealAdmin: true });
+  await requireAdmin({ requireRealAdmin: true, permission: 'viewCustomers' });
 
   const params = await searchParams;
   const search = String(params?.search || '').trim();

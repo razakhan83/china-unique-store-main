@@ -61,6 +61,7 @@ import { cn } from '@/lib/utils';
 import { PAKISTAN_CITIES } from '@/lib/cities';
 import { bulkDeleteOrdersAction, bulkUpdateOrderStatusAction, createDraftOrderAction, deleteOrderAction, emptyTrashAction, hardDeleteOrderAction, restoreOrderAction, updateOrderAction } from '@/app/actions';
 import { DEFAULT_ADMIN_FILTER_STATUS, DEFAULT_ORDER_STATUS, ORDER_STATUSES, normalizeOrderStatus } from '@/lib/order-status';
+import { getCodAmount, isBankPaymentPending } from '@/lib/payment';
 import { formatSmartTimeAgo, formatFullDateTime, formatFullDate, formatFullTime } from '@/lib/timeAgo';
 import { toast } from 'sonner';
 
@@ -146,13 +147,6 @@ function getCityColorClass(city) {
 }
 
 const formatPrice = (price) => `PKR ${Number(price || 0).toLocaleString('en-PK')}`;
-
-const getCodAmount = (order) => {
-  if (order?.manualCodAmount != null && order.manualCodAmount !== '') {
-    return Number(order.manualCodAmount);
-  }
-  return Number(order?.totalAmount || 0);
-};
 
 const formatDate = (dateStr) => new Date(dateStr).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi', year: 'numeric', month: 'short', day: 'numeric' });
 const formatTime = (dateStr) => new Date(dateStr).toLocaleTimeString('en-PK', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit', hour12: true });
@@ -448,8 +442,12 @@ export default function AdminOrdersClient({
           failedOrders: data.failedOrders || [],
         });
 
-        // Instantly filter out booked orders from Draft/Packed/In Process tabs so they move to Shipped!
-        const selectedSet = new Set(selectedOrders.map((id) => String(id)));
+        // Move only the orders that were really booked; failed ones stay where they are.
+        const bookedIds = new Set((data.updatedOrders || []).map((u) => String(u.orderId)));
+        const selectedSet = new Set(
+          getSelectedOrders().filter((o) => bookedIds.has(String(o.orderId))).flatMap((o) => [String(o._id), String(o.orderId)]),
+        );
+        (data.failedOrders || []).forEach((f) => toast.error(`${f.orderId}: ${f.error}`));
         setOrders((prev) => {
           if (statusFilter === DRAFT_TAB_ID || statusFilter === 'Packed' || statusFilter === 'In Process' || statusFilter === 'Order Confirmed') {
             return prev.filter((o) => !selectedSet.has(String(o._id)) && !selectedSet.has(String(o.orderId)));
@@ -1326,6 +1324,12 @@ export default function AdminOrdersClient({
     } else {
       ordersToExport = validateSelectedOrders('Packed', 'Generate Courier Sheet');
       if (!ordersToExport) return;
+    }
+
+    const unpaidBank = ordersToExport.filter(isBankPaymentPending);
+    if (unpaidBank.length > 0) {
+      toast.error(`Bank payment not received yet for ${unpaidBank.map((o) => o.orderId).join(', ')}. Mark it received or unselect it.`);
+      return;
     }
 
     setPendingWorkflowAction('courier');
@@ -2807,8 +2811,8 @@ export default function AdminOrdersClient({
         </DialogContent>
       </Dialog>
 
-      {/* Pagination (Only for All Orders Tab) */}
-      {statusFilter === 'all' && totalPages > 1 && (
+      {/* Pagination */}
+      {statusFilter !== TRASH_TAB_ID && totalPages > 1 && (
         <div className="flex flex-col gap-2 px-1 py-2">
           <p className="text-[12px] text-muted-foreground">
             Showing <span className="font-medium text-foreground">{((currentPage - 1) * pageSize) + 1}</span> to{' '}

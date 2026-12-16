@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -19,7 +20,7 @@ async function readJsonSafely(request) {
 export async function PUT(request, { params }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, error: 'Unauthorized Access' }, { status: 401 });
     }
     if (session?.user?.isDemo) {
@@ -99,7 +100,7 @@ export async function PUT(request, { params }) {
 export async function DELETE(_request, { params }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'editProducts')) {
       return NextResponse.json({ success: false, error: 'Unauthorized Access' }, { status: 401 });
     }
     if (session?.user?.isDemo) {

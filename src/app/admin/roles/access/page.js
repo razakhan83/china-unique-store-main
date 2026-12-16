@@ -5,7 +5,7 @@ import Settings from '@/models/Settings';
 import AdminAccessSectionClient from './AdminAccessSectionClient';
 
 export default async function AccessSettingsPage() {
-  const session = await requireAdmin();
+  const session = await requireAdmin({ permission: 'manageSettings' });
   const isConfiguredAdmin = Boolean(session?.user?.email) && isAdminEmail(session.user.email);
 
   let configuredAdmins = [];

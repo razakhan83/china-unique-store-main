@@ -18,14 +18,7 @@ export async function generateCourierSheetExcel({ ordersToExport, PAKISTAN_CITIE
   mainSheet.getRow(1).font = { bold: true };
 
   ordersToExport.forEach((order, index) => {
-    let codAmount = 0;
-    if (order.manualCodAmount !== undefined && order.manualCodAmount !== null && order.manualCodAmount !== '') {
-      codAmount = Number(order.manualCodAmount);
-    } else if (order.paymentStatus === 'Online') {
-      codAmount = 0;
-    } else {
-      codAmount = getCodAmount(order);
-    }
+    const codAmount = getCodAmount(order);
 
     const cleanAddress = [order.customerAddress, order.landmark]
       .filter(Boolean)

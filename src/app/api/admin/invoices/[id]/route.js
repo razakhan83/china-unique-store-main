@@ -4,7 +4,7 @@ import { getInvoiceByIdAction, updateInvoiceAction, deleteInvoiceAction } from '
 
 export async function GET(request, { params }) {
   try {
-    const auth = await requireApiAdmin({ requireRealAdmin: true });
+    const auth = await requireApiAdmin({ requireRealAdmin: true, permission: 'viewOrders' });
     if (auth.error) return auth.error;
 
     const { id } = await params;
@@ -22,7 +22,7 @@ export async function GET(request, { params }) {
 
 export async function PUT(request, { params }) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
     if (auth.error) return auth.error;
 
     const { id } = await params;
@@ -37,7 +37,7 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
     if (auth.error) return auth.error;
 
     const { id } = await params;

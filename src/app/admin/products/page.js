@@ -5,7 +5,7 @@ import { requireAdmin } from '@/lib/requireAdmin';
 import AdminProductsClient from './AdminProductsClient';
 
 export default async function AdminProductsPage({ searchParams }) {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
 
   const params = await searchParams;
   const search = String(params?.search || '').trim();

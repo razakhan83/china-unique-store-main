@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function FeaturedProductsPage() {
-  await requireAdmin();
+  await requireAdmin({ permission: 'viewProducts' });
   await mongooseConnect();
 
   const featuredProducts = await Product.find({ isFeatured: true })

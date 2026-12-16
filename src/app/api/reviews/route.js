@@ -101,6 +101,7 @@ export async function POST(req) {
         items: {
           $elemMatch: {
             productId: { $in: productIdentifiers },
+            isReviewed: { $ne: true },
           },
         },
         ...getAccountOrderFilter(email),
@@ -123,7 +124,8 @@ export async function POST(req) {
         status: { $in: ['Delivered', 'delivered'] },
         items: {
           $elemMatch: {
-            productId: { $in: productIdentifiers }
+            productId: { $in: productIdentifiers },
+            isReviewed: { $ne: true }
           }
         }
       }).select('_id orderId customerName').lean();

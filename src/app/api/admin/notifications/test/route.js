@@ -6,7 +6,7 @@ import { SITE_NAME } from '@/lib/siteSeo';
 
 export async function POST(req) {
   try {
-    const auth = await requireApiAdmin({ mutation: true });
+    const auth = await requireApiAdmin({ mutation: true, permission: 'manageSettings' });
     if (auth.error) return auth.error;
 
     const body = await req.json();

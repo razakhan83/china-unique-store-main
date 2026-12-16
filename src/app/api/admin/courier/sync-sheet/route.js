@@ -3,9 +3,10 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
 import { requireApiAdmin } from '@/lib/requireAdmin';
+import { syncOrderStock } from '@/lib/inventory';
 
 export async function POST(request) {
-  const auth = await requireApiAdmin({ mutation: true });
+  const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
   if (auth.error) return auth.error;
 
   try {
@@ -92,9 +93,7 @@ export async function POST(request) {
       const pNo = String(row.parcelNo || row.ParcelNo || '').trim();
       const tpNo = String(row.thirdPartyNo || row['3RD Party NO'] || row['3rdPartyNo'] || '').trim();
       const courier = String(row.courier || row.Courier || '').trim();
-      const phone = String(row.phone || row.Phone || row.CellNo || row['ConsigneeCellNo'] || '').trim();
       const rawOrderRef = String(row.orderId || row.OrderId || row.Reference || '').trim();
-      const name = String(row.name || row.ConsigneeName || row.Customer || '').trim();
 
       if (!pNo && !tpNo) continue;
 
@@ -124,13 +123,6 @@ export async function POST(request) {
           orQuery.push({ orderId: cleanRefMatch[0].toUpperCase() });
         }
       }
-      if (phone && phone.length >= 10) {
-        orQuery.push({ customerPhone: phone });
-      }
-      if (name && name.length >= 3) {
-        orQuery.push({ customerName: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') });
-      }
-
       if (orQuery.length === 0) continue;
 
       const order = await Order.findOne({ $or: orQuery, isDeleted: { $ne: true } });
@@ -149,6 +141,7 @@ export async function POST(request) {
           order.nocThirdPartyNo = finalTp;
           changed = true;
         }
+        const wasDraft = order.isDraft === true;
         if (order.isDraft) {
           order.isDraft = false;
           changed = true;
@@ -160,6 +153,7 @@ export async function POST(request) {
 
         if (changed) {
           await order.save();
+          await syncOrderStock(order._id, { publishing: wasDraft });
           updatedCount++;
           updateResults.push({
             orderId: order.orderId,

@@ -5,7 +5,7 @@ import { requireApiAdmin } from '@/lib/requireAdmin';
 
 export async function GET() {
   try {
-    const auth = await requireApiAdmin();
+    const auth = await requireApiAdmin({ permission: 'viewReports' });
     if (auth.error) return auth.error;
 
     await mongooseConnect();

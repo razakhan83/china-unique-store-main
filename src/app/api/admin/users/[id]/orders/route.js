@@ -1,3 +1,4 @@
+import { hasPermission } from '@/lib/permissions';
 import { NextResponse } from 'next/server';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
@@ -7,7 +8,7 @@ import { normalizeOrderStatus } from '@/lib/order-status';
 export async function GET(req, context) {
   try {
     const session = await getAdminSession();
-    if (!session || !session.user?.isAdmin) {
+    if (!hasPermission(session, 'viewCustomers')) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 

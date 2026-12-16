@@ -6,7 +6,7 @@ import OrderLog from '@/models/OrderLog';
 
 export async function POST(req, { params }) {
   try {
-    const { session, error: authError } = await requireApiAdmin();
+    const { session, error: authError } = await requireApiAdmin({ permission: 'editOrders' });
     if (authError) return authError;
 
     const { id } = await params;

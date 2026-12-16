@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
 import { cancelNocParcel } from '@/lib/nocCourier';
 import { requireApiAdmin } from '@/lib/requireAdmin';
 
 export async function POST(request) {
-  const auth = await requireApiAdmin({ mutation: true });
+  const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
   if (auth.error) return auth.error;
 
   try {
