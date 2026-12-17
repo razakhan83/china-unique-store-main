@@ -271,7 +271,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
                 <Button
                   type="button"
                   variant="outline"
-                  className="flex-1 h-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground text-[12.5px] sm:text-sm font-bold shadow-none transition-all duration-200 active:scale-[0.98] cursor-pointer"
+                  className="flex-1 h-11 px-3 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground text-[13px] sm:text-sm font-bold shadow-none transition duration-200 active:scale-[0.98] cursor-pointer"
                   onClick={handleWhatsAppDirectCheckout}
                 >
                   <WhatsAppIcon className="size-4.5 shrink-0 text-[#25D366]" />
@@ -281,7 +281,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
                 <Link 
                   href="/checkout" 
                   onClick={() => setIsCartOpen(false)} 
-                  className="flex-1 inline-flex h-11 px-3 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] sm:text-sm font-bold shadow-none transition-all active:scale-[0.98]"
+                  className="flex-1 inline-flex h-11 px-3 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] sm:text-sm font-bold shadow-none transition active:scale-[0.98]"
                 >
                   <span className="truncate">Checkout</span> <ArrowRight className="ml-1.5 size-4 shrink-0" />
                 </Link>

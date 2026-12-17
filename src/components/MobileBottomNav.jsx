@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/lib/motion';
 import Link from 'next/link';
 import { signOut, useSession } from 'next-auth/react';
 import { useEffect, useState, useRef } from 'react';
@@ -115,7 +116,6 @@ export default function MobileBottomNav({
 }) {
   const { data: session } = useSession();
   const router = useRouter();
-  const [accountLoading, setAccountLoading] = useState(false);
   const { setIsCartOpen = () => {}, setIsSidebarOpen = () => {} } = useCartActions() || {};
   const { isCartOpen: isCartOpenCtx = false, isSidebarOpen: isSidebarOpenCtx = false } = useCartUi() || {};
   const isSidebarOpen = isSidebarOpenProp ?? isSidebarOpenCtx;
@@ -136,12 +136,6 @@ export default function MobileBottomNav({
   const mobileDrawerShellClassName =
     'pointer-events-none mx-auto flex w-full max-w-xl flex-col justify-end';
   const accountPanelOpen = session ? accountOpen : isAuthOpen;
-
-  useEffect(() => {
-    if (pathname?.startsWith('/auth/signin')) {
-      setAccountLoading(false);
-    }
-  }, [pathname]);
 
   useEffect(() => {
     if (session?.user?.email) {
@@ -178,7 +172,6 @@ export default function MobileBottomNav({
       return;
     }
 
-    setAccountLoading(true);
     onAuthOpenChange?.(true);
   }
 
@@ -193,7 +186,7 @@ export default function MobileBottomNav({
     <>
       <div
         className={cn(
-          "fixed inset-x-0 bottom-0 md:hidden bg-background border-t border-border/70 shadow-[0_-8px_22px_rgba(0,0,0,0.05)] transition-all duration-300 ease-in-out",
+          "fixed inset-x-0 bottom-0 md:hidden bg-background border-t border-border/70 shadow-[0_-8px_22px_rgba(0,0,0,0.05)] transition duration-300 ease-in-out",
           isHidden ? "translate-y-full opacity-0 pointer-events-none" : "translate-y-0 opacity-100 pointer-events-auto"
         )}
         style={{ zIndex: 350 }}
@@ -209,7 +202,7 @@ export default function MobileBottomNav({
               href="/"
               onClick={() => {
                 closeMobilePanels();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.scrollTo({ top: 0, behavior: scrollBehavior() });
               }}
               active={pathname === '/'}
             />
@@ -250,13 +243,7 @@ export default function MobileBottomNav({
                 openAccountPanel();
               }}
               active={accountPanelOpen || pathname.startsWith('/settings')}
-              iconSwap={
-                accountLoading && !session
-                  ? <Spinner className="size-5" />
-                  : accountPanelOpen
-                    ? <X className="size-5" strokeWidth={2.5} />
-                    : undefined
-              }
+              iconSwap={accountPanelOpen ? <X className="size-5" strokeWidth={2.5} /> : undefined}
             />
           </nav>
         </div>

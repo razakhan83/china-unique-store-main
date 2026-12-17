@@ -61,7 +61,7 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
         {/* ── Hero Header: Minimal, Clean & Optically Aligned ── */}
         <div className="mb-8 flex flex-col-reverse items-center justify-between gap-6 sm:flex-row sm:gap-8 border-b border-border/60 pb-8">
           <div className="w-full text-center sm:text-left sm:max-w-lg space-y-2">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-primary">
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-primary">
               {pageTitle || 'Frequently Asked Questions'}
             </h1>
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
@@ -94,7 +94,7 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search frequently asked questions"
-              className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-10 text-xs sm:text-sm outline-none transition-all placeholder:text-muted-foreground/75 focus:border-primary focus:ring-1 focus:ring-primary shadow-none"
+              className="w-full rounded-xl border border-border bg-card py-3 pl-11 pr-10 text-xs sm:text-sm outline-none transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-1 focus:ring-primary shadow-none"
             />
             {searchQuery && (
               <button
@@ -113,8 +113,9 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
             <button
               type="button"
               onClick={() => setSelectedCategory('all')}
+              aria-pressed={selectedCategory === 'all'}
               className={cn(
-                'shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-200 cursor-pointer',
+                'h-10 shrink-0 whitespace-nowrap rounded-xl px-3.5 text-xs font-semibold transition duration-200 cursor-pointer',
                 selectedCategory === 'all'
                   ? 'bg-primary text-primary-foreground shadow-none'
                   : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-border/80'
@@ -130,8 +131,9 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
                   key={cat.id}
                   type="button"
                   onClick={() => setSelectedCategory(cat.id)}
+                  aria-pressed={selectedCategory === cat.id}
                   className={cn(
-                    'shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all duration-200 cursor-pointer',
+                    'h-10 shrink-0 whitespace-nowrap flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold transition duration-200 cursor-pointer',
                     selectedCategory === cat.id
                       ? 'bg-primary text-primary-foreground shadow-none'
                       : 'bg-card border border-border text-muted-foreground hover:text-foreground hover:border-border/80'
@@ -158,7 +160,7 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
                     value={faq.id}
                     className="border-none px-2 sm:px-4 py-1"
                   >
-                    <AccordionTrigger className="w-full py-3.5 sm:py-4 hover:no-underline text-left text-[14.5px] sm:text-base font-semibold text-foreground transition-colors hover:text-primary data-[state=open]:text-primary [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:transition-transform [&>svg]:duration-300 data-[state=open]:[&>svg]:text-primary">
+                    <AccordionTrigger className="w-full py-3.5 sm:py-4 hover:no-underline text-left text-sm sm:text-base font-semibold text-foreground transition-colors hover:text-primary data-[state=open]:text-primary [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:transition-transform [&>svg]:duration-300 data-[state=open]:[&>svg]:text-primary">
                       <span className="pr-3 leading-snug">{faq.question}</span>
                     </AccordionTrigger>
                     <AccordionContent className="pt-0 pb-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
@@ -182,7 +184,7 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
                   setSearchQuery('');
                   setSelectedCategory('all');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-none transition-all hover:bg-primary/90 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-none transition hover:bg-primary/90 cursor-pointer"
               >
                 Reset Filters
               </button>

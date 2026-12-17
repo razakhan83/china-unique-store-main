@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/lib/motion';
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Search, Clock, Tag, X } from "lucide-react";
@@ -133,7 +134,7 @@ export default function ProductsPageHeader({
 
     nav.scrollTo({
       left: activePill.offsetLeft - nav.clientWidth / 2 + activePill.clientWidth / 2,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   }, [activeCategory]);
 
@@ -209,7 +210,7 @@ export default function ProductsPageHeader({
 
     nav.scrollTo({
       left: target.offsetLeft - nav.clientWidth / 2 + target.clientWidth / 2,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   }
 
@@ -230,7 +231,7 @@ export default function ProductsPageHeader({
 
     nav.scrollBy({
       left: direction === "left" ? -240 : 240,
-      behavior: "smooth",
+      behavior: scrollBehavior(),
     });
   }
 
@@ -313,7 +314,7 @@ export default function ProductsPageHeader({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 className="products-page-heading text-[1.8rem] font-bold tracking-tight text-foreground [text-wrap:balance] md:text-3xl">
+        <h1 className="text-2xl md:text-3xl products-page-heading font-bold tracking-tight text-foreground [text-wrap:balance]">
           {pageTitle}
         </h1>
 

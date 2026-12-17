@@ -5,7 +5,7 @@ export function ProductsHeaderSkeleton({ animate, variant }) {
   return (
     <SkeletonProvider animate={animate} variant={variant}>
       <div>
-        <div className="products-page-bar fixed inset-x-0 top-[96px] md:top-[162px] z-30 border-b border-border/50 bg-background/86 backdrop-blur-xl translate-y-0">
+        <div className="products-page-bar fixed inset-x-0 top-[96px] md:top-[162px] z-30 border-b border-border/50 bg-background/86 translate-y-0">
           <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-14">
             <div className="relative flex gap-1.5 overflow-x-hidden py-3 hide-scrollbar md:px-8">
               <Skeleton className="h-8 md:h-[40px] w-24 shrink-0 rounded-full" />

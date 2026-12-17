@@ -40,7 +40,7 @@ export default function CategoriesClientPage({ initialCategories = [] }) {
 
         <div className="mb-8 flex flex-col items-center gap-6 md:flex-row md:justify-between md:gap-0">
           <div className="flex flex-col items-center gap-2 md:items-start md:gap-3">
-            <h1 className="text-center text-2xl font-bold tracking-tight text-primary md:text-left md:text-4xl">
+            <h1 className="text-2xl md:text-3xl text-center font-bold tracking-tight text-primary md:text-left">
               Shop by Category
             </h1>
           </div>
@@ -53,7 +53,7 @@ export default function CategoriesClientPage({ initialCategories = [] }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search categories"
-              className="h-12 rounded-full border-border/80 bg-background/90 pl-11 pr-4 text-base shadow-sm backdrop-blur-sm transition-all focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="h-12 rounded-full border-border/80 bg-background/90 pl-11 pr-4 text-base shadow-sm transition focus-visible:ring-primary focus-visible:ring-offset-2"
             />
           </div>
         </div>

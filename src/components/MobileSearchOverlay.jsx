@@ -130,7 +130,7 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                   }
                 }}
                 placeholder="Search products"
-                className="w-full h-11 pl-10 pr-9 bg-muted/40 border border-transparent focus:bg-background focus:border-primary/30 focus:ring-[3px] focus:ring-primary/10 rounded-full text-[15px] transition-all outline-none"
+                className="w-full h-11 pl-10 pr-9 bg-muted/40 border border-transparent focus:bg-background focus:border-primary/30 focus:ring-[3px] focus:ring-primary/10 rounded-full text-[15px] transition outline-none"
               />
               {searchTerm && (
                 <button type="button" onClick={() => setSearchTerm('')} className="absolute right-3 p-1 text-muted-foreground hover:text-foreground">

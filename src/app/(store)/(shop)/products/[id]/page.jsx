@@ -485,7 +485,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
           <div className="flex flex-col gap-4 md:sticky md:top-[164px] md:gap-6">
             <div className="space-y-2 md:space-y-4">
               <div className="mt-2 flex items-start justify-between gap-4">
-                <h1 className="text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl sm:leading-tight md:text-4xl md:leading-tight">
+                <h1 className="text-2xl md:text-3xl font-bold leading-tight tracking-tight text-foreground sm:leading-tight md:leading-tight">
                   {product.Name}
                 </h1>
                 <ProductSocialActions product={product} className="mt-0.5 shrink-0 md:hidden" />
@@ -505,7 +505,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
                   <AccordionContent>
                     <div className="flex flex-col gap-5 pt-1 pb-2">
                       {product.bulletPoints?.length > 0 && (
-                        <ul className="list-disc pl-5 space-y-1.5 text-[14px] leading-relaxed text-muted-foreground marker:text-primary">
+                        <ul className="list-disc pl-5 space-y-1.5 text-sm leading-relaxed text-muted-foreground marker:text-primary">
                           {product.bulletPoints.map((bp, i) => (
                             <li key={i}>{bp}</li>
                           ))}
@@ -514,7 +514,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
                       
                       {product.specifications?.length > 0 && (
                         <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-                          <table className="w-full text-left text-[14px]">
+                          <table className="w-full text-left text-sm">
                             <tbody className="divide-y divide-border">
                               {product.specifications.map((spec, i) => (
                                 <tr key={i} className="hover:bg-muted/30 transition-colors">

@@ -101,7 +101,7 @@ export default function GuestOrderLookupForm() {
 
       <Button 
         type="submit" 
-        className="w-full h-11 text-sm font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition-all mt-2"
+        className="w-full h-11 text-sm font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition mt-2"
         disabled={isPending || !orderId.trim() || !phone.trim()}
       >
         {isPending ? (

@@ -11,7 +11,7 @@ export default function CheckoutPageSkeleton() {
       </div>
 
       {/* ── MOBILE ACCORDION SKELETON ── */}
-      <div className="w-full bg-[#f5f5f5] dark:bg-muted/10 px-4 py-5 lg:hidden border-b border-border/40 flex justify-between items-center">
+      <div className="w-full bg-muted dark:bg-muted/10 px-4 py-5 lg:hidden border-b border-border/40 flex justify-between items-center">
         <Skeleton className="h-4 w-32 rounded-full bg-muted-foreground/20" />
         <Skeleton className="h-4 w-20 rounded-full bg-muted-foreground/20" />
       </div>
@@ -61,7 +61,7 @@ export default function CheckoutPageSkeleton() {
         </div>
 
         {/* ── RIGHT PANEL (Order Summary) ── */}
-        <div className={cn(styles.rightPanel, "hidden lg:block bg-[#fafafa] dark:bg-muted/5 xl:pl-12 border-l border-border/40 min-h-screen")}>
+        <div className={cn(styles.rightPanel, "hidden lg:block bg-muted dark:bg-muted/5 xl:pl-12 border-l border-border/40 min-h-screen")}>
           <div className="pt-10 pb-24 w-full max-w-xl mx-auto xl:ml-0 xl:mr-auto pr-6">
             
             {/* Product Item */}

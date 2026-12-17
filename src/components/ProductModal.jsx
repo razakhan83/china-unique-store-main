@@ -38,12 +38,12 @@ export default function ProductModal({ product, onClose, whatsappNumber = '', st
         <>
             {/* Backdrop */}
             <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs animate-fadeIn"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 animate-fadeIn"
                 onClick={onClose}
             >
                 {/* Modal */}
                 <div
-                    className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-card border border-border/80 shadow-2xl animate-fadeInUp"
+                    className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-card border border-border/80 shadow-lg animate-fadeInUp"
                     style={{ willChange: 'transform, opacity' }}
                     onClick={(e) => e.stopPropagation()}
                 >
@@ -92,7 +92,7 @@ export default function ProductModal({ product, onClose, whatsappNumber = '', st
                                 {product.Name || product.name}
                             </h2>
                             <div className="mb-3 flex items-center gap-3">
-                                <span className="text-2xl font-extrabold tracking-tight text-primary tabular-nums">
+                                <span className="text-2xl font-bold tracking-tight text-primary tabular-nums">
                                     {formatPrice(getSellingPrice(product))}
                                 </span>
                                 {getComparePrice(product) ? (
@@ -113,7 +113,7 @@ export default function ProductModal({ product, onClose, whatsappNumber = '', st
                                             onClose();
                                         }
                                     }}
-                                    className="flex-1 h-11 rounded-xl font-semibold bg-primary hover:bg-primary/95 text-primary-foreground shadow-none active:scale-[0.98] transition-all"
+                                    className="flex-1 h-11 rounded-xl font-semibold bg-primary hover:bg-primary/95 text-primary-foreground shadow-none active:scale-[0.98] transition"
                                 >
                                     <ShoppingCart className="size-4 mr-2" /> Add to Cart
                                 </Button>
@@ -127,7 +127,7 @@ export default function ProductModal({ product, onClose, whatsappNumber = '', st
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground font-semibold text-sm transition-all duration-200 active:scale-[0.98] cursor-pointer shadow-none"
+                                        className="w-full h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground font-semibold text-sm transition duration-200 active:scale-[0.98] cursor-pointer shadow-none"
                                     >
                                         <WhatsAppIcon className="size-4.5 text-[#25D366] shrink-0" />
                                         <span>WhatsApp</span>

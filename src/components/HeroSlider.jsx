@@ -1,5 +1,6 @@
 'use client';
 
+import SliderDots from '@/components/SliderDots';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -226,7 +227,7 @@ export default function HeroSlider({ slides = [], storeName }) {
             <button
               type="button"
               onClick={goToPrevSlide}
-              className="hero-slider-control pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur-sm transition hover:bg-black/45 cursor-pointer"
+              className="hero-slider-control pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white transition hover:bg-black/45 cursor-pointer"
               aria-label="Previous slide"
             >
               <ChevronLeft className="size-5" />
@@ -234,7 +235,7 @@ export default function HeroSlider({ slides = [], storeName }) {
             <button
               type="button"
               onClick={goToNextSlide}
-              className="hero-slider-control pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white backdrop-blur-sm transition hover:bg-black/45 cursor-pointer"
+              className="hero-slider-control pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white transition hover:bg-black/45 cursor-pointer"
               aria-label="Next slide"
             >
               <ChevronRight className="size-5" />
@@ -243,25 +244,13 @@ export default function HeroSlider({ slides = [], storeName }) {
         ) : null}
 
         {/* Dot indicators */}
-        {resolvedSlides.length > 1 ? (
-          <div className="absolute inset-x-0 bottom-3.5 z-10 flex justify-center gap-1.5">
-            {resolvedSlides.map((slide, index) => (
-              <button
-                key={slide.id || `dot-${index}`}
-                type="button"
-                aria-label={`Go to slide ${index + 1}`}
-                onClick={() => goToSlide(index)}
-                className="inline-flex size-7 min-w-7 min-h-7 items-center justify-center p-0 cursor-pointer border-0 bg-transparent outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full"
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full shadow-md transition-[transform,background-color] duration-300 pointer-events-none block ${
-                    safeActiveIndex === index ? 'bg-white scale-x-[4]' : 'bg-white/55 hover:bg-white/80'
-                  }`}
-                />
-              </button>
-            ))}
-          </div>
-        ) : null}
+        <SliderDots
+          count={resolvedSlides.length}
+          index={safeActiveIndex}
+          onSelect={goToSlide}
+          tone="light"
+          className="absolute inset-x-0 bottom-2 z-10"
+        />
       </div>
     </section>
   );

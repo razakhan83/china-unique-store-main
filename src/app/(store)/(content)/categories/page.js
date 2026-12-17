@@ -5,7 +5,7 @@ import Product from '@/models/Product';
 import CategoriesClientPage from './CategoriesClientPage';
 
 export const metadata = {
-  title: 'Categories | China Unique Store',
+  title: 'Categories',
   description: 'Explore all product categories at China Unique Store. Browse kitchen accessories, home decor, electronics, health & beauty, toys, and more.',
   alternates: { canonical: '/categories' },
 };

@@ -58,7 +58,7 @@ export default function FooterNewsletter() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="h-11 px-5 w-full sm:w-auto rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-none transition-all active:scale-[0.98] shrink-0 cursor-pointer"
+                className="h-11 px-5 w-full sm:w-auto rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-none transition active:scale-[0.98] shrink-0 cursor-pointer"
               >
                 {isLoading ? 'Subscribing...' : 'Subscribe'}
               </button>

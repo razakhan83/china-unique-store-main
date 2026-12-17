@@ -29,7 +29,7 @@ export default async function SignInPage() {
       {/* ========================================= */}
       {/* MOBILE LAYOUT (Hidden on Desktop) */}
       {/* ========================================= */}
-      <div className="lg:hidden relative flex min-h-[100dvh] w-full flex-col bg-[#006B5F] overflow-hidden">
+      <div className="lg:hidden relative flex min-h-[100dvh] w-full flex-col bg-primary overflow-hidden">
         
         {/* Top Header Section */}
         <div className="relative flex flex-col justify-end pt-12 pb-12 px-8 shrink-0 text-white min-h-[22dvh] overflow-hidden">
@@ -192,7 +192,7 @@ export default async function SignInPage() {
           <div className="relative flex w-full flex-1 flex-col justify-center p-6 sm:p-10 lg:w-1/2 lg:p-14">
             <div className="mx-auto w-full max-w-sm">
               <div className="mb-6 flex flex-col items-center justify-center text-center lg:items-start lg:text-left">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Sign In</h1>
+                <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Sign In</h1>
                 <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                   Enter your details to access your account.
                 </p>

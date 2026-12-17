@@ -142,7 +142,7 @@ export default function RootLayout({ children }) {
   };
 
   return (
-    <html lang="en" className="bg-background" suppressHydrationWarning>
+    <html lang="en" className="bg-background" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head suppressHydrationWarning>
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
@@ -157,7 +157,7 @@ export default function RootLayout({ children }) {
           <Suspense fallback={null}>
             <VisitorTracker />
           </Suspense>
-          <Toaster position="bottom-center" richColors />
+          <Toaster />
           <ServiceWorkerRegister />
         </AuthProvider>
       </body>

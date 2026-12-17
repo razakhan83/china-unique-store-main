@@ -109,7 +109,7 @@ const getOrderStatusDetails = (status) => {
         label: norm,
         icon: Package,
         svgImage: '/undraw_order-confirmed_m9e9 (1).svg',
-        color: 'text-gray-600',
+        color: 'text-muted-foreground',
       };
   }
 };
@@ -144,11 +144,11 @@ const ProgressTracker = ({ status }) => {
     <div className="relative mt-4 mb-10 w-full max-w-3xl mx-auto md:mx-0">
       <div className="flex items-center justify-between relative z-10 px-2 sm:px-4">
         {/* Background Line */}
-        <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[3px] bg-gray-200 -z-10 rounded-full" />
+        <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[3px] bg-border -z-10 rounded-full" />
         {/* Active Line */}
         {currentIndex >= 0 && (
           <div 
-            className="absolute left-4 top-1/2 -translate-y-1/2 h-[3px] bg-primary -z-10 rounded-full transition-all duration-700 ease-out" 
+            className="absolute left-4 top-1/2 -translate-y-1/2 h-[3px] bg-primary -z-10 rounded-full transition duration-700 ease-out" 
             style={{ width: `calc(${isDelivered ? 100 : (currentIndex / (steps.length - 1)) * 100}% - 2rem)` }} 
           />
         )}
@@ -175,16 +175,16 @@ const ProgressTracker = ({ status }) => {
 
               {(!isCompleted && !isActive) && (
                 <div className="flex items-center justify-center bg-white z-10 p-1 rounded-full">
-                  <div className="size-2.5 rounded-full bg-gray-300 ring-2 ring-white" />
+                  <div className="size-2.5 rounded-full bg-border ring-2 ring-white" />
                 </div>
               )}
 
               <span className={cn(
-                "absolute top-8 sm:top-10 text-[9px] sm:text-xs font-bold transition-colors duration-500",
+                "absolute top-8 sm:top-10 text-[10px] sm:text-xs font-bold transition-colors duration-500",
                 "text-center w-[56px] sm:w-auto leading-[1.1] sm:leading-normal whitespace-normal sm:whitespace-nowrap",
                 "hidden min-[360px]:block", // Hide text on extremely small screens (<360px) like old SE
-                isCompleted ? "text-gray-900" :
-                isActive ? "text-blue-700" : "text-gray-400"
+                isCompleted ? "text-foreground" :
+                isActive ? "text-blue-700" : "text-muted-foreground/70"
               )}>
                 {step.label}
               </span>
@@ -198,9 +198,9 @@ const ProgressTracker = ({ status }) => {
 
 const DeliveredStamp = ({ className }) => (
   <div className={cn("flex items-center justify-center rotate-[-10deg] pointer-events-none select-none", className)}>
-    <div className="relative border-[2.5px] md:border-[4px] border-primary text-primary px-2.5 py-1 md:px-4 md:py-2 rounded-[10px] md:rounded-[14px] flex items-center gap-1.5 md:gap-2 opacity-95 shadow-sm bg-white/60 backdrop-blur-sm">
+    <div className="relative border-[2.5px] md:border-[4px] border-primary text-primary px-2.5 py-1 md:px-4 md:py-2 rounded-[10px] md:rounded-[14px] flex items-center gap-1.5 md:gap-2 opacity-95 shadow-sm bg-white/60">
       <BadgeCheck className="size-4 md:size-6" strokeWidth={2.5} />
-      <span className="font-black text-[12px] md:text-[17px] tracking-widest uppercase leading-none mt-0.5" style={{ WebkitTextStroke: '0.5px currentColor' }}>DELIVERED</span>
+      <span className="font-black text-xs md:text-[17px] tracking-widest uppercase leading-none mt-0.5" style={{ WebkitTextStroke: '0.5px currentColor' }}>DELIVERED</span>
     </div>
   </div>
 );
@@ -263,16 +263,16 @@ const TrackingTimeline = ({ order, mounted }) => {
                   <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping" />
                 )}
                 <div className={cn(
-                  "size-3.5 rounded-full z-10 transition-all duration-500 shrink-0 relative",
+                  "size-3.5 rounded-full z-10 transition duration-500 shrink-0 relative",
                   isPast || isDelivered ? "bg-primary shadow-sm ring-4 ring-primary/10" : 
-                  isActive ? "bg-white border-[3px] border-primary ring-4 ring-primary/20 scale-110" : "bg-gray-200"
+                  isActive ? "bg-white border-[3px] border-primary ring-4 ring-primary/20 scale-110" : "bg-border"
                 )} />
               </div>
               {/* Line */}
               {!isLast && (
                 <div className={cn(
                   "w-[2px] h-full min-h-[36px] my-1.5 transition-colors duration-500 rounded-full",
-                  isPast || (isDelivered && index < 5) ? "bg-primary" : "bg-gray-100"
+                  isPast || (isDelivered && index < 5) ? "bg-primary" : "bg-muted"
                 )} />
               )}
             </div>
@@ -281,12 +281,12 @@ const TrackingTimeline = ({ order, mounted }) => {
             <div className="flex flex-col pb-8 pt-0.5">
               <span className={cn(
                 "text-[15px] font-bold leading-none tracking-tight transition-colors duration-500",
-                isPast || isActive || isDelivered ? "text-gray-900" : "text-gray-400"
+                isPast || isActive || isDelivered ? "text-foreground" : "text-muted-foreground/70"
               )}>
                 {step.label}
               </span>
               {dateToShow && (
-                <span className="text-[13px] font-medium text-gray-500 mt-2 flex items-center gap-1.5 animate-in fade-in duration-500">
+                <span className="text-[13px] font-medium text-muted-foreground mt-2 flex items-center gap-1.5 animate-in fade-in duration-500">
                   <Clock className="size-3.5 opacity-70" />
                   {dateToShow}
                 </span>
@@ -384,20 +384,20 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
         <div className="w-full lg:flex-1 flex flex-col min-w-0">
           
           <div className="mb-4">
-            <h1 className="text-2xl sm:text-[30px] font-bold text-gray-900 tracking-tight">Your Orders</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">Your Orders</h1>
           </div>
 
           {/* Tabs Header */}
           <div className="mb-3">
-            <div className="grid grid-cols-2 sm:inline-flex p-1 bg-[#F1F3F5] rounded-xl ring-1 ring-black/5 w-full sm:w-auto">
+            <div className="grid grid-cols-2 sm:inline-flex p-1 bg-muted rounded-xl ring-1 ring-black/5 w-full sm:w-auto">
               <button 
                 type="button"
                 onClick={() => setActiveTab('not_shipped')} 
                 className={cn(
-                  "flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-lg transition-all text-center cursor-pointer select-none",
+                  "flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-lg transition text-center cursor-pointer select-none",
                   activeTab === 'not_shipped' 
-                    ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5 font-bold" 
-                    : "text-gray-500 hover:text-gray-900 hover:bg-gray-200/50"
+                    ? "bg-white text-foreground shadow-sm ring-1 ring-black/5 font-bold" 
+                    : "text-muted-foreground hover:text-foreground hover:bg-border/50"
                 )}
               >
                 Not Yet Shipped
@@ -406,10 +406,10 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                 type="button"
                 onClick={() => setActiveTab('delivered')} 
                 className={cn(
-                  "flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-lg transition-all text-center cursor-pointer select-none",
+                  "flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-lg transition text-center cursor-pointer select-none",
                   activeTab === 'delivered' 
-                    ? "bg-white text-gray-900 shadow-sm ring-1 ring-black/5 font-bold" 
-                    : "text-gray-500 hover:text-gray-900 hover:bg-gray-200/50"
+                    ? "bg-white text-foreground shadow-sm ring-1 ring-black/5 font-bold" 
+                    : "text-muted-foreground hover:text-foreground hover:bg-border/50"
                 )}
               >
                 Delivered Orders
@@ -419,14 +419,14 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
 
           {/* Subtitle Count & Sort Filter Row */}
           <div className="flex items-center justify-between gap-3 mb-5">
-            <div className="text-xs sm:text-sm text-gray-500 font-medium min-w-0">
+            <div className="text-xs sm:text-sm text-muted-foreground font-medium min-w-0">
               {activeTab === 'not_shipped' ? (
                 <span>
-                  You have <strong className="text-gray-900 font-semibold">{activeOrders.length} active {activeOrders.length === 1 ? 'order' : 'orders'}</strong>
+                  You have <strong className="text-foreground font-semibold">{activeOrders.length} active {activeOrders.length === 1 ? 'order' : 'orders'}</strong>
                 </span>
               ) : (
                 <span>
-                  You have <strong className="text-gray-900 font-semibold">{filteredDeliveredOrders.length} delivered {filteredDeliveredOrders.length === 1 ? 'order' : 'orders'}</strong>
+                  You have <strong className="text-foreground font-semibold">{filteredDeliveredOrders.length} delivered {filteredDeliveredOrders.length === 1 ? 'order' : 'orders'}</strong>
                 </span>
               )}
             </div>
@@ -434,7 +434,7 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
             {activeTab === 'delivered' && (
               <div className="shrink-0">
                 <Select value={timeFilter} onValueChange={setTimeFilter}>
-                  <SelectTrigger className="w-auto min-w-[120px] sm:min-w-[140px] bg-white border border-gray-200/90 font-medium text-[11.5px] sm:text-xs text-gray-700 hover:bg-gray-50/80 focus:ring-0 rounded-lg h-8 px-2.5 shadow-none ring-0">
+                  <SelectTrigger className="w-auto min-w-[120px] sm:min-w-[140px] bg-white border border-border/90 font-medium text-[11px] sm:text-xs text-foreground/80 hover:bg-muted/80 focus:ring-0 rounded-lg h-8 px-2.5 shadow-none ring-0">
                     <SelectValue placeholder="Time filter" />
                   </SelectTrigger>
                   <SelectContent align="end">
@@ -460,35 +460,35 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
               const StatusIcon = statusDetails.icon;
               
               return (
-                <div key={order._id} className="rounded-xl border border-gray-200 bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
+                <div key={order._id} className="rounded-xl border border-border bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
                   {/* Card Header */}
-                  <div className="bg-[#F8F9FA] px-4 sm:px-6 py-4 border-b border-gray-200 flex flex-col sm:flex-row justify-between sm:items-center text-sm gap-4 sm:gap-0 rounded-t-xl">
+                  <div className="bg-muted px-4 sm:px-6 py-4 border-b border-border flex flex-col sm:flex-row justify-between sm:items-center text-sm gap-4 sm:gap-0 rounded-t-xl">
                     
                     {/* Left Side: Order Placed & Total (PC), Stacked (Mobile) */}
                     <div className="flex flex-row sm:flex-row gap-8 sm:gap-16">
                       <div className="flex flex-col gap-0.5 sm:gap-1">
-                        <div className="text-gray-500 uppercase text-[10px] sm:text-[11px] font-bold tracking-widest flex items-center gap-1.5"><CalendarDays className="size-3.5 hidden sm:block" /> Order placed</div>
-                        <div className="font-semibold text-gray-900 text-[13px] sm:text-sm">
+                        <div className="text-muted-foreground uppercase text-[10px] sm:text-[11px] font-bold tracking-widest flex items-center gap-1.5"><CalendarDays className="size-3.5 hidden sm:block" /> Order placed</div>
+                        <div className="font-semibold text-foreground text-[13px] sm:text-sm">
                           {mounted ? new Date(order.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '---'}
                         </div>
                       </div>
                       <div className="flex flex-col gap-0.5 sm:gap-1">
-                        <div className="text-gray-500 uppercase text-[10px] sm:text-[11px] font-bold tracking-widest">Total</div>
-                        <div className="font-semibold text-gray-900 text-[13px] sm:text-sm">Rs. {mounted ? order.totalAmount.toLocaleString('en-PK') : order.totalAmount}</div>
+                        <div className="text-muted-foreground uppercase text-[10px] sm:text-[11px] font-bold tracking-widest">Total</div>
+                        <div className="font-semibold text-foreground text-[13px] sm:text-sm">Rs. {mounted ? order.totalAmount.toLocaleString('en-PK') : order.totalAmount}</div>
                       </div>
                     </div>
                     
                     {/* Right Side: Order # and Links */}
-                    <div className="flex flex-col sm:items-end gap-1.5 sm:gap-1 pt-3 sm:pt-0 border-t border-gray-200 sm:border-0 mt-1 sm:mt-0">
-                      <div className="text-gray-900 font-semibold text-[13px] sm:text-sm flex items-center gap-2">
+                    <div className="flex flex-col sm:items-end gap-1.5 sm:gap-1 pt-3 sm:pt-0 border-t border-border sm:border-0 mt-1 sm:mt-0">
+                      <div className="text-foreground font-semibold text-[13px] sm:text-sm flex items-center gap-2">
                         Order # {order.orderId}
-                        <CopyButton text={order.orderId} className="size-5 text-gray-400 hover:text-gray-900 hover:bg-gray-200 rounded-md transition-colors" />
+                        <CopyButton text={order.orderId} className="size-5 text-muted-foreground/70 hover:text-foreground hover:bg-border rounded-md transition-colors" />
                       </div>
                       <div className="flex items-center gap-3">
                         <Link href={`/orders/${order._id}`} className="text-primary hover:underline font-bold text-[13px]">
                           View order details
                         </Link>
-                        <div className="w-px h-3 bg-gray-300" />
+                        <div className="w-px h-3 bg-border" />
                         <InvoiceButton order={order} branding={invoiceBranding} variant="link" className="text-primary hover:underline font-bold text-[13px] p-0 h-auto" />
                       </div>
                     </div>
@@ -500,10 +500,10 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                       {isDelivered ? (
                         <div className="flex items-center justify-between gap-3 sm:gap-4">
                           <div className="flex flex-col gap-1 min-w-0">
-                            <h3 className="text-[16px] sm:text-[19px] font-bold text-gray-900 tracking-tight leading-tight">
+                            <h3 className="text-base sm:text-[19px] font-bold text-foreground tracking-tight leading-tight">
                               Delivered {mounted ? new Date(order.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}
                             </h3>
-                            <p className="text-xs sm:text-sm text-gray-500">Your package was delivered successfully.</p>
+                            <p className="text-xs sm:text-sm text-muted-foreground">Your package was delivered successfully.</p>
                           </div>
                           <div className="shrink-0 select-none">
                             <Image
@@ -518,10 +518,10 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                       ) : (
                         <div className="flex items-center justify-between gap-3 sm:gap-4">
                           <div className="flex flex-col gap-1 min-w-0">
-                            <h3 className="text-[15px] sm:text-[19px] font-bold text-gray-900 tracking-tight leading-snug">
-                              <span className="block sm:inline text-gray-800">Estimated Delivery</span>
+                            <h3 className="text-[15px] sm:text-[19px] font-bold text-foreground tracking-tight leading-snug">
+                              <span className="block sm:inline text-foreground">Estimated Delivery</span>
                               <span className="hidden sm:inline sm:mx-1">:</span>
-                              <span className="block sm:inline text-gray-900 font-extrabold sm:font-bold">
+                              <span className="block sm:inline text-foreground font-bold sm:font-bold">
                                 {mounted ? (() => {
                                   const minD = new Date(new Date(order.createdAt).getTime() + 3 * 24 * 60 * 60 * 1000);
                                   const maxD = new Date(new Date(order.createdAt).getTime() + 5 * 24 * 60 * 60 * 1000);
@@ -529,8 +529,8 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                                 })() : ''}
                               </span>
                             </h3>
-                            <p className="text-xs sm:text-sm font-semibold text-gray-600">
-                              Currently <span className="text-gray-900 font-bold">{statusDetails.label}</span>
+                            <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
+                              Currently <span className="text-foreground font-bold">{statusDetails.label}</span>
                             </p>
                           </div>
                           {statusDetails.svgImage ? (
@@ -553,10 +553,10 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                     )}
 
                     {/* Order Action Buttons & Summary */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-8 pt-6 border-t border-gray-100">
-                      <div className="flex items-center gap-3 text-sm font-medium text-gray-600">
-                         <div className="size-10 rounded-full bg-gray-50 border border-gray-100 flex items-center justify-center">
-                            <Package className="size-5 text-gray-400" />
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-8 pt-6 border-t border-border">
+                      <div className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+                         <div className="size-10 rounded-full bg-muted border border-border flex items-center justify-center">
+                            <Package className="size-5 text-muted-foreground/70" />
                          </div>
                          <span>{itemCount} Item{itemCount === 1 ? '' : 's'}</span>
                       </div>
@@ -566,14 +566,14 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                         {isDelivered ? (
                           <>
                             {((order.items?.length > 0 && order.items.every(i => i.isReviewed)) || reviewedOrders.includes(order._id)) ? (
-                              <Button disabled className="bg-gray-100 text-gray-400 rounded-xl h-11 px-6 shadow-none font-semibold w-full sm:w-auto cursor-not-allowed">
+                              <Button disabled className="bg-muted text-muted-foreground/70 rounded-xl h-11 px-6 shadow-none font-semibold w-full sm:w-auto cursor-not-allowed">
                                 <CheckCircle2 className="size-4 mr-2 text-emerald-600" />
                                 Reviewed
                               </Button>
                             ) : (
                               <Button 
                                 onClick={() => setFeedbackOrder(order)}
-                                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 shadow-sm font-semibold transition-all active:scale-[0.98] w-full sm:w-auto"
+                                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 shadow-sm font-semibold transition active:scale-[0.98] w-full sm:w-auto"
                               >
                                 <MessageSquare className="size-4 mr-2" />
                                 Give feedback
@@ -582,13 +582,13 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                           </>
                         ) : (
                           <>
-                            <Button render={<Link href={`/orders/${order._id}`} />} nativeButton={false} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 shadow-sm font-semibold transition-all active:scale-[0.98] w-full sm:w-auto">
+                            <Button render={<Link href={`/orders/${order._id}`} />} nativeButton={false} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 shadow-sm font-semibold transition active:scale-[0.98] w-full sm:w-auto">
                               View your items
                             </Button>
                             {(order.nocThirdPartyNo || order.nocParcelNo || order.trackingNumber) ? (
                               <Button 
                                 variant="outline" 
-                                className="h-11 px-6 rounded-xl border-sky-300 bg-sky-50/60 hover:bg-sky-100 text-sky-700 font-semibold shadow-sm transition-all active:scale-[0.98] w-full sm:w-auto flex items-center gap-2 cursor-pointer"
+                                className="h-11 px-6 rounded-xl border-sky-300 bg-sky-50/60 hover:bg-sky-100 text-sky-700 font-semibold shadow-sm transition active:scale-[0.98] w-full sm:w-auto flex items-center gap-2 cursor-pointer"
                                 onClick={() => setTrackingOrder(order)}
                               >
                                 <Truck className="size-4 text-sky-600" />
@@ -598,7 +598,7 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                               <Button 
                                 variant="outline" 
                                 disabled
-                                className="h-11 px-6 rounded-xl border-gray-200 bg-gray-50 text-gray-400 font-semibold cursor-not-allowed w-full sm:w-auto flex items-center gap-2"
+                                className="h-11 px-6 rounded-xl border-border bg-muted text-muted-foreground/70 font-semibold cursor-not-allowed w-full sm:w-auto flex items-center gap-2"
                                 title="Tracking details will activate once dispatched via courier"
                               >
                                 <Truck className="size-4" />
@@ -613,7 +613,7 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                 </div>
               );
             }) : (
-              <Empty className="rounded-2xl border border-dashed border-gray-200 py-16 px-4 bg-white text-center">
+              <Empty className="rounded-2xl border border-dashed border-border py-16 px-4 bg-white text-center">
                 <EmptyHeader>
                   <div className="mx-auto mb-4 flex items-center justify-center">
                     <Image
@@ -624,15 +624,15 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
                       className="h-auto w-[160px] sm:w-[180px] object-contain opacity-95 select-none"
                     />
                   </div>
-                  <EmptyTitle className="text-xl font-bold text-gray-900 mt-2">No orders found</EmptyTitle>
-                  <EmptyDescription className="text-sm text-gray-500 mt-1 max-w-sm mx-auto">
+                  <EmptyTitle className="text-xl font-bold text-foreground mt-2">No orders found</EmptyTitle>
+                  <EmptyDescription className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
                     {activeTab === 'not_shipped' 
                       ? "You don't have any pending orders currently in progress." 
                       : "You don't have any delivered orders matching this time period."}
                   </EmptyDescription>
                 </EmptyHeader>
                 <div className="mt-6 flex justify-center">
-                  <Button render={<Link href="/products" />} nativeButton={false} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 font-semibold shadow-sm transition-all active:scale-[0.98]">
+                  <Button render={<Link href="/products" />} nativeButton={false} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 font-semibold shadow-sm transition active:scale-[0.98]">
                     Start Shopping
                   </Button>
                 </div>
@@ -643,15 +643,15 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
         
         {/* Right Column (20% Sticky Sidebar) */}
         <div className="w-full lg:w-[280px] xl:w-[320px] shrink-0 pt-0 lg:pt-[72px]">
-          <div className="sticky top-24 rounded-2xl border border-gray-200 bg-[#F8F9FA] p-6 shadow-sm flex flex-col">
+          <div className="sticky top-24 rounded-2xl border border-border bg-muted p-6 shadow-sm flex flex-col">
             <div className="size-12 rounded-xl bg-white ring-1 ring-gray-200/60 shadow-sm flex items-center justify-center mb-5">
                <MessageSquare className="size-6 text-primary" />
             </div>
-            <h3 className="text-[17px] font-bold text-gray-900 mb-2">Need help with an order?</h3>
-            <p className="text-[13px] text-gray-500 mb-6 leading-relaxed">
+            <h3 className="text-[17px] font-bold text-foreground mb-2">Need help with an order?</h3>
+            <p className="text-[13px] text-muted-foreground mb-6 leading-relaxed">
               If you have any questions about delivery, tracking, or refunds, our customer support team is available on WhatsApp and email.
             </p>
-            <Button render={<Link href="/contact-us" />} nativeButton={false} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 font-semibold shadow-sm transition-all active:scale-[0.98]">
+            <Button render={<Link href="/contact-us" />} nativeButton={false} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 font-semibold shadow-sm transition active:scale-[0.98]">
               Contact Support
             </Button>
           </div>
@@ -837,8 +837,8 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
 
   if (submitted) {
     return (
-      <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-        <div className="bg-white rounded-3xl w-full max-w-sm p-8 text-center shadow-2xl transform scale-100 animate-in zoom-in-95 duration-300 flex flex-col items-center">
+      <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-300">
+        <div className="bg-white rounded-3xl w-full max-w-sm p-8 text-center shadow-lg transform scale-100 animate-in zoom-in-95 duration-300 flex flex-col items-center">
           <div className="mb-4 flex items-center justify-center">
             <Image
               src="/undraw_thumbs-up_f300.svg"
@@ -848,28 +848,28 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
               className="h-auto w-[120px] object-contain select-none"
             />
           </div>
-          <h2 className="text-xl font-bold text-gray-900 mb-1.5">Thank you!</h2>
-          <p className="text-gray-500 text-sm leading-relaxed">Your feedback will help other shoppers make better choices.</p>
+          <h2 className="text-xl font-bold text-foreground mb-1.5">Thank you!</h2>
+          <p className="text-muted-foreground text-sm leading-relaxed">Your feedback will help other shoppers make better choices.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-2xl flex flex-col max-h-[90dvh] sm:max-h-[85vh] h-auto animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-300 overflow-hidden">
+    <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 animate-in fade-in duration-300">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-lg flex flex-col max-h-[90dvh] sm:max-h-[85vh] h-auto animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-300 overflow-hidden">
         
         {/* Fixed Header */}
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-100 shrink-0 bg-white z-10 gap-3">
+        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border shrink-0 bg-white z-10 gap-3">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900 tracking-tight">Review your items</h2>
-            <p className="text-sm text-gray-500 mt-0.5">Order #{order.orderId} • {order.items.length} {order.items.length === 1 ? 'item' : 'items'}</p>
+            <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">Review your items</h2>
+            <p className="text-sm text-muted-foreground mt-0.5">Order #{order.orderId} • {order.items.length} {order.items.length === 1 ? 'item' : 'items'}</p>
           </div>
           <div className="flex items-center gap-2">
             <button 
               type="button"
               onClick={onDismissPermanently}
-              className="text-xs text-gray-600 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 px-2.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer"
+              className="text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-border px-2.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer"
               title="Don't ask for reviews on any order again"
             >
               Close All
@@ -877,7 +877,7 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
             <button 
               type="button"
               onClick={onClose}
-              className="size-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 hover:text-gray-900 transition-colors cursor-pointer"
+              className="size-8 rounded-full bg-muted hover:bg-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
               aria-label="Close"
             >
               <X className="size-4.5" />
@@ -895,18 +895,18 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
               <div key={itemKey} className={cn("py-6 first:pt-0 last:pb-0")}>
                 {/* Product Info */}
                 <div className="flex items-center gap-4 mb-4">
-                  <div className="relative size-12 sm:size-14 rounded-lg bg-gray-100 shrink-0 overflow-hidden border border-gray-200">
+                  <div className="relative size-12 sm:size-14 rounded-lg bg-muted shrink-0 overflow-hidden border border-border">
                     {item.image ? (
                       <Image src={item.image} alt={item.name} fill className="object-cover" unoptimized />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center">
-                        <Package className="size-5 text-gray-400" />
+                        <Package className="size-5 text-muted-foreground/70" />
                       </div>
                     )}
                   </div>
                   <div>
-                    <h4 className="font-semibold text-gray-900 text-sm line-clamp-1">{item.name}</h4>
-                    <span className="text-xs text-gray-500 font-medium uppercase tracking-wider">Rate this product</span>
+                    <h4 className="font-semibold text-foreground text-sm line-clamp-1">{item.name}</h4>
+                    <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Rate this product</span>
                   </div>
                 </div>
 
@@ -924,10 +924,10 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
                       >
                         <Star 
                           className={cn(
-                            "size-8 sm:size-10 transition-all duration-200",
+                            "size-8 sm:size-10 transition duration-200",
                             (itemReview.hoverRating || itemReview.rating) >= star 
                               ? "fill-[#facc15] text-[#facc15] drop-shadow-[0_2px_4px_rgba(250,204,21,0.3)]" 
-                              : "fill-transparent text-gray-200 hover:text-gray-300"
+                              : "fill-transparent text-muted-foreground/40 hover:text-muted-foreground/40"
                           )} 
                           strokeWidth={1.5}
                         />
@@ -945,19 +945,19 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
                         value={itemReview.text}
                         onChange={(e) => updateReview(itemKey, 'text', e.target.value)}
                         placeholder="What did you like or dislike?"
-                        className="w-full rounded-xl border border-gray-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none h-24 bg-gray-50/50"
+                        className="w-full rounded-xl border border-border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none h-24 bg-muted/50"
                       />
                     </div>
 
                     {/* Image Upload */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider">Add photos (optional)</label>
-                        <span className="text-xs text-gray-400">{itemReview.images.length} / 2</span>
+                        <label className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider">Add photos (optional)</label>
+                        <span className="text-xs text-muted-foreground/70">{itemReview.images.length} / 2</span>
                       </div>
                       <div className="flex gap-3">
                         {itemReview.images.map((img, idx) => (
-                          <div key={idx} className="relative size-16 sm:size-20 rounded-xl border border-gray-200 overflow-hidden group">
+                          <div key={idx} className="relative size-16 sm:size-20 rounded-xl border border-border overflow-hidden group">
                             <Image src={img.preview} alt={`Upload ${idx+1}`} fill className="object-cover" />
                             <button 
                               onClick={() => removeImage(itemKey, idx)}
@@ -969,9 +969,9 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
                         ))}
                         
                         {itemReview.images.length < 2 && (
-                          <label className="size-16 sm:size-20 rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 hover:bg-gray-100 flex flex-col items-center justify-center cursor-pointer transition-colors text-gray-500">
-                            <Camera className="size-5 mb-1 text-gray-400" />
-                            <span className="text-[9px] font-bold uppercase tracking-wider">Upload</span>
+                          <label className="size-16 sm:size-20 rounded-xl border-2 border-dashed border-border bg-muted hover:bg-muted flex flex-col items-center justify-center cursor-pointer transition-colors text-muted-foreground">
+                            <Camera className="size-5 mb-1 text-muted-foreground/70" />
+                            <span className="text-[10px] font-bold uppercase tracking-wider">Upload</span>
                             <input 
                               type="file" 
                               accept="image/*" 
@@ -991,18 +991,18 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:p-6 border-t border-gray-100 bg-gray-50 rounded-b-2xl flex gap-3 mt-auto shrink-0 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:pb-6">
+        <div className="p-4 sm:p-6 border-t border-border bg-muted rounded-b-2xl flex gap-3 mt-auto shrink-0 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:pb-6">
           <Button 
             variant="outline" 
             onClick={onRemindLater}
-            className="flex-1 h-12 rounded-xl text-gray-600 font-semibold border-gray-200 hover:bg-gray-100 transition-all"
+            className="flex-1 h-12 rounded-xl text-muted-foreground font-semibold border-border hover:bg-muted transition"
           >
             Remind me later
           </Button>
           <Button 
             onClick={handleSubmit}
             disabled={!hasAnyRating || isSubmitting}
-            className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? (
               <span className="flex items-center gap-2">

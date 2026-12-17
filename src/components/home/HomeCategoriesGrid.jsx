@@ -1,5 +1,6 @@
 'use client';
 
+import { CarouselSliderDots } from '@/components/SliderDots';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
@@ -38,80 +39,12 @@ function CategoryCarouselArrows() {
   );
 }
 
-function CarouselDots({ slideCount = 8 }) {
-  const { api, scrollTo } = useCarousel();
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  useEffect(() => {
-    if (!api) return;
-
-    const onSelect = () => {
-      try {
-        const snap = api.selectedScrollSnap ? api.selectedScrollSnap() : (api.selectedSnap ? api.selectedSnap() : 0);
-        setSelectedIndex(snap % (slideCount || 1));
-      } catch {
-        // ignore
-      }
-    };
-
-    onSelect();
-    api.on('select', onSelect);
-    api.on('reInit', onSelect);
-
-    return () => {
-      try {
-        api.off('select', onSelect);
-        api.off('reInit', onSelect);
-      } catch {
-        // ignore
-      }
-    };
-  }, [api, slideCount]);
-
-  if (slideCount <= 1) return null;
-
-  const handleGoTo = (idx) => {
-    try {
-      if (api && typeof api.scrollTo === 'function') {
-        api.scrollTo(idx);
-      } else if (typeof scrollTo === 'function') {
-        scrollTo(idx);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  return (
-    <div className="relative z-30 mt-2 flex items-center justify-center gap-1.5">
-      {Array.from({ length: slideCount }, (_, idx) => (
-        <button
-          key={idx}
-          type="button"
-          aria-label={`Go to category ${idx + 1}`}
-          onClick={() => handleGoTo(idx)}
-          className="inline-flex size-7 min-w-7 min-h-7 items-center justify-center p-0 cursor-pointer border-0 bg-transparent outline-none rounded-full"
-        >
-          <span
-            className={cn(
-              'rounded-full transition-all duration-300 ease-out pointer-events-none block',
-              idx === selectedIndex
-                ? 'w-6 h-1.5 bg-slate-900'
-                : 'size-1.5 bg-zinc-200 hover:bg-zinc-300'
-            )}
-          />
-        </button>
-      ))}
-    </div>
-  );
-}
-
 export default function HomeCategoriesGrid({ title = 'Shop by Category', categories = [] }) {
   const displayedCategories = Array.isArray(categories) ? categories.slice(0, 8) : [];
   if (displayedCategories.length === 0) return null;
 
   return (
-    <section className="relative border-b border-border bg-zinc-50 py-6 md:py-8">
+    <section className="relative border-b border-border bg-muted py-6 md:py-8">
       <div className="relative z-10 mx-auto max-w-7xl px-4">
         <Carousel
           opts={{
@@ -125,7 +58,7 @@ export default function HomeCategoriesGrid({ title = 'Shop by Category', categor
           {/* Section Header */}
           <div className="mb-3 md:mb-6 flex items-center justify-between gap-4 md:items-end">
             <div className="min-w-0 flex-1">
-              <h2 className="text-[1.25rem] leading-tight font-bold tracking-[-0.03em] text-primary [text-wrap:balance] sm:text-[1.5rem] md:text-[2.1rem]">
+              <h2 className="text-xl md:text-2xl leading-tight font-bold tracking-tight text-primary [text-wrap:balance]">
                 {title}
               </h2>
             </div>
@@ -157,7 +90,7 @@ export default function HomeCategoriesGrid({ title = 'Shop by Category', categor
           </CarouselContent>
 
           {/* Carousel Pagination Dots */}
-          <CarouselDots slideCount={displayedCategories.length} />
+          <CarouselSliderDots slideCount={displayedCategories.length} label="category page" className="relative z-30 mt-2" />
         </Carousel>
       </div>
     </section>

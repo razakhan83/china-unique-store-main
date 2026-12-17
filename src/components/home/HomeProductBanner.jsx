@@ -46,7 +46,7 @@ export default function HomeProductBanner({
         {(title || description) ? (
           <div className="mb-4 max-w-2xl">
             {title ? (
-              <h2 className="text-[1.7rem] font-bold tracking-[-0.05em] text-primary [text-wrap:balance] md:text-[2.15rem]">
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-primary [text-wrap:balance]">
                 {title}
               </h2>
             ) : null}
@@ -63,7 +63,7 @@ export default function HomeProductBanner({
             <BannerFrame
               key={`desktop-banner-${index}`}
               item={item}
-              className="aspect-[16/5] shadow-[0_18px_42px_rgba(10,61,46,0.09)]"
+              className="aspect-[16/5] shadow-sm"
               sizes="(min-width: 1024px) 50vw, 50vw"
             />
           ))}
@@ -72,7 +72,7 @@ export default function HomeProductBanner({
         <div className="lg:hidden">
           <BannerFrame
             item={mobileImage}
-            className="aspect-[16/8] shadow-[0_18px_42px_rgba(10,61,46,0.09)]"
+            className="aspect-[16/8] shadow-sm"
             sizes="(max-width: 1023px) 100vw, 100vw"
           />
         </div>

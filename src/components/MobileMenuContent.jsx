@@ -88,7 +88,7 @@ export default function MobileMenuContent({
               <Link
                 href="/"
                 onClick={() => setIsSidebarOpen(false)}
-                className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition-all duration-200 active:scale-[0.98] ${
+                className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition duration-200 active:scale-[0.98] ${
                   pathname === '/'
                     ? 'text-primary font-bold'
                     : 'hover:text-primary font-medium text-muted-foreground'
@@ -103,7 +103,7 @@ export default function MobileMenuContent({
               <Link
                 href="/products"
                 onClick={() => setIsSidebarOpen(false)}
-                className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition-all duration-200 active:scale-[0.98] ${
+                className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition duration-200 active:scale-[0.98] ${
                   pathname === '/products'
                     ? 'text-primary font-bold'
                     : 'hover:text-primary font-medium text-muted-foreground'
@@ -118,7 +118,7 @@ export default function MobileMenuContent({
               <Link
                 href="/products?price=under300"
                 onClick={() => setIsSidebarOpen(false)}
-                className="flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition-all duration-200 active:scale-[0.98] hover:text-primary font-medium text-muted-foreground"
+                className="flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition duration-200 active:scale-[0.98] hover:text-primary font-medium text-muted-foreground"
               >
                 <Tag className="size-4 shrink-0" />
                 <span className="text-[13px] sm:text-sm tracking-tight">Dollar Store</span>
@@ -128,7 +128,7 @@ export default function MobileMenuContent({
             <SidebarMenuItem className="flex items-center">
               <MyOrdersButton
                 isMobile
-                className={`gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto w-full transition-all duration-200 active:scale-[0.98] text-foreground ${
+                className={`gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto w-full transition duration-200 active:scale-[0.98] text-foreground ${
                   pathname.startsWith('/orders')
                     ? 'text-primary font-bold'
                     : 'hover:text-primary font-medium text-muted-foreground'
@@ -139,7 +139,7 @@ export default function MobileMenuContent({
             <SidebarMenuItem className="flex items-center">
               <MyWishlistButton
                 isMobile
-                className={`gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto w-full transition-all duration-200 active:scale-[0.98] text-foreground ${
+                className={`gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto w-full transition duration-200 active:scale-[0.98] text-foreground ${
                   pathname.startsWith('/wishlist')
                     ? 'text-primary font-bold'
                     : 'hover:text-primary font-medium text-muted-foreground'
@@ -149,9 +149,9 @@ export default function MobileMenuContent({
 
             <SidebarMenuItem>
               <Link
-                href="/contact"
+                href="/contact-us"
                 onClick={() => setIsSidebarOpen(false)}
-                className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition-all duration-200 active:scale-[0.98] ${
+                className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition duration-200 active:scale-[0.98] ${
                   pathname === '/contact'
                     ? 'text-primary font-bold'
                     : 'hover:text-primary font-medium text-muted-foreground'
@@ -174,7 +174,7 @@ export default function MobileMenuContent({
               <SidebarMenuItem key={category.id}>
                 <button
                   onClick={() => handleCategoryClick(category.id)}
-                  className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition-all duration-200 active:scale-[0.98] ${
+                  className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition duration-200 active:scale-[0.98] ${
                     activeCategory === category.id
                       ? 'text-primary font-bold'
                       : 'hover:text-primary font-medium text-muted-foreground'
@@ -190,11 +190,11 @@ export default function MobileMenuContent({
       </div>
 
       {/* Persistent Bottom Footer: Auth / Logout & Social Icons */}
-      <div className="shrink-0 flex flex-col gap-2.5 border-t border-border/80 p-3 pb-[calc(env(safe-area-inset-bottom,0.75rem)+0.75rem)] bg-card/90 backdrop-blur-sm">
+      <div className="shrink-0 flex flex-col gap-2.5 border-t border-border/80 p-3 pb-[calc(env(safe-area-inset-bottom,0.75rem)+0.75rem)] bg-card/90">
         {/* Auth / Logout Button */}
         {!session ? (
           <Link href="/auth/signin" onClick={() => setIsSidebarOpen(false)} className="w-full">
-            <Button className="w-full bg-[#006B5F] hover:bg-[#00554c] text-white rounded-lg h-9 text-xs font-semibold shadow-xs transition-all active:scale-[0.98] gap-2">
+            <Button className="w-full bg-primary hover:bg-primary/90 text-white rounded-lg h-9 text-xs font-semibold shadow-xs transition active:scale-[0.98] gap-2">
               <User className="size-3.5" />
               Sign In / Register
             </Button>
@@ -206,7 +206,7 @@ export default function MobileMenuContent({
                 {(session.user?.name || session.user?.email || 'U')[0]?.toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] font-semibold text-foreground truncate leading-tight">{session.user?.name || 'Account'}</p>
+                <p className="text-xs font-semibold text-foreground truncate leading-tight">{session.user?.name || 'Account'}</p>
                 <p className="text-[11px] text-muted-foreground truncate leading-tight">{session.user?.email || ''}</p>
               </div>
             </div>
@@ -215,7 +215,7 @@ export default function MobileMenuContent({
               type="button"
               variant="ghost"
               onClick={() => setLogoutConfirmOpen(true)}
-              className="h-8 px-2.5 rounded-lg text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40 text-xs font-medium transition-all active:scale-95 shadow-none shrink-0 gap-1.5 cursor-pointer"
+              className="h-8 px-2.5 rounded-lg text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40 text-xs font-medium transition active:scale-95 shadow-none shrink-0 gap-1.5 cursor-pointer"
               title="Sign Out"
             >
               <LogOut className="size-3.5 text-red-500 dark:text-red-400" />

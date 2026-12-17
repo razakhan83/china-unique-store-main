@@ -48,7 +48,7 @@ export default function SearchField({
       <form onSubmit={onSubmit} className="flex w-full items-center">
         <InputGroup
           className={cn(
-            "min-h-12 rounded-xl border border-muted-foreground/20 bg-muted/40 transition-all hover:bg-muted/60 hover:border-muted-foreground/30 focus-within:bg-background focus-within:border-primary/40 focus-within:shadow-[0_0_0_1px_rgba(1,83,71,0.2)]"
+            "min-h-12 rounded-xl border border-muted-foreground/20 bg-muted/40 transition hover:bg-muted/60 hover:border-muted-foreground/30 focus-within:bg-background focus-within:border-primary/40 focus-within:shadow-[0_0_0_1px_rgba(1,83,71,0.2)]"
           )}
         >
           <InputGroupAddon align="inline-start" className="pl-4 text-primary/75">
@@ -105,7 +105,7 @@ export default function SearchField({
             "w-full overflow-hidden",
             inlineSuggestions
               ? "mt-3 bg-transparent border-0 shadow-none"
-              : "absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg backdrop-blur"
+              : "absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg"
           )}
         >
           <div className="flex flex-col gap-4 p-4">
@@ -164,7 +164,7 @@ export default function SearchField({
             "w-full overflow-hidden",
             inlineSuggestions
               ? "mt-3 bg-transparent border-0 shadow-none"
-              : "absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg backdrop-blur"
+              : "absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg"
           )}
         >
           {isLoading ? (

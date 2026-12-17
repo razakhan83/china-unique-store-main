@@ -6,10 +6,8 @@ import { Toaster as Sonner } from "sonner"
 function Toaster({ ...props }) {
   return (
     <Sonner
-      className="toaster group pointer-events-none"
+      className="toaster group"
       toastOptions={{
-        style: { width: '340px', backgroundColor: 'var(--color-card)' },
-        className: 'max-w-[320px]',
         classNames: {
           toast:
             "group toast !bg-card !text-foreground !border-border shadow-lg rounded-xl font-sans pointer-events-auto",
@@ -29,11 +27,15 @@ function Toaster({ ...props }) {
           closeButton: "!bg-card !text-muted-foreground !border-border hover:!bg-muted",
         },
       }}
-      richColors
       closeButton
+      // Top of the screen, under the header: never covers the phone navigation or buy bar.
       position="top-center"
+      offset={{ top: 76 }}
+      mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', left: 12, right: 12 }}
       expand={false}
-      duration={5000}
+      visibleToasts={2}
+      gap={8}
+      duration={3000}
       {...props}
     />
   )

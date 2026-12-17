@@ -50,16 +50,16 @@ export default function SignInFormClient() {
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" name="email" type="email" placeholder="name@example.com" required autoComplete="email" className="h-10 sm:h-12 text-sm sm:text-base transition-all duration-200 focus:ring-2 focus:ring-primary/20" />
+          <Input id="email" name="email" type="email" placeholder="name@example.com" required autoComplete="email" className="h-10 sm:h-12 text-sm sm:text-base transition duration-200 focus:ring-2 focus:ring-primary/20" />
         </Field>
         <Field>
           <div className="flex items-center justify-between">
             <FieldLabel htmlFor="password">Password</FieldLabel>
-            <button type="button" className="text-[10px] sm:text-sm font-medium text-primary hover:underline transition-all duration-200 active:scale-95" tabIndex={-1}>
+            <button type="button" className="text-[10px] sm:text-sm font-medium text-primary hover:underline transition duration-200 active:scale-95" tabIndex={-1}>
               Forgot password?
             </button>
           </div>
-          <Input id="password" name="password" type="password" placeholder="••••••••" required autoComplete="current-password" className="h-10 sm:h-12 text-sm sm:text-base transition-all duration-200 focus:ring-2 focus:ring-primary/20" />
+          <Input id="password" name="password" type="password" placeholder="••••••••" required autoComplete="current-password" className="h-10 sm:h-12 text-sm sm:text-base transition duration-200 focus:ring-2 focus:ring-primary/20" />
         </Field>
       </FieldGroup>
 

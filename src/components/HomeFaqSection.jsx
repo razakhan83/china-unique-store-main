@@ -15,7 +15,7 @@ export default function HomeFaqSection({ whatsappUrl = '' }) {
       <div className="container mx-auto max-w-4xl px-4 sm:px-6">
         {/* ── Section Header ── */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10 space-y-1.5">
-          <h2 className="text-2xl font-bold tracking-tight text-primary sm:text-3xl lg:text-4xl">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-primary">
             Frequently Asked Questions
           </h2>
           <p className="text-xs sm:text-sm text-muted-foreground">
@@ -32,7 +32,7 @@ export default function HomeFaqSection({ whatsappUrl = '' }) {
                 value={faq.id}
                 className="border-none px-2 sm:px-4 py-1"
               >
-                <AccordionTrigger className="w-full py-3.5 hover:no-underline text-left text-[14.5px] sm:text-base font-semibold text-foreground transition-colors hover:text-primary data-[state=open]:text-primary [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:transition-transform [&>svg]:duration-300 data-[state=open]:[&>svg]:text-primary">
+                <AccordionTrigger className="w-full py-3.5 hover:no-underline text-left text-sm sm:text-base font-semibold text-foreground transition-colors hover:text-primary data-[state=open]:text-primary [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:transition-transform [&>svg]:duration-300 data-[state=open]:[&>svg]:text-primary">
                   <span className="pr-3 leading-snug">{faq.question}</span>
                 </AccordionTrigger>
                 <AccordionContent className="pt-0 pb-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">

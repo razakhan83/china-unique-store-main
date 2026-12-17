@@ -30,7 +30,7 @@ export default function NavbarSidebarFooter({ mobileMenuButtonClass = '', onClos
           onCloseSidebar();
           onOpenAuth();
         }}
-        className="h-9 min-h-9 w-full rounded-lg px-3 py-1.5 shadow-none text-[14px]"
+        className="h-9 min-h-9 w-full rounded-lg px-3 py-1.5 shadow-none text-sm"
       />
     );
   }
@@ -44,7 +44,7 @@ export default function NavbarSidebarFooter({ mobileMenuButtonClass = '', onClos
               type="button"
               variant="ghost"
               onClick={() => setLogoutConfirmOpen(true)}
-              className="h-8.5 min-h-8.5 w-full justify-center rounded-lg px-2.5 py-1 text-xs font-medium transition-all duration-200 active:scale-[0.98] text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 shadow-none cursor-pointer"
+              className="h-8.5 min-h-8.5 w-full justify-center rounded-lg px-2.5 py-1 text-xs font-medium transition duration-200 active:scale-[0.98] text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 shadow-none cursor-pointer"
             >
               <LogOut className="mr-2 size-3.5 text-red-500 dark:text-red-400" />
               Logout

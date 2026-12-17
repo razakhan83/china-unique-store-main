@@ -106,7 +106,7 @@ export default function NocTrackingModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-32px)] sm:w-full sm:max-w-[620px] p-0 gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-2xl antialiased">
+      <DialogContent className="w-[calc(100vw-32px)] sm:w-full sm:max-w-[620px] p-0 gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-lg antialiased">
         {/* Header - Spacious and Grand on PC, adaptive on Mobile */}
         <div className="px-5 py-5 sm:px-8 sm:pt-7 sm:pb-5 border-b border-border/70 bg-card pr-12 sm:pr-14">
           <DialogHeader className="p-0 text-left space-y-2.5 sm:space-y-3">
@@ -133,7 +133,7 @@ export default function NocTrackingModal({
                   <button
                     type="button"
                     onClick={() => setViewMode('admin')}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                       viewMode === 'admin'
                         ? 'bg-background text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground'
@@ -144,7 +144,7 @@ export default function NocTrackingModal({
                   <button
                     type="button"
                     onClick={() => setViewMode('customer')}
-                    className={`px-2.5 py-1 rounded-md font-medium transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
                       viewMode === 'customer'
                         ? 'bg-background text-foreground shadow-xs'
                         : 'text-muted-foreground hover:text-foreground'
@@ -161,7 +161,7 @@ export default function NocTrackingModal({
               {orderId ? (
                 <div className="flex items-center gap-1.5">
                   <span className="text-muted-foreground font-medium">Order:</span>
-                  <span className="font-semibold text-foreground tracking-tight sm:text-[14px]">#{orderId}</span>
+                  <span className="font-semibold text-foreground tracking-tight sm:text-sm">#{orderId}</span>
                 </div>
               ) : null}
 
@@ -259,7 +259,7 @@ export default function NocTrackingModal({
                   <div key={idx} className="relative flex items-start gap-3 sm:gap-4">
                     {/* Node Dot */}
                     <div
-                      className={`absolute -left-7 sm:-left-8 top-1 size-4 sm:size-4.5 rounded-full border-2 flex items-center justify-center transition-all ${
+                      className={`absolute -left-7 sm:-left-8 top-1 size-4 sm:size-4.5 rounded-full border-2 flex items-center justify-center transition ${
                         isLatest
                           ? isDeliveredStep
                             ? 'border-emerald-600 bg-emerald-600 ring-4 ring-emerald-500/20 text-white'

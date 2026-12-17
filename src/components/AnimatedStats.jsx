@@ -53,6 +53,8 @@ function StatItem({ stat }) {
 
   useEffect(() => {
     if (!stat.isNumeric || !stat.target) return;
+    // The final number is already shown, so there is nothing to do without motion.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
     let observer = null;
     const startCountAnimation = () => {
@@ -110,7 +112,7 @@ function StatItem({ stat }) {
       className={cn(
         'flex flex-col items-center justify-center p-4 sm:p-7 md:p-8 text-center',
         'bg-card border border-border/80 rounded-2xl shadow-none',
-        'transition-all duration-300'
+        'transition duration-300'
       )}
     >
       <div className="mb-2.5 sm:mb-3 flex items-center justify-center text-primary">
@@ -143,7 +145,7 @@ export default function AnimatedStats({
       <SectionDoodleBackground />
       <div className="relative z-10 container mx-auto max-w-7xl px-4">
         <div className="mb-10 sm:mb-14 md:mb-20 text-center">
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-bold tracking-tight text-foreground">
+          <h2 className="text-xl md:text-2xl font-bold tracking-tight text-foreground">
             Why Choose <br className="block md:hidden" />
             <span className="text-primary">{storeName || SITE_NAME}?</span>
           </h2>

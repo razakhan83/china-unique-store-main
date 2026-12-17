@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProductWishlistButton from '@/components/ProductWishlistButton';
 import { cn } from '@/lib/utils';
-import { BellRing, ShoppingCart, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, ShieldCheck } from 'lucide-react';
+import { BellRing, ShoppingCart, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, Banknote, RotateCcw } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { toast } from 'sonner';
 import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
@@ -44,7 +44,7 @@ export function ProductSocialActions({ product, className = '' }) {
     };
 
     const secondaryActionClass =
-        "h-11 shrink-0 rounded-xl border-[color:color-mix(in_oklab,var(--color-primary)_16%,var(--color-border))] bg-[color:color-mix(in_oklab,var(--color-input)_92%,white)] text-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--color-background)_65%,white)] transition-all duration-300 hover:bg-[color:color-mix(in_oklab,var(--color-muted)_74%,white)] active:scale-[0.96]";
+        "h-11 shrink-0 rounded-xl border-[color:color-mix(in_oklab,var(--color-primary)_16%,var(--color-border))] bg-[color:color-mix(in_oklab,var(--color-input)_92%,white)] text-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--color-background)_65%,white)] transition duration-300 hover:bg-[color:color-mix(in_oklab,var(--color-muted)_74%,white)] active:scale-[0.96]";
 
     return (
         <div className={cn('flex gap-3', className)}>
@@ -88,12 +88,12 @@ export function ProductWhatsAppOrderButton({ product, whatsappNumber = '', store
             type="button"
             onClick={handleWhatsApp}
             className={cn(
-                "w-full h-9 flex items-center justify-center gap-2 rounded-lg border border-border bg-card hover:bg-muted/60 text-foreground font-medium text-sm transition-all duration-200 active:scale-[0.98] cursor-pointer shadow-none",
+                "w-full h-9 flex items-center justify-center gap-2 rounded-lg border border-border bg-card hover:bg-muted/60 text-foreground font-medium text-sm transition duration-200 active:scale-[0.98] cursor-pointer shadow-none",
                 className
             )}
         >
             <WhatsAppIcon className="size-4.5 text-[#25D366] shrink-0" />
-            <span className="font-medium text-[13.5px] text-foreground">Order on WhatsApp</span>
+            <span className="font-medium text-[13px] text-foreground">Order on WhatsApp</span>
         </button>
     );
 }
@@ -121,7 +121,7 @@ export function ProductWhatsAppTextLink({ product, whatsappNumber = '', storeNam
             href="#"
             onClick={handleWhatsApp}
             className={cn(
-                "inline-flex items-center text-[14px] font-medium text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4",
+                "inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4",
                 className
             )}
         >
@@ -415,47 +415,23 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                 </div>
                 </div>
 
-                {/* Trust Highlights Grid */}
-                <div className="grid grid-cols-2 gap-2 rounded-xl border border-border/70 bg-muted/30 p-2.5 text-xs">
-                    <div className="flex items-center gap-2">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            <PackageCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="font-semibold text-foreground leading-tight truncate">
-                                {isOutOfStock ? "Out of Stock" : "In Stock & Ready"}
-                            </p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Dispatched within {DISPATCH_HOURS} hrs</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
-                            <Truck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="font-semibold text-foreground leading-tight truncate">{DELIVERY_DAYS_MAJOR_CITIES} Days Delivery</p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Elsewhere {DELIVERY_DAYS_OTHER_CITIES} days</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                            <BadgeCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="font-semibold text-foreground leading-tight truncate">Cash on Delivery</p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Pay when received</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                            <ShieldCheck className="size-4" />
-                        </div>
-                        <div className="min-w-0">
-                            <p className="font-semibold text-foreground leading-tight truncate">{RETURN_WINDOW_DAYS}-Day Replacement</p>
-                            <p className="text-[10.5px] text-muted-foreground leading-tight truncate">Damaged or incorrect items</p>
-                        </div>
-                    </div>
-                </div>
+                {/* Store promises: hairline rules, one icon colour, no tinted boxes. */}
+                <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border">
+                    {[
+                        { Icon: PackageCheck, title: isOutOfStock ? 'Out of Stock' : 'In Stock', detail: `Ships within ${DISPATCH_HOURS} hrs` },
+                        { Icon: Truck, title: `${DELIVERY_DAYS_MAJOR_CITIES} Day Delivery`, detail: `Other cities ${DELIVERY_DAYS_OTHER_CITIES} days` },
+                        { Icon: Banknote, title: 'Cash on Delivery', detail: 'Pay when it arrives' },
+                        { Icon: RotateCcw, title: `${RETURN_WINDOW_DAYS}-Day Replacement`, detail: 'Damaged or wrong' },
+                    ].map(({ Icon, title, detail }) => (
+                        <li key={title} className="flex items-start gap-2 bg-background px-2.5 py-3">
+                            <Icon className="mt-px size-[18px] shrink-0 text-foreground/70" strokeWidth={1.25} aria-hidden />
+                            <span className="min-w-0">
+                                <span className="block text-xs font-semibold leading-tight text-foreground">{title}</span>
+                                <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{detail}</span>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
 
                 {/* Variant Options Selector */}
                 {variants.length > 0 && (
@@ -478,7 +454,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                                         type="button"
                                         onClick={() => setSelectedVariant(variant)}
                                         className={cn(
-                                            "flex h-9 min-w-[70px] items-center justify-center whitespace-nowrap rounded-lg px-4 text-xs sm:text-[13.5px] font-bold transition-all duration-200 active:scale-[0.96] outline-none cursor-pointer border shadow-xs gap-1.5",
+                                            "flex h-9 min-w-[70px] items-center justify-center whitespace-nowrap rounded-lg px-4 text-xs sm:text-[13px] font-bold transition duration-200 active:scale-[0.96] outline-none cursor-pointer border shadow-xs gap-1.5",
                                             isSelected
                                                 ? "bg-foreground text-background border-foreground shadow-sm ring-1 ring-foreground ring-offset-1"
                                                 : "bg-card text-foreground/80 border-border hover:border-foreground/50 hover:text-foreground hover:bg-muted/30",
@@ -508,7 +484,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                                         type="button"
                                         onClick={() => setSelectedPack(pack)}
                                         className={cn(
-                                            "flex h-9 min-w-[70px] items-center justify-center whitespace-nowrap rounded-lg px-4 text-xs sm:text-[13.5px] font-bold transition-all duration-200 active:scale-[0.96] outline-none cursor-pointer border shadow-xs",
+                                            "flex h-9 min-w-[70px] items-center justify-center whitespace-nowrap rounded-lg px-4 text-xs sm:text-[13px] font-bold transition duration-200 active:scale-[0.96] outline-none cursor-pointer border shadow-xs",
                                             isSelected
                                                 ? "bg-foreground text-background border-foreground shadow-sm ring-1 ring-foreground ring-offset-1"
                                                 : "bg-card text-foreground/80 border-border hover:border-foreground/50 hover:text-foreground hover:bg-muted/30"
@@ -586,7 +562,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                                 onClick={handleAddToCart}
                                 disabled={addLock.isPending || isOutOfStock}
                                 className={cn(
-                                    "add-to-cart-button h-12 w-full inline-flex items-center justify-center rounded-xl active:scale-[0.98] font-medium text-[15px] transition-all duration-200 border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+                                    "add-to-cart-button h-12 w-full inline-flex items-center justify-center rounded-xl active:scale-[0.98] font-medium text-[15px] transition duration-200 border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
                                     addLock.isPending || isOutOfStock ? "opacity-80" : ""
                                 )}
                             >
@@ -601,7 +577,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                                 onMouseEnter={() => router.prefetch('/checkout')}
                                 disabled={buyLock.isPending || isOutOfStock}
                                 className={cn(
-                                    "buy-now-button h-12 w-full rounded-xl active:scale-[0.98] font-medium text-[15px] transition-all duration-200 bg-primary text-primary-foreground hover:bg-primary/90",
+                                    "buy-now-button h-12 w-full rounded-xl active:scale-[0.98] font-medium text-[15px] transition duration-200 bg-primary text-primary-foreground hover:bg-primary/90",
                                     buyLock.isPending ? "opacity-90 cursor-wait" : ""
                                 )}
                             >
@@ -671,7 +647,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         {!isOutOfStock && showStickyBar && (
             <div
                 className={cn(
-                    "fixed left-0 right-0 z-40 border-t border-border bg-background/95 backdrop-blur-md px-3.5 py-2.5 shadow-lg md:hidden transition-all duration-300 ease-out",
+                    "fixed left-0 right-0 z-40 border-t border-border bg-background/95 px-3.5 py-2.5 shadow-lg md:hidden transition duration-300 ease-out",
                     isBottomNavHidden
                         ? "bottom-0 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
                         : "bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset,3.5rem))]"
@@ -687,7 +663,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                             type="button"
                             onClick={handleAddToCart}
                             disabled={addLock.isPending}
-                            className="h-10 px-3.5 rounded-xl text-xs font-bold border border-border bg-background hover:bg-muted text-foreground transition-all active:scale-[0.97] cursor-pointer inline-flex items-center justify-center gap-1.5"
+                            className="h-10 px-3.5 rounded-xl text-xs font-bold border border-border bg-background hover:bg-muted text-foreground transition active:scale-[0.97] cursor-pointer inline-flex items-center justify-center gap-1.5"
                         >
                             {addLock.isPending ? (
                                 <Spinner className="size-3.5" />
@@ -701,7 +677,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                             type="button"
                             onClick={handleBuyNow}
                             disabled={buyLock.isPending}
-                            className="h-10 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold transition-all active:scale-[0.97] inline-flex items-center justify-center gap-1.5"
+                            className="h-10 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold transition active:scale-[0.97] inline-flex items-center justify-center gap-1.5"
                         >
                             {buyLock.isPending ? (
                                 <>

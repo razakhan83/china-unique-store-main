@@ -142,7 +142,7 @@ export default function ProductsInfiniteGrid({
             <div className="mt-5">
               <Link
                 href={category && category !== 'all' ? `/products?category=${category}` : '/products'}
-                className="h-10 px-5 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-none transition-all active:scale-[0.98]"
+                className="h-10 px-5 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-none transition active:scale-[0.98]"
               >
                 Clear Search &amp; View All Products
               </Link>

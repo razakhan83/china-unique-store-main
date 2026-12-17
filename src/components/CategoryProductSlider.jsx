@@ -1,5 +1,6 @@
 'use client';
 
+import { CarouselSliderDots } from '@/components/SliderDots';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -41,74 +42,6 @@ function CarouselArrows() {
 }
 
 // ─── Carousel Dots ────────────────────────────────────────────────────────────
-
-function CarouselDots({ slideCount }) {
-  const { api, scrollTo } = useCarousel();
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  useEffect(() => {
-    if (!api) return;
-
-    const onSelect = () => {
-      try {
-        const snap = api.selectedScrollSnap ? api.selectedScrollSnap() : (api.selectedSnap ? api.selectedSnap() : 0);
-        setSelectedIndex(snap % (slideCount || 1));
-      } catch {
-        // ignore
-      }
-    };
-
-    onSelect();
-    api.on('select', onSelect);
-    api.on('reInit', onSelect);
-
-    return () => {
-      try {
-        api.off('select', onSelect);
-        api.off('reInit', onSelect);
-      } catch {
-        // ignore
-      }
-    };
-  }, [api, slideCount]);
-
-  if (slideCount <= 1) return null;
-
-  const handleGoTo = (idx) => {
-    try {
-      if (api && typeof api.scrollTo === 'function') {
-        api.scrollTo(idx);
-      } else if (typeof scrollTo === 'function') {
-        scrollTo(idx);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  return (
-    <div className="relative z-30 mt-5 flex items-center justify-center gap-2 pb-1">
-      {Array.from({ length: slideCount }, (_, idx) => (
-        <button
-          key={idx}
-          type="button"
-          aria-label={`Go to slide page ${idx + 1}`}
-          onClick={() => handleGoTo(idx)}
-          className="inline-flex size-7 min-w-7 min-h-7 items-center justify-center p-0 cursor-pointer border-0 bg-transparent outline-none rounded-full"
-        >
-          <span
-            className={cn(
-              'rounded-full transition-all duration-300 ease-out pointer-events-none block',
-              idx === selectedIndex
-                ? 'w-6 h-1.5 bg-slate-900'
-                : 'size-1.5 bg-zinc-200 hover:bg-zinc-300'
-            )}
-          />
-        </button>
-      ))}
-    </div>
-  );
-}
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -171,7 +104,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
         {/* Section header */}
         <div className="mb-3 md:mb-6 flex items-center justify-between gap-4 md:items-end">
           <div className="min-w-0 flex-1">
-            <h2 className="text-[1.25rem] leading-tight font-bold tracking-[-0.03em] text-primary [text-wrap:balance] sm:text-[1.5rem] md:text-[2.1rem]">
+            <h2 className="text-xl md:text-2xl leading-tight font-bold tracking-tight text-primary [text-wrap:balance]">
               {categoryLabel}
             </h2>
           </div>
@@ -204,7 +137,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
         </CarouselContent>
 
         {/* Carousel Dots */}
-        <CarouselDots slideCount={slideCount} />
+        <CarouselSliderDots slideCount={slideCount} label="products page" className="relative z-30 mt-4" />
       </Carousel>
 
       {/* Desktop "View All" */}
@@ -213,7 +146,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
           <Link
             href={viewAllHref}
             className={cn(
-              'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/15 bg-background/80 bg-clip-padding px-5 text-sm font-semibold text-primary outline-none select-none shadow-[0_12px_30px_rgba(10,61,46,0.08)] transition-[transform,background-color,color,box-shadow] duration-300 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:backdrop-blur-sm hover:bg-primary hover:text-primary-foreground hover:shadow-[0_16px_36px_rgba(10,61,46,0.14)] active:scale-[0.96]'
+              'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/15 bg-background/80 bg-clip-padding px-5 text-sm font-semibold text-primary outline-none select-none shadow-[0_12px_30px_rgba(10,61,46,0.08)] transition-[transform,background-color,color,box-shadow] duration-300 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-primary hover:text-primary-foreground hover:shadow-[0_16px_36px_rgba(10,61,46,0.14)] active:scale-[0.96]'
             )}
           >
             View All

@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/lib/motion';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -125,7 +126,7 @@ function FloatingLabelInput({ label, id, value, className, wrapperClassName, isV
       <label
         htmlFor={id}
         className={cn(
-          'absolute left-3.5 top-1.5 text-[10.5px] font-semibold transition-all duration-200 pointer-events-none select-none tracking-tight text-primary',
+          'absolute left-3.5 top-1.5 text-[11px] font-semibold transition duration-200 pointer-events-none select-none tracking-tight text-primary',
           hasValue ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
         )}
       >
@@ -161,7 +162,7 @@ function FloatingLabelTextarea({ label, id, value, className, wrapperClassName, 
       <label
         htmlFor={id}
         className={cn(
-          'absolute left-3.5 top-1.5 text-[10.5px] font-semibold transition-all duration-200 pointer-events-none select-none tracking-tight text-primary',
+          'absolute left-3.5 top-1.5 text-[11px] font-semibold transition duration-200 pointer-events-none select-none tracking-tight text-primary',
           hasValue ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
         )}
       >
@@ -344,7 +345,7 @@ function OrderSummaryContent({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                    <p className="text-[12px] text-muted-foreground font-medium">
+                    <p className="text-xs text-muted-foreground font-medium">
                       {formatPriceLabel(itemPrice)} each
                     </p>
                     {item.packLabel ? (
@@ -367,7 +368,7 @@ function OrderSummaryContent({
                     >
                       {item.quantity === 1 ? <Trash2 className="size-3.5 text-muted-foreground hover:text-destructive" /> : <Minus className="size-3" />}
                     </button>
-                    <span className="inline-flex items-center justify-center px-2 text-[12px] font-bold tabular-nums min-w-[24px] text-foreground">
+                    <span className="inline-flex items-center justify-center px-2 text-xs font-bold tabular-nums min-w-[24px] text-foreground">
                       {item.quantity}
                     </span>
                     <button
@@ -384,7 +385,7 @@ function OrderSummaryContent({
                   <button
                     type="button"
                     onClick={() => handleRequestRemove ? handleRequestRemove(item) : null}
-                    className="inline-flex items-center gap-1 text-[12px] font-medium text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40 px-2 py-1 rounded-md transition-colors active:scale-95 cursor-pointer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40 px-2 py-1 rounded-md transition-colors active:scale-95 cursor-pointer"
                     aria-label="Remove item"
                     title="Remove item"
                   >
@@ -919,7 +920,7 @@ export default function CheckoutClient({ settings }) {
       const firstFieldId = nextErrors.fullName ? 'fullName' : nextErrors.phone ? 'phone' : nextErrors.address ? 'address' : 'city';
       const element = document.getElementById(firstFieldId);
       if (element) {
-        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        element.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
         element.focus?.();
       }
       return false;
@@ -1107,7 +1108,7 @@ export default function CheckoutClient({ settings }) {
 
   if (orderState.orderId) {
     return (
-      <div className="flex min-h-[90vh] items-center justify-center bg-gray-50/50 px-4 py-12">
+      <div className="flex min-h-[90vh] items-center justify-center bg-muted/50 px-4 py-12">
         <OrderSuccessModal 
           isOpen={!!orderState.orderId} 
           onClose={handleModalClose} 
@@ -1143,7 +1144,7 @@ export default function CheckoutClient({ settings }) {
         <div className="w-full max-w-7xl mx-auto relative flex items-center justify-between">
           <button 
             onClick={() => router.back()} 
-            className="inline-flex items-center gap-1.5 text-[0.95rem] font-medium text-foreground/90 hover:text-foreground hover:-translate-x-1 transition-all duration-200 ease-out z-10"
+            className="inline-flex items-center gap-1.5 text-[0.95rem] font-medium text-foreground/90 hover:text-foreground hover:-translate-x-1 transition duration-200 ease-out z-10"
           >
             <ChevronLeft className="size-5" />
             <span className="hidden sm:inline">Back</span>
@@ -1214,7 +1215,7 @@ export default function CheckoutClient({ settings }) {
                 {!session?.user ? (
                   <button
                     type="button"
-                    className="text-[0.82rem] font-semibold text-primary hover:underline hover:opacity-80 transition-all cursor-pointer"
+                    className="text-[0.82rem] font-semibold text-primary hover:underline hover:opacity-80 transition cursor-pointer"
                     onClick={() => setShowAuthModal(true)}
                   >
                     Log in
@@ -1357,7 +1358,7 @@ export default function CheckoutClient({ settings }) {
                       )}
                       triggerClassName="translate-y-0 scale-100 transition-none hover:bg-transparent active:translate-y-0 active:scale-100 data-[pressed]:translate-y-0 data-[pressed]:scale-100"
                       className={cn(
-                        'h-12 text-base rounded-xl border border-slate-300 dark:border-border/80 bg-card shadow-none transition-colors duration-150',
+                        'h-12 text-base rounded-xl border border-border dark:border-border/80 bg-card shadow-none transition-colors duration-150',
                         'hover:border-slate-400 dark:hover:border-border',
                         'focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15',
                         '[&_[data-slot=input-group-control]]:shadow-none [&_[data-slot=input-group-control]]:ring-0',
@@ -1365,7 +1366,7 @@ export default function CheckoutClient({ settings }) {
                       )}
                     />
                     <ComboboxContent
-                      className="rounded-xl border border-slate-300 dark:border-border/80 bg-card p-0 shadow-lg"
+                      className="rounded-xl border border-border dark:border-border/80 bg-card p-0 shadow-lg"
                       sideOffset={8}
                     >
                       <ComboboxList className="max-h-72 p-2">
@@ -1540,11 +1541,11 @@ export default function CheckoutClient({ settings }) {
               id="place-order-desktop"
               type="button"
               className={cn(
-                'hidden md:flex w-full h-13 rounded-xl items-center justify-center gap-2 font-bold text-base transition-all duration-300',
+                'hidden md:flex w-full h-13 rounded-xl items-center justify-center gap-2 font-bold text-base transition duration-300',
                 submitting ? 'cursor-wait' : 'cursor-pointer',
                 isFormComplete
                   ? 'bg-primary text-primary-foreground hover:bg-primary/95 shadow-md active:scale-[0.98]'
-                  : 'bg-card text-foreground border border-slate-300 hover:bg-muted/40 shadow-none'
+                  : 'bg-card text-foreground border border-border hover:bg-muted/40 shadow-none'
               )}
               onClick={() => document.getElementById('checkout-submit')?.click()}
               disabled={submitting || !isInitialized}
@@ -1560,7 +1561,7 @@ export default function CheckoutClient({ settings }) {
               <a href="/shipping-policy" className={styles.trustLink}>Shipping</a>
               <a href="/privacy-policy" className={styles.trustLink}>Privacy policy</a>
               <a href="/terms-of-service" className={styles.trustLink}>Terms of service</a>
-              <a href="/contact" className={styles.trustLink}>Contact</a>
+              <a href="/contact-us" className={styles.trustLink}>Contact</a>
             </div>
           </div>
         </div>
@@ -1586,11 +1587,11 @@ export default function CheckoutClient({ settings }) {
             id="place-order-mobile"
             type="button"
             className={cn(
-              'h-11 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all duration-300 shrink-0',
+              'h-11 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition duration-300 shrink-0',
               submitting ? 'cursor-wait min-w-[148px]' : 'cursor-pointer',
               isFormComplete
                 ? 'bg-primary text-primary-foreground hover:bg-primary/95 shadow-sm active:scale-[0.97]'
-                : 'bg-card text-foreground border border-slate-300 hover:bg-muted/40 shadow-none'
+                : 'bg-card text-foreground border border-border hover:bg-muted/40 shadow-none'
             )}
             onClick={() => document.getElementById('checkout-submit')?.click()}
             disabled={submitting || !isInitialized}

@@ -116,7 +116,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
 
     return (
       <div className="flex flex-wrap items-center gap-2.5" aria-label={spoken}>
-        <span className="text-[11.5px] font-bold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
           Ends in:
         </span>
         <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -124,7 +124,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
             <div key={`${index}-${part.lbl}`} className="flex items-center gap-1.5">
               {index > 0 ? <span className="text-muted-foreground/40 font-bold mb-[2px]">:</span> : null}
               <span className="inline-flex h-[26px] min-w-[26px] items-baseline justify-center gap-0.5 rounded md:rounded-md bg-muted px-1.5 py-0.5 text-[13px] font-bold tabular-nums text-foreground shadow-none border border-border">
-                {part.val}<span className="text-[9px] font-bold uppercase text-muted-foreground">{part.lbl}</span>
+                {part.val}<span className="text-[10px] font-bold uppercase text-muted-foreground">{part.lbl}</span>
               </span>
             </div>
           ))}
@@ -136,10 +136,10 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
   if (variant === 'overlay') {
     return (
       <span
-        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-foreground shadow-sm ring-1 ring-border/50 backdrop-blur-md"
+        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-foreground shadow-sm ring-1 ring-border/50"
         aria-label={spoken}
       >
-        <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Ends</span>
+        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Ends</span>
         <span>{timeLabel(remaining)}</span>
       </span>
     );
@@ -160,7 +160,7 @@ export function FlashSaleCardBadge({ percentage, endsAt }) {
   if (!active) return null;
 
   return (
-    <Badge className="pointer-events-auto rounded bg-destructive text-destructive-foreground px-2 py-0.5 text-[10.5px] sm:text-[11.5px] font-bold tracking-wide shadow-sm border-none">
+    <Badge className="pointer-events-auto rounded bg-destructive text-destructive-foreground px-2 py-0.5 text-[11px] sm:text-[11px] font-bold tracking-wide shadow-sm border-none">
       {percentage}% OFF
     </Badge>
   );
@@ -172,7 +172,7 @@ export function FlashSaleCardPrice({ basePrice, salePrice, endsAt }) {
 
   return (
     <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:gap-1.5">
-      <p className="text-[14px] font-bold leading-none tabular-nums text-foreground @min-[260px]:text-[15px] sm:text-[16px]">
+      <p className="text-sm font-bold leading-none tabular-nums text-foreground @min-[260px]:text-[15px] sm:text-base">
         {formatRupee(price)}
       </p>
       {active && Number(basePrice) > Number(price) ? (

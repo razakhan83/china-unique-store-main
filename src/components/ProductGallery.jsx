@@ -1,4 +1,5 @@
 'use client';
+import SliderDots from '@/components/SliderDots';
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ImageIcon, Maximize2, Badge as BadgeIcon } from 'lucide-react';
@@ -156,34 +157,20 @@ export default function ProductGallery({ images, primaryTag, product }) {
         </Carousel>
 
         {hasMultipleImages && (
-          <div className="absolute bottom-2.5 left-0 right-0 flex justify-center items-center gap-1.5 md:hidden z-10 pointer-events-none">
-            {normalizedImages.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={() => handleThumbnailClick(index)}
-                aria-label={`Go to slide ${index + 1}`}
-                aria-pressed={index === selectedIndex}
-                className="group relative inline-flex size-7 min-w-7 min-h-7 items-center justify-center p-0 pointer-events-auto cursor-pointer focus:outline-none"
-              >
-                <span
-                  className={cn(
-                    'rounded-full transition-all duration-300 pointer-events-none block shadow-xs',
-                    index === selectedIndex
-                      ? 'w-4 h-1.5 bg-primary'
-                      : 'size-1.5 bg-background border-[1.5px] border-primary/60 group-hover:bg-primary/20'
-                  )}
-                />
-              </button>
-            ))}
-          </div>
+          <SliderDots
+            count={normalizedImages.length}
+            index={selectedIndex}
+            onSelect={handleThumbnailClick}
+            label="image"
+            className="pointer-events-none absolute inset-x-0 bottom-1.5 z-10 md:hidden"
+          />
         )}
 
         {/* Full View Button */}
         {normalizedImages.length > 0 && (
           <Dialog>
             <DialogTrigger 
-              className="absolute bottom-3 right-3 z-20 pointer-events-auto flex size-8 items-center justify-center rounded-full bg-white/95 shadow-sm border border-border/40 text-foreground hover:bg-white hover:scale-105 active:scale-95 transition-all md:bottom-4 md:right-4 md:size-9"
+              className="absolute bottom-3 right-3 z-20 pointer-events-auto flex size-8 items-center justify-center rounded-full bg-white/95 shadow-sm border border-border/40 text-foreground hover:bg-white hover:scale-105 active:scale-95 transition md:bottom-4 md:right-4 md:size-9"
               title="View Full Size"
             >
               <Maximize2 className="size-4" />

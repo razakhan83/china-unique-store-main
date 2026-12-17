@@ -81,7 +81,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">
             Shopping Cart
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -117,7 +117,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
             return (
               <Card
                 key={item.id || item.slug || item._id || index}
-                className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition-all hover:border-border"
+                className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-xs transition hover:border-border"
               >
                 <CardContent className="p-4 sm:p-5">
                   <div className="flex items-start gap-4 sm:gap-5">
@@ -199,7 +199,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
 
                         <div className="text-right">
                           <span className="text-xs text-muted-foreground mr-1.5 hidden sm:inline">Item Total:</span>
-                          <span className="text-sm sm:text-base font-extrabold text-foreground tabular-nums">
+                          <span className="text-sm sm:text-base font-bold text-foreground tabular-nums">
                             {formatPrice(itemTotal)}
                           </span>
                         </div>
@@ -241,7 +241,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
                 <div className="border-t border-border pt-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-base font-bold text-foreground">Estimated Total</span>
-                    <span className="text-xl font-extrabold text-foreground tabular-nums">
+                    <span className="text-xl font-bold text-foreground tabular-nums">
                       {formatPrice(subtotal)}
                     </span>
                   </div>
@@ -255,7 +255,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
                   <Button
                     render={<Link href="/checkout" />}
                     nativeButton={false}
-                    className="h-12 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold shadow-sm transition-all"
+                    className="h-12 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold shadow-sm transition"
                   >
                     <span>Proceed to Checkout</span>
                     <ArrowRight className="ml-2 size-4" />
@@ -265,7 +265,7 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
                     type="button"
                     variant="outline"
                     onClick={handleWhatsAppCheckout}
-                    className="h-12 w-full rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground text-sm font-bold shadow-none transition-all cursor-pointer"
+                    className="h-12 w-full rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground text-sm font-bold shadow-none transition cursor-pointer"
                   >
                     <WhatsAppIcon className="size-4.5 mr-2 text-[#25D366]" />
                     <span>Order via WhatsApp</span>

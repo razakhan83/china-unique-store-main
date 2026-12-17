@@ -12,7 +12,7 @@ export function StaggerContainer({ children, className = '', as = 'div', ...prop
 export function StaggerItem({ children, className = '', as = 'div', ...props }) {
   const Component = as;
   return (
-    <Component className={`transition-all duration-300 ease-out ${className}`} {...props}>
+    <Component className={`transition duration-300 ease-out ${className}`} {...props}>
       {children}
     </Component>
   );

@@ -125,7 +125,7 @@ export default function CategoryPillCard({ category, index = 0, href }) {
       </div>
 
       {/* Category Name Label */}
-      <span className="mt-2.5 mb-1 line-clamp-2 text-[12.5px] md:text-[13.5px] lg:text-[14px] font-semibold leading-[1.15] tracking-tight text-foreground transition-colors group-hover:text-primary">
+      <span className="mt-2.5 mb-1 line-clamp-2 text-[13px] md:text-[13px] lg:text-sm font-semibold leading-[1.15] tracking-tight text-foreground transition-colors group-hover:text-primary">
         {category.name || category.label}
       </span>
     </Link>

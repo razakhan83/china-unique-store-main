@@ -1,5 +1,6 @@
 'use client';
 
+import { CarouselSliderDots } from '@/components/SliderDots';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, BadgeCheck, Star } from 'lucide-react';
 import {
@@ -33,74 +34,6 @@ function TestimonialCarouselArrows() {
       >
         <ChevronRight className="size-5" />
       </button>
-    </div>
-  );
-}
-
-function CarouselDots({ slideCount }) {
-  const { api, scrollTo } = useCarousel();
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  useEffect(() => {
-    if (!api) return;
-
-    const onSelect = () => {
-      try {
-        const snap = api.selectedScrollSnap ? api.selectedScrollSnap() : (api.selectedSnap ? api.selectedSnap() : 0);
-        setSelectedIndex(snap % (slideCount || 1));
-      } catch {
-        // ignore
-      }
-    };
-
-    onSelect();
-    api.on('select', onSelect);
-    api.on('reInit', onSelect);
-
-    return () => {
-      try {
-        api.off('select', onSelect);
-        api.off('reInit', onSelect);
-      } catch {
-        // ignore
-      }
-    };
-  }, [api, slideCount]);
-
-  if (slideCount <= 1) return null;
-
-  const handleGoTo = (idx) => {
-    try {
-      if (api && typeof api.scrollTo === 'function') {
-        api.scrollTo(idx);
-      } else if (typeof scrollTo === 'function') {
-        scrollTo(idx);
-      }
-    } catch {
-      // ignore
-    }
-  };
-
-  return (
-    <div className="relative z-30 mt-3 flex items-center justify-center gap-2">
-      {Array.from({ length: slideCount }, (_, idx) => (
-        <button
-          key={idx}
-          type="button"
-          aria-label={`Go to review ${idx + 1}`}
-          onClick={() => handleGoTo(idx)}
-          className="inline-flex items-center justify-center p-1 cursor-pointer border-0 bg-transparent outline-none rounded-full"
-        >
-          <span
-            className={cn(
-              'rounded-full transition-all duration-300 ease-out pointer-events-none block',
-              idx === selectedIndex
-                ? 'w-6 h-1.5 bg-slate-900'
-                : 'size-1.5 bg-zinc-200 hover:bg-zinc-300'
-            )}
-          />
-        </button>
-      ))}
     </div>
   );
 }
@@ -168,7 +101,7 @@ export default function HomeTestimonialsCarousel({
           {/* Section Header with Arrows */}
           <div className="mb-6 flex items-center justify-between gap-4">
             <div>
-              <h2 className="text-[1.25rem] leading-tight font-bold tracking-[-0.03em] text-primary [text-wrap:balance] sm:text-[1.5rem] md:text-[2.1rem]">
+              <h2 className="text-xl md:text-2xl leading-tight font-bold tracking-tight text-primary [text-wrap:balance]">
                 {title || 'Customer Reviews'}
               </h2>
               {description ? (
@@ -244,7 +177,7 @@ export default function HomeTestimonialsCarousel({
           </CarouselContent>
 
           {/* Carousel Pagination Dots */}
-          <CarouselDots slideCount={reviewCount} />
+          <CarouselSliderDots slideCount={reviewCount} label="review" className="relative z-30 mt-3" />
         </Carousel>
       </div>
     </section>

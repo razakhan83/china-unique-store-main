@@ -1,5 +1,6 @@
 'use client';
 
+import { scrollBehavior } from '@/lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -13,7 +14,7 @@ function ScrollableBannerCard({ banner, index }) {
   if (!banner?.image?.url) return null;
 
   const frame = (
-    <div className="relative aspect-[16/7] overflow-hidden rounded-[1.75rem] bg-muted shadow-[0_18px_42px_rgba(10,61,46,0.09)]">
+    <div className="relative aspect-[16/7] overflow-hidden rounded-[1.75rem] bg-muted shadow-sm">
       <Image
         src={optimizeCloudinaryUrl(banner.image.url, CLOUDINARY_IMAGE_PRESETS.storeBanner)}
         alt={banner.alt || `Scrollable banner ${index + 1}`}
@@ -98,7 +99,7 @@ export default function HomeScrollableBannerCarousel({
     const distance = Math.max(carousel.clientWidth * 0.78, 260);
     carousel.scrollBy({
       left: direction === 'left' ? -distance : distance,
-      behavior: 'smooth',
+      behavior: scrollBehavior(),
     });
   }
 
@@ -109,7 +110,7 @@ export default function HomeScrollableBannerCarousel({
         {(title || description) ? (
           <div className="mb-4 max-w-2xl">
             {title ? (
-              <h2 className="text-[1.7rem] font-bold tracking-[-0.05em] text-primary [text-wrap:balance] md:text-[2.15rem]">
+              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-primary [text-wrap:balance]">
                 {title}
               </h2>
             ) : null}
@@ -143,7 +144,7 @@ export default function HomeScrollableBannerCarousel({
                 aria-label="Scroll banners left"
                 onClick={() => scrollBanners('left')}
                 disabled={!canScrollLeft}
-                className="absolute left-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border/70 bg-white/92 text-foreground shadow-[0_12px_24px_rgba(10,61,46,0.16)] backdrop-blur-sm transition hover:scale-[1.03] hover:bg-white disabled:pointer-events-none disabled:opacity-0 lg:flex"
+                className="absolute left-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border/70 bg-white/92 text-foreground shadow-[0_12px_24px_rgba(10,61,46,0.16)] transition hover:scale-[1.03] hover:bg-white disabled:pointer-events-none disabled:opacity-0 lg:flex"
               >
                 <ChevronLeft className="size-5" />
               </button>
@@ -152,7 +153,7 @@ export default function HomeScrollableBannerCarousel({
                 aria-label="Scroll banners right"
                 onClick={() => scrollBanners('right')}
                 disabled={!canScrollRight}
-                className="absolute right-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border/70 bg-white/92 text-foreground shadow-[0_12px_24px_rgba(10,61,46,0.16)] backdrop-blur-sm transition hover:scale-[1.03] hover:bg-white disabled:pointer-events-none disabled:opacity-0 lg:flex"
+                className="absolute right-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border/70 bg-white/92 text-foreground shadow-[0_12px_24px_rgba(10,61,46,0.16)] transition hover:scale-[1.03] hover:bg-white disabled:pointer-events-none disabled:opacity-0 lg:flex"
               >
                 <ChevronRight className="size-5" />
               </button>

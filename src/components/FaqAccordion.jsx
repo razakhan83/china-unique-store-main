@@ -50,7 +50,7 @@ export default function FaqAccordion({ items }) {
               </span>
 
               {/* Question text */}
-              <span className="flex-1 text-[14.5px] font-semibold leading-snug text-foreground sm:text-[15px]">
+              <span className="flex-1 text-sm font-semibold leading-snug text-foreground sm:text-[15px]">
                 {item.question}
               </span>
 
@@ -64,11 +64,11 @@ export default function FaqAccordion({ items }) {
             <div
               id={`faq-answer-${item.id}`}
               role="region"
-              className="grid transition-all duration-200 ease-out"
+              className="grid transition duration-200 ease-out"
               style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
             >
               <div className="overflow-hidden">
-                <p className="pb-5 pl-9 pr-2 text-sm leading-relaxed text-muted-foreground sm:text-[14.5px]">
+                <p className="pb-5 pl-9 pr-2 text-sm leading-relaxed text-muted-foreground sm:text-sm">
                   {item.answer}
                 </p>
               </div>

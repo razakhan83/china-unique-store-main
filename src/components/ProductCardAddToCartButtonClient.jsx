@@ -89,7 +89,7 @@ export default function ProductCardAddToCartButtonClient({ product, isOutOfStock
             const productSlug = product.slug || product._id || product.id;
             router.push(`/products/${productSlug}`);
           }}
-          className="inline-flex shrink-0 size-8 sm:size-10 items-center justify-center rounded-full bg-slate-100 text-slate-700 outline-none transition-[background-color,color] duration-200 ease-out hover:bg-slate-200 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-ring/50 shadow-sm"
+          className="inline-flex shrink-0 size-8 sm:size-10 items-center justify-center rounded-full bg-muted text-foreground/80 outline-none transition-[background-color,color] duration-200 ease-out hover:bg-border hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 shadow-sm"
           aria-label="Notify Me"
           title="Notify Me When In Stock"
         >
@@ -151,7 +151,7 @@ export default function ProductCardAddToCartButtonClient({ product, isOutOfStock
       className={cn(
         "group w-full rounded-lg font-semibold transition-[background-color,color] duration-200 ease-out h-8 px-3 text-xs sm:h-9 sm:px-4 sm:text-[13px] border border-solid shadow-sm relative overflow-hidden",
         isOutOfStock
-          ? "cursor-not-allowed text-muted-foreground/80 bg-[#f3f4f6] border-transparent"
+          ? "cursor-not-allowed text-muted-foreground/80 bg-muted border-transparent"
           : "bg-primary text-white border-transparent hover:bg-primary/90"
       )}
       aria-label={isOutOfStock ? "Out of Stock" : "Buy Now"}

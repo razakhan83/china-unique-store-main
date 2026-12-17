@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Heart, Loader2 } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { useWishlist } from '@/context/WishlistContext';
@@ -50,18 +50,14 @@ export default function ProductWishlistButton({ product, mode = 'grid', classNam
         onClick={handleToggle}
         disabled={isSubmitting}
         className={cn(
-          'inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--color-primary)_16%,var(--color-border))] bg-[color:color-mix(in_oklab,var(--color-input)_92%,white)] px-4 text-sm font-medium text-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--color-background)_65%,white)] transition-[border-color,background-color,box-shadow,color,transform] duration-200 hover:bg-[color:color-mix(in_oklab,var(--color-muted)_74%,white)] hover:text-foreground active:scale-[0.96]',
+          'inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--color-primary)_16%,var(--color-border))] bg-[color:color-mix(in_oklab,var(--color-input)_92%,white)] px-4 text-sm font-medium text-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--color-background)_65%,white)] transition-[border-color,background-color,box-shadow,color,transform] duration-200 hover:bg-[color:color-mix(in_oklab,var(--color-muted)_74%,white)] hover:text-foreground active:scale-[0.96]',
           active && 'border-destructive/25 text-destructive',
-          isSubmitting && 'pointer-events-none opacity-70',
           className,
         )}
       >
-        {isSubmitting ? (
-          <Loader2 className="size-4 animate-spin text-muted-foreground" />
-        ) : (
-          <Heart className={cn('size-4', active && 'fill-destructive stroke-destructive')} />
-        )}
-        <span className="hidden sm:inline">{isSubmitting ? 'Saving...' : active ? 'Saved' : 'Save'}</span>
+        {/* The heart flips at once; the context rolls it back if saving fails. */}
+        <Heart className={cn('size-4', active && 'fill-destructive stroke-destructive')} />
+        <span className="hidden sm:inline">{active ? 'Saved' : 'Save'}</span>
       </button>
     );
   }
@@ -86,13 +82,9 @@ export default function ProductWishlistButton({ product, mode = 'grid', classNam
         active
           ? 'border-red-500/40 bg-background text-red-500 opacity-100 shadow-sm'
           : 'opacity-90 md:opacity-80 md:hover:opacity-100',
-        isSubmitting && 'pointer-events-none opacity-60',
         className,
       )}
     >
-      {isSubmitting ? (
-        <Loader2 className="size-3.5 md:size-4 animate-spin text-muted-foreground" />
-      ) : (
         <span className="relative block size-4 md:size-4.5">
           <Heart
             className={cn(
@@ -107,7 +99,6 @@ export default function ProductWishlistButton({ product, mode = 'grid', classNam
             )}
           />
         </span>
-      )}
     </button>
   );
 }

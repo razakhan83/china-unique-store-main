@@ -82,7 +82,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
           {isFlashSale ? (
             <FlashSaleCardBadge percentage={product.discountPercentage} endsAt={product.discountEndsAt} />
           ) : discountLabel ? (
-            <Badge className="pointer-events-auto rounded bg-red-600 text-white px-2 py-0.5 text-[10.5px] sm:text-[11.5px] font-bold tracking-wide shadow-sm border-none">
+            <Badge className="pointer-events-auto rounded bg-red-600 text-white px-2 py-0.5 text-[11px] sm:text-[11px] font-bold tracking-wide shadow-sm border-none">
               {product.discountPercentage}% OFF
             </Badge>
           ) : (
@@ -100,7 +100,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
 
               {primaryTag && (
                 <div 
-                  className={cn("pointer-events-auto flex items-center justify-center rounded-full p-1.5 shadow-sm backdrop-blur-md border border-white/20", primaryTag.bgColor, primaryTag.color)}
+                  className={cn("pointer-events-auto flex items-center justify-center rounded-full p-1.5 shadow-sm border border-white/20", primaryTag.bgColor, primaryTag.color)}
                   title={primaryTag.label}
                 >
                   <primaryTag.icon className="size-4 drop-shadow-sm" />
@@ -116,7 +116,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
               {product.isFreeDelivery && primaryTag?.id !== 'free-shipping' && (
                 <Badge
                   className={cn(
-                    "pointer-events-auto rounded border-none bg-emerald-600 dark:bg-emerald-500 px-2 py-0.5 text-[9.5px] font-bold text-white tracking-wide shadow-sm flex items-center gap-1"
+                    "pointer-events-auto rounded border-none bg-emerald-600 dark:bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white tracking-wide shadow-sm flex items-center gap-1"
                   )}
                 >
                   <Truck className="size-3" />
@@ -191,7 +191,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
 
           {isUnavailable && (
             <div className="absolute bottom-2.5 right-2.5 z-20 pointer-events-none">
-              <div className="rounded-md border border-destructive/20 bg-destructive/5 text-destructive px-2.5 py-1 text-[11px] font-bold shadow-sm backdrop-blur-md">
+              <div className="rounded-md border border-destructive/20 bg-destructive/5 text-destructive px-2.5 py-1 text-[11px] font-bold shadow-sm">
                 Out of Stock
               </div>
             </div>
@@ -208,7 +208,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
               draggable={false}
             >
               <h3
-                className="line-clamp-2 text-[12px] font-medium leading-[1.3] text-foreground/90 @min-[260px]:text-[13px] sm:text-[14px]"
+                className="line-clamp-2 text-xs font-medium leading-[1.3] text-foreground/90 @min-[260px]:text-[13px] sm:text-sm"
                 draggable={false}
               >
                 {productName}
@@ -229,7 +229,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                     {sellingPrice > 0 ? (
                       <>
                         <p
-                          className="text-[14px] font-bold leading-none text-foreground tabular-nums @min-[260px]:text-[15px] sm:text-[16px]"
+                          className="text-sm font-bold leading-none text-foreground tabular-nums @min-[260px]:text-[15px] sm:text-base"
                           draggable={false}
                         >
                           {formatPrice(sellingPrice)}
@@ -243,7 +243,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                               {formatPrice(compareAtPrice)}
                             </p>
                             {Boolean(product.isDiscounted && product.discountPercentage > 0) && (
-                              <Badge className="pointer-events-auto w-fit rounded-md bg-red-100 px-1.5 py-0 text-[10px] font-bold text-red-800 tracking-tight border-none shadow-none h-[20px] inline-flex items-center whitespace-nowrap sm:px-2 sm:text-[11.5px] sm:h-[24px]">
+                              <Badge className="pointer-events-auto w-fit rounded-md bg-red-100 px-1.5 py-0 text-[10px] font-bold text-red-800 tracking-tight border-none shadow-none h-[20px] inline-flex items-center whitespace-nowrap sm:px-2 sm:text-[11px] sm:h-[24px]">
                                 {`Save ${formatPrice(compareAtPrice - sellingPrice)}`}
                               </Badge>
                             )}
@@ -252,7 +252,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                       </>
                     ) : (
                       <p
-                        className="text-[12px] font-medium leading-none text-muted-foreground"
+                        className="text-xs font-medium leading-none text-muted-foreground"
                         draggable={false}
                       >
                         Price on request

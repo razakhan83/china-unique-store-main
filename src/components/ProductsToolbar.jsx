@@ -84,7 +84,7 @@ export default function ProductsToolbar({
                   type="button"
                   onClick={() => handleChange('price', pill.value)}
                   className={cn(
-                    'h-7.5 px-3 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer border select-none',
+                    'h-7.5 px-3 rounded-full text-xs font-semibold transition duration-200 cursor-pointer border select-none',
                     isSelected
                       ? 'bg-primary text-primary-foreground border-primary shadow-2xs'
                       : 'bg-muted/40 hover:bg-muted text-muted-foreground hover:text-foreground border-transparent'
@@ -117,17 +117,23 @@ export default function ProductsToolbar({
 
           <div className="flex items-center gap-0.5 border-l border-border/60 pl-2">
             <button
+              type="button"
               onClick={() => handleChange('layout', '1col')}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${layout === '1col' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
-              title="1 per row (Mobile), 6 per row (PC)"
+              aria-label="1 per row on phones, 6 on computers"
+              aria-pressed={layout === '1col'}
+              className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors cursor-pointer ${layout === '1col' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
+              title="1 per row on phones, 6 on computers"
             >
               <Square className="size-3.5 sm:hidden" />
               <Grid3x3 className="size-4 hidden sm:block" />
             </button>
             <button
+              type="button"
               onClick={() => handleChange('layout', '2col')}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${layout === '2col' || !layout || layout === 'grid4' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
-              title="2 per row (Mobile), 4 per row (PC)"
+              aria-label="2 per row on phones, 4 on computers"
+              aria-pressed={layout === '2col' || !layout || layout === 'grid4'}
+              className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors cursor-pointer ${layout === '2col' || !layout || layout === 'grid4' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}
+              title="2 per row on phones, 4 on computers"
             >
               <Grid2x2 className="size-3.5 sm:hidden" />
               <LayoutGrid className="size-4 hidden sm:block" />

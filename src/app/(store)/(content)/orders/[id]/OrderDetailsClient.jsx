@@ -121,16 +121,16 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
           
           {/* Delivered / Review Banner if delivered */}
           {isDelivered && (
-            <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-orange-50/50 to-amber-50/30 p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <div className="size-11 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-center shrink-0">
                   <Star className="size-5 text-amber-600 fill-amber-500" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-gray-900">
+                  <h3 className="text-sm sm:text-base font-bold text-foreground">
                     {isAllReviewed ? 'Thank you for your review!' : 'How was your experience?'}
                   </h3>
-                  <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
                     {isAllReviewed 
                       ? 'Your feedback helps other buyers make informed choices.' 
                       : 'Your order is delivered! Share your feedback and rate the products.'}
@@ -139,14 +139,14 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
               </div>
               <div>
                 {isAllReviewed ? (
-                  <Button disabled variant="outline" className="bg-white/80 border-gray-200 text-gray-400 rounded-xl h-10 px-5 font-semibold text-xs cursor-not-allowed">
+                  <Button disabled variant="outline" className="bg-white/80 border-border text-muted-foreground/70 rounded-xl h-10 px-5 font-semibold text-xs cursor-not-allowed">
                     <CheckCircle2 className="size-4 mr-1.5 text-emerald-600" />
                     Reviewed
                   </Button>
                 ) : (
                   <Button 
                     onClick={() => setShowReviewModal(true)}
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-10 px-5 font-semibold text-xs shadow-sm transition-all active:scale-[0.98] w-full sm:w-auto"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-10 px-5 font-semibold text-xs shadow-sm transition active:scale-[0.98] w-full sm:w-auto"
                   >
                     <MessageSquare className="size-4 mr-1.5" />
                     Write a Review
@@ -266,7 +266,7 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
           
           {/* Courier & Tracking Card */}
           <div id="shipment-tracking" className="scroll-mt-24">
-          <Card className="border-sky-200 dark:border-sky-900 bg-gradient-to-b from-sky-50/50 to-transparent">
+          <Card className="border-sky-200 dark:border-sky-900 bg-sky-50/40">
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <Truck className="size-4 text-sky-600" />
@@ -285,7 +285,7 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
                       <Button
                         disabled
                         variant="outline"
-                        className="w-full text-xs h-10 rounded-xl bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed font-medium"
+                        className="w-full text-xs h-10 rounded-xl bg-muted text-muted-foreground/70 border-border cursor-not-allowed font-medium"
                       >
                         <Truck className="size-4 mr-2" />
                         Track Package (Preparing)

@@ -15,7 +15,7 @@ import OrderDetailsClient from './OrderDetailsClient';
 import { Button } from '@/components/ui/button';
 
 export const metadata = {
-  title: 'Order Details | China Unique',
+  title: 'Order Details',
   description: 'View your order status and invoice.',
   robots: { index: false, follow: false },
 };
@@ -145,7 +145,7 @@ async function SingleOrderContent({ params, searchParams }) {
               <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
               Back to My Orders
             </Link>
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">Order Status</h1>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Order Status</h1>
             <p className="mt-2 text-muted-foreground">Manage your shipment and download your invoice below.</p>
           </div>
           

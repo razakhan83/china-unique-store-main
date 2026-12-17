@@ -2,7 +2,7 @@
 
 import { createContext, startTransition, useContext, useEffect, useMemo, useOptimistic, useState } from 'react';
 import { toast } from 'sonner';
-import { CheckCircle2, ShoppingCart } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 
 import { trackAddToCartEvent } from '@/lib/clientTracking';
 import { getSellingPrice } from '@/lib/pricing';
@@ -189,27 +189,17 @@ function CartProviderContent({ children }) {
         }
 
         if (!silent) {
-          const toastId = toast(
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-                <CheckCircle2 className="size-4 text-emerald-500" />
-                <span>Added to your cart</span>
-              </div>
-              <button 
-                type="button" 
-                onClick={() => { setIsSidebarOpen(false); setIsCartOpen(true); toast.dismiss(toastId); }} 
-                className="text-[13px] font-bold text-primary hover:text-primary/80 transition-colors shrink-0 uppercase tracking-wide"
-              >
-                View Cart
-              </button>
-            </div>,
-            { 
-              position: 'bottom-center', 
-              duration: 3500,
-              className: 'mb-[72px] lg:mb-6 mx-auto rounded-full border border-border/60 shadow-lg !p-3 !px-4 !max-w-max !w-auto bg-background/95 backdrop-blur-md',
-              style: { width: 'auto', minWidth: '0' }
-            }
-          );
+          // One id, so adding several items in a row updates a single message instead of stacking.
+          toast.success('Added to your cart', {
+            id: 'cart-added',
+            action: {
+              label: 'View cart',
+              onClick: () => {
+                setIsSidebarOpen(false);
+                setIsCartOpen(true);
+              },
+            },
+          });
         }
 
         return { success: true, item: normalized };
@@ -230,16 +220,13 @@ function CartProviderContent({ children }) {
           startTransition(() => {
             setCart((prev) => prev.filter((item) => item.id !== itemId));
           });
-          toast.success(`${itemName} removed from cart`, {
-            duration: 2200,
-            action: {
-              label: 'View Cart',
-              onClick: () => {
-                setIsSidebarOpen(false);
-                setIsCartOpen(true);
-              },
-            },
-          });
+          // Inside the cart panel the row visibly disappears, and a message would cover its
+          // close button. Elsewhere it replaces the "added" message instead of stacking on it.
+          if (document.querySelector('[role="dialog"]')) {
+            toast.dismiss('cart-added');
+          } else {
+            toast.success(`${itemName} removed from cart`, { id: 'cart-added', action: undefined });
+          }
           return { success: true };
         }
 

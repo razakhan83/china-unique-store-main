@@ -75,7 +75,7 @@ export default function ProductsFilterSheet({ activeCategory = 'all', currentSor
   return (
     <Sheet>
       <SheetTrigger
-        className="relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 text-xs font-semibold shadow-2xs transition-all outline-none hover:bg-muted hover:text-foreground cursor-pointer"
+        className="relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/80 bg-background px-3 text-xs font-semibold shadow-2xs transition outline-none hover:bg-muted hover:text-foreground cursor-pointer"
         aria-label="Open filters"
       >
         <SlidersHorizontal className="size-3.5 text-primary" />

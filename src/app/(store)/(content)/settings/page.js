@@ -6,7 +6,7 @@ import SettingsClient from './SettingsClient';
 import { connection } from 'next/server';
 
 export const metadata = {
-  title: 'User Settings | China Unique',
+  title: 'User Settings',
   description: 'Manage your profile and delivery preferences.',
   robots: { index: false, follow: false },
 };

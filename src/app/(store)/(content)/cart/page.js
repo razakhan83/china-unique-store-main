@@ -4,7 +4,7 @@ import CartPageClient from './CartPageClient';
 import { getStoreSettings } from '@/lib/data';
 
 export const metadata = {
-  title: 'Shopping Cart | China Unique Store',
+  title: 'Shopping Cart',
   description: 'Review your items, calculate delivery rates, and proceed to checkout.',
   robots: { index: false, follow: false },
 };

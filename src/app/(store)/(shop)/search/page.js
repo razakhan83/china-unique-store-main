@@ -27,7 +27,7 @@ export async function generateMetadata({ searchParams }) {
 
   if (query) {
     return {
-      title: `Search results for "${query}" | ${SITE_NAME}`,
+      title: `Search results for "${query}"`,
       description: `Browse matching products for "${query}" at ${SITE_NAME} with best prices and fast shipping.`,
       alternates: { canonical: '/search' },
       robots: { index: false, follow: true },
@@ -35,7 +35,7 @@ export async function generateMetadata({ searchParams }) {
   }
 
   return {
-    title: `Search Products | ${SITE_NAME}`,
+    title: `Search Products`,
     description: `Search quality kitchenware, household items, tools, and unique lifestyle essentials at ${SITE_NAME}.`,
     alternates: { canonical: '/search' },
     robots: { index: false, follow: true },

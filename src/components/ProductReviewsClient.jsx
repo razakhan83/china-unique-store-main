@@ -216,7 +216,7 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
     <>
       <Button
         variant="outline"
-        className="max-w-max border-primary/20 text-primary hover:bg-primary/5 font-semibold transition-all shadow-sm rounded-xl h-10 px-4"
+        className="max-w-max border-primary/20 text-primary hover:bg-primary/5 font-semibold transition shadow-sm rounded-xl h-10 px-4"
         onClick={() => setModalOpen(true)}
       >
         <MessageSquarePlus className="mr-2 size-4" />

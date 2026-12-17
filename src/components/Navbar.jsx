@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
@@ -82,6 +82,25 @@ import { cn } from '@/lib/utils';
 import NavbarSearchPanel from '@/components/NavbarSearchPanel';
 import NavbarDesktopAccountControl from '@/components/NavbarDesktopAccountControl';
 
+// Desktop navigation items: hover tint, pressed state and keyboard focus ring.
+const deskNavClass =
+  'group relative z-50 inline-flex h-8 cursor-pointer select-none items-center justify-center gap-1.5 rounded-full px-3 outline-none transition-[background-color,color,transform] duration-150 hover:bg-primary/10 hover:text-primary active:scale-[0.96] active:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring/50';
+
+// Feedback while the next page is loading, so a click is never silent.
+function NavPending() {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'pointer-events-none absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary transition-opacity duration-150',
+        pending ? 'animate-pulse opacity-100' : 'opacity-0',
+      )}
+    />
+  );
+}
+
+
 const MyWishlistButton = dynamic(() => import('@/components/MyWishlistButton'), {
   ssr: false,
 });
@@ -123,7 +142,7 @@ function MobileMenuSkeleton() {
       {/* Menu items skeleton */}
       <div className="flex-1 px-4 py-2 space-y-2.5">
         {[1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="flex h-9 items-center gap-4 rounded-lg bg-gray-50/50 px-3 py-1.5 border border-transparent">
+          <div key={i} className="flex h-9 items-center gap-4 rounded-lg bg-muted/50 px-3 py-1.5 border border-transparent">
             <Skeleton className="size-4 rounded bg-muted/65 shrink-0" />
             <Skeleton className="h-3.5 w-24 rounded bg-muted/50" />
           </div>
@@ -515,7 +534,7 @@ function NavbarContent({
   const mobileMenuButtonClass =
     'min-h-10 rounded-xl px-2.5 py-2 text-sidebar-foreground transition-[background-color,color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-sidebar-accent/45 hover:text-sidebar-accent-foreground data-[active=true]:text-sidebar-primary-foreground active:scale-[0.99]';
   const navActionButtonClass =
-    'nav-icon-button relative rounded-full md:border border-transparent md:border-border/60 bg-transparent md:bg-background p-0 text-foreground transition-[background-color,color,border-color] duration-200 ease-out hover:border-primary/20 hover:bg-primary/10 hover:text-primary';
+    'nav-icon-button relative rounded-full md:border border-transparent md:border-border/60 bg-transparent md:bg-background p-0 text-foreground transition-[background-color,color,border-color,transform] duration-150 ease-out cursor-pointer hover:border-primary/30 hover:bg-primary/10 hover:text-primary active:scale-[0.92] focus-visible:ring-2 focus-visible:ring-ring/50';
   const announcementItems = normalizeAnnouncementItems(announcementBarMessages, announcementBarText);
   const isHomePage = pathname === '/';
   const showAnnouncementBar = isHomePage && announcementBarEnabled && announcementItems.length > 0;
@@ -624,11 +643,12 @@ function NavbarContent({
                 <Link 
                   href="/" 
                   className={cn(
-                    "inline-flex relative z-50 items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                    deskNavClass,
                     pathname === '/' ? "font-bold text-primary" : "font-semibold text-foreground/85"
                   )}
                 >
                   <Home className="size-3.5" strokeWidth={pathname === '/' ? 2.5 : 2.2} /> Home
+                  <NavPending />
                 </Link>
 
                 {/* Categories Dropdown & Direct Link */}
@@ -646,7 +666,7 @@ function NavbarContent({
                         router.push('/categories');
                       }}
                       className={cn(
-                        "group/button flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out outline-none select-none hover:bg-primary/10 hover:text-primary cursor-pointer",
+                        cn(deskNavClass, 'group/button'),
                         pathname?.startsWith('/categories') ? "font-bold text-primary" : "font-semibold text-foreground/85"
                       )}
                     >
@@ -655,7 +675,7 @@ function NavbarContent({
                     </DropdownMenuTrigger>
                   </div>
                   <DropdownMenuContent
-                    className="w-60 p-1 rounded-2xl bg-white border border-gray-200 shadow-xl"
+                    className="w-60 p-1 rounded-2xl bg-white border border-border shadow-lg"
                     align="start"
                     sideOffset={8}
                     onPointerEnter={cancelCategoriesClose}
@@ -664,7 +684,7 @@ function NavbarContent({
                     {categories.map((category) => (
                       <DropdownMenuItem
                         key={category.id || category._id}
-                        className="rounded-xl cursor-pointer hover:bg-muted text-gray-900"
+                        className="rounded-xl cursor-pointer hover:bg-muted text-foreground"
                         onClick={() => {
                           setIsCategoriesOpen(false);
                           router.push(`/products?category=${category.slug || category.id || category._id}`);
@@ -681,11 +701,12 @@ function NavbarContent({
                 <Link 
                   href="/products" 
                   className={cn(
-                    "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                    deskNavClass,
                     pathname === '/products' ? "font-bold text-primary" : "font-semibold text-foreground/85"
                   )}
                 >
                   <ShoppingBag className="size-3.5" strokeWidth={pathname === '/products' ? 2.5 : 2.2} /> All Products
+                  <NavPending />
                 </Link>
 
                 {/* Orders / Track Order */}
@@ -693,21 +714,23 @@ function NavbarContent({
                   <Link 
                     href="/orders" 
                     className={cn(
-                      "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                      deskNavClass,
                       pathname?.startsWith('/orders') ? "font-bold text-primary" : "font-semibold text-foreground/85"
                     )}
                   >
                     <Package className="size-3.5" strokeWidth={pathname?.startsWith('/orders') ? 2.5 : 2.2} /> My Orders
+                    <NavPending />
                   </Link>
                 ) : (
                   <Link 
                     href="/orders" 
                     className={cn(
-                      "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                      deskNavClass,
                       pathname?.startsWith('/orders') ? "font-bold text-primary" : "font-semibold text-foreground/85"
                     )}
                   >
                     <MapPin className="size-3.5" strokeWidth={pathname?.startsWith('/orders') ? 2.5 : 2.2} /> Track Order
+                    <NavPending />
                   </Link>
                 )}
 
@@ -715,35 +738,38 @@ function NavbarContent({
                 <Link 
                   href="/wishlist" 
                   className={cn(
-                    "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                    deskNavClass,
                     pathname?.startsWith('/wishlist') ? "font-bold text-primary" : "font-semibold text-foreground/85"
                   )}
                 >
                   <Heart className="size-3.5" strokeWidth={pathname?.startsWith('/wishlist') ? 2.5 : 2.2} /> Wishlist
+                  <NavPending />
                 </Link>
 
                 {/* Dollar Store */}
                 <Link 
                   href="/products?price=under300" 
                   className={cn(
-                    "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                    deskNavClass,
                     "font-semibold text-foreground/85"
                   )}
                 >
                   <Tag className="size-3.5" strokeWidth={2.2} /> Dollar Store
+                  <NavPending />
                 </Link>
 
                 {/* Contact Us */}
                 <Link 
-                  href="/contact" 
+                  href="/contact-us" 
                   className={cn(
-                    "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
-                    pathname === '/contact' || pathname === '/about-us' || pathname === '/faq'
+                    deskNavClass,
+                    pathname === '/contact-us' || pathname === '/about-us' || pathname === '/faq'
                       ? "font-bold text-primary" 
                       : "font-semibold text-foreground/85"
                   )}
                 >
-                  <Phone className="size-3.5" strokeWidth={pathname === '/contact' ? 2.5 : 2.2} /> Contact Us
+                  <Phone className="size-3.5" strokeWidth={pathname === '/contact-us' ? 2.5 : 2.2} /> Contact Us
+                  <NavPending />
                 </Link>
 
                 {/* Dynamic Storefront Menu Items (Configured in Admin Navigation) */}
@@ -754,7 +780,7 @@ function NavbarContent({
                     target={item.openInNewTab ? '_blank' : undefined}
                     rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
                     className={cn(
-                      "flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full transition-[background-color,color] duration-200 ease-out group select-none hover:bg-primary/10 hover:text-primary",
+                      deskNavClass,
                       pathname === item.url ? "font-bold text-primary" : "font-semibold text-foreground/85"
                     )}
                   >
@@ -900,6 +926,7 @@ export function NavbarStaticShell({
             <div className="flex flex-wrap items-center justify-center gap-1.5 xl:gap-2.5">
               <Link href="/" className="inline-flex relative z-50 items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <Home className="size-3.5" strokeWidth={2.2} /> Home
+                <NavPending />
               </Link>
               <Link href="/categories" className="inline-flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <LayoutGrid className="size-3.5" strokeWidth={2.2} /> Categories
@@ -907,18 +934,23 @@ export function NavbarStaticShell({
               </Link>
               <Link href="/products" className="flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <ShoppingBag className="size-3.5" strokeWidth={2.2} /> All Products
+                <NavPending />
               </Link>
               <Link href="/orders" className="flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <MapPin className="size-3.5" strokeWidth={2.2} /> Track Order
+                <NavPending />
               </Link>
               <Link href="/wishlist" className="flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <Heart className="size-3.5" strokeWidth={2.2} /> Wishlist
+                <NavPending />
               </Link>
               <Link href="/products?price=under300" className="flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <Tag className="size-3.5" strokeWidth={2.2} /> Dollar Store
+                <NavPending />
               </Link>
-              <Link href="/contact" className="flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
+              <Link href="/contact-us" className="flex items-center justify-center h-[32px] gap-1.5 px-3 rounded-full font-semibold text-foreground/85 hover:bg-primary/10 hover:text-primary">
                 <Phone className="size-3.5" strokeWidth={2.2} /> Contact Us
+                <NavPending />
               </Link>
             </div>
           </div>

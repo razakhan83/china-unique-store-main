@@ -179,7 +179,7 @@ export default async function StoreCustomPage({ page, storeName = SITE_NAME, wha
             </div>
 
             {/* ── Title ── */}
-            <h1 className="text-[2rem] font-bold leading-tight tracking-tight text-foreground sm:text-[2.4rem]">
+            <h1 className="text-2xl md:text-3xl font-bold leading-tight tracking-tight text-foreground">
               {page?.title || 'Store Page'}
             </h1>
 

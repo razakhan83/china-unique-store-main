@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -8,6 +8,16 @@ import { Loader2 } from 'lucide-react';
 
 function GoogleSignInButtonContent({ className, callbackUrl }) {
   const [isLoading, setIsLoading] = useState(false);
+
+  // Coming back from Google without signing in can restore this page as it was left,
+  // spinner included. Reset when the browser restores it (pageshow) and when Next.js
+  // shows a kept-alive route again (the effect runs anew).
+  useEffect(() => {
+    const reset = () => setIsLoading(false);
+    reset();
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
 
   const handleSignIn = async () => {
     setIsLoading(true);
@@ -26,7 +36,7 @@ function GoogleSignInButtonContent({ className, callbackUrl }) {
     <Button
       variant="outline"
       disabled={isLoading}
-      className={`relative flex w-full items-center justify-center gap-3 border bg-background py-6 font-medium text-foreground transition-all duration-300 hover:bg-muted/50 shadow-none ${className}`}
+      className={`relative flex w-full items-center justify-center gap-3 border bg-background py-6 font-medium text-foreground transition duration-300 hover:bg-muted/50 shadow-none ${className}`}
       onClick={handleSignIn}
     >
       {isLoading ? (
