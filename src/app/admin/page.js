@@ -8,7 +8,9 @@ import { AdminDashboardSkeleton } from '@/components/AdminDashboardSkeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { getAdminDashboardData, getAdminChartData } from '@/lib/data';
+import { getAdminDashboardData, getAdminChartData, getAdminTodo } from '@/lib/data';
+import NeedsAttention from '@/components/admin/NeedsAttention';
+import { hasPermission } from '@/lib/permissions';
 import { normalizeOrderStatus } from '@/lib/order-status';
 import { requireAdmin } from '@/lib/requireAdmin';
 import { cn } from '@/lib/utils';
@@ -135,6 +137,11 @@ async function DashboardContent({ session }) {
     hasError = false,
   } = await loadDashboardDataSafely();
 
+  const todo = await getAdminTodo().catch((error) => {
+    console.error('[admin/dashboard] failed to load the to-do list', error);
+    return null;
+  });
+
   const stats = [
     { value: `${summary.totalOrders}`, change: `${summary.pendingOrders} order confirmed` },
     { value: `Rs. ${summary.totalRevenue.toLocaleString('en-PK')}`, change: 'All-time sales' },
@@ -176,6 +183,12 @@ async function DashboardContent({ session }) {
           Dashboard data could not be loaded completely. The admin panel shell is still available, and you can continue to other sections.
         </div>
       ) : null}
+
+      <NeedsAttention
+        todo={todo}
+        canViewOrders={hasPermission(session, 'viewOrders')}
+        canViewProducts={hasPermission(session, 'viewProducts')}
+      />
 
       {/* Top Level Stats */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">

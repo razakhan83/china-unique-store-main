@@ -19,7 +19,9 @@ import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import { normalizeOrderStatus, getOrderOriginInfo } from '@/lib/order-status';
 import { formatSmartTimeAgo, formatFullDateTime } from '@/lib/timeAgo';
-import { getCodAmount, getPaymentMethodLabel, getPaymentStatusLabel } from '@/lib/payment';
+import { getCodAmount, getPaymentMethodLabel, getPaymentStatusLabel, isBankPaymentPending } from '@/lib/payment';
+import { markBankPaymentReceivedAction } from '@/app/actions/order.actions';
+import { useRouter } from 'next/navigation';
 
 export function getStatusBadgeClass(status, isDraft = false) {
   if (isDraft) {
@@ -78,10 +80,15 @@ export default function OrderQuickViewDialog({
   triggerSize = 'sm',
   triggerLabel = 'View',
 }) {
+  const router = useRouter();
   const cardRef = useRef(null);
   const [isSaving, setIsSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  // Marking the deposit here saves opening the full order page.
+  const [markedPaidId, setMarkedPaidId] = useState('');
+  const [isMarkingPaid, setIsMarkingPaid] = useState(false);
 
   if (!order) return null;
 
@@ -89,7 +96,27 @@ export default function OrderQuickViewDialog({
   const totalUnits = getTotalUnits(items);
   const statusLabel = getStatusLabel(order);
   const statusClass = getStatusBadgeClass(statusLabel, order?.isDraft);
-  const codAmount = getCodAmount(order);
+  const paymentView = markedPaidId && markedPaidId === order?._id ? { ...order, paymentStatus: 'Paid' } : order;
+  const codAmount = getCodAmount(paymentView);
+
+  const handleMarkBankReceived = async () => {
+    if (!window.confirm(`Confirm that the bank payment for ${order.orderId} has arrived in your account?`)) return;
+    setIsMarkingPaid(true);
+    try {
+      const res = await markBankPaymentReceivedAction(order._id);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      setMarkedPaidId(order._id);
+      toast.success('Bank payment marked as received.');
+      router.refresh();
+    } catch {
+      toast.error('Could not save the payment. Please try again.');
+    } finally {
+      setIsMarkingPaid(false);
+    }
+  };
   const itemsTotal = items.reduce(
     (sum, item) => sum + Number(item?.price || 0) * Number(item?.quantity || 1),
     0
@@ -201,8 +228,13 @@ export default function OrderQuickViewDialog({
                   {statusLabel}
                 </Badge>
                 <Badge variant="secondary" className="rounded-full px-3 py-0.5 text-xs font-semibold">
-                  {getPaymentMethodLabel(order)} · {getPaymentStatusLabel(order)}
+                  {getPaymentMethodLabel(paymentView)} · {getPaymentStatusLabel(paymentView)}
                 </Badge>
+                {order && isBankPaymentPending(paymentView) && (
+                  <Button type="button" size="sm" className="h-7 text-xs" onClick={handleMarkBankReceived} disabled={isMarkingPaid}>
+                    {isMarkingPaid ? 'Saving...' : 'Mark payment received'}
+                  </Button>
+                )}
               </div>
             </div>
 

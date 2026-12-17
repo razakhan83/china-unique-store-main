@@ -1753,6 +1753,15 @@ export default function AdminOrdersClient({
         </div>
 
         {/* Delivered Lifecycle Sub-Tabs: Pending Remittance vs Paid vs All */}
+        {paymentFilter === 'bank-pending' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-[13px]">
+            <span className="font-semibold text-foreground">Showing orders waiting for bank payment</span>
+            <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => navigate({ status: 'all', page: null })}>
+              Show all orders
+            </Button>
+          </div>
+        )}
+
         {statusFilter === 'Delivered' && (
           <div className="flex items-center gap-1.5 pt-1">
             <span className="text-[11px] font-semibold text-muted-foreground mr-1">Payment Status:</span>

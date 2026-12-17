@@ -2297,6 +2297,12 @@ export async function getAdminOrdersPage({
     query.status = getOrderStatusQueryValue(safeStatus);
   }
 
+  // Works on any tab: orders whose bank deposit still has to be checked.
+  if (safePaymentFilter === 'bank-pending') {
+    query.paymentStatus = 'Pending Bank Verification';
+    query.isDraft = { $ne: true };
+  }
+
   if (safeStatus === 'Delivered') {
     if (safePaymentFilter === 'paid') {
       query.paymentStatus = 'Paid';
@@ -3352,3 +3358,27 @@ export async function getStoreStats() {
   }
 }
 
+/** Counts for the dashboard's "Needs attention" list. Read live so it is never stale. */
+export async function getAdminTodo() {
+  await mongooseConnect();
+  const open = { isDeleted: { $ne: true }, isDraft: { $ne: true } };
+
+  const [bankPending, newOrders, inProcess, packed, outOfStock, noPhoto] = await Promise.all([
+    Order.countDocuments({ ...open, paymentStatus: 'Pending Bank Verification', status: { $ne: 'Returned' } }),
+    Order.countDocuments({ ...open, status: getOrderStatusQueryValue('Order Confirmed') }),
+    Order.countDocuments({ ...open, status: getOrderStatusQueryValue('In Process') }),
+    Order.countDocuments({ ...open, status: getOrderStatusQueryValue('Packed') }),
+    Product.countDocuments({ showOnStore: true, StockStatus: 'Out of Stock' }),
+    // The storefront only shows https images, so anything else looks like a missing photo.
+    Product.find({ showOnStore: true, 'Images.url': { $not: /^https:/ } }).select('Name').limit(5).lean(),
+  ]);
+
+  return {
+    bankPending,
+    newOrders,
+    inProcess,
+    packed,
+    outOfStock,
+    noPhoto: noPhoto.map((p) => ({ id: String(p._id), name: p.Name || 'Unnamed product' })),
+  };
+}
