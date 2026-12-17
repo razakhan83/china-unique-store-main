@@ -7,6 +7,7 @@ import ProductsToolbar from '@/components/ProductsToolbar';
 import ProductsSidebar from '@/components/ProductsSidebar';
 import { ProductsGridSkeleton } from '@/components/ProductsPageSkeleton';
 import { getProductsList, getStoreCategories } from '@/lib/data';
+import ProductsActiveFilters from '@/components/ProductsActiveFilters';
 import { SITE_NAME } from '@/lib/siteSeo';
 
 const PRODUCTS_PAGE_SIZE = 20;
@@ -17,6 +18,7 @@ function buildSuspenseKey(searchParams) {
     search: searchParams?.search || '',
     sort: searchParams?.sort || 'newest',
     price: searchParams?.price || 'all',
+    instock: searchParams?.instock || '',
     layout: searchParams?.layout || 'grid4',
   });
 }
@@ -73,6 +75,7 @@ export default async function ProductsPage({ searchParams }) {
     search: resolvedSearchParams.search || '',
     sort: resolvedSearchParams.sort || 'newest',
     price: resolvedSearchParams.price || 'all',
+    inStockOnly: resolvedSearchParams.instock === 'true',
     page: 1,
     limit: PRODUCTS_PAGE_SIZE,
   });
@@ -92,6 +95,9 @@ export default async function ProductsPage({ searchParams }) {
           initialSort={resolvedSearchParams.sort || 'newest'}
           activeCategory={resolvedSearchParams.category || 'all'}
         />
+        <Suspense fallback={null}>
+          <ProductsActiveFilters />
+        </Suspense>
         {/* overflow-x-hidden prevents any child from bleeding past the screen edge on mobile */}
         <section className="mx-auto w-full max-w-[1600px] overflow-x-hidden px-3 py-2 sm:overflow-x-visible sm:px-6 md:px-8 lg:px-10 xl:px-14">
           <div className="flex flex-col md:flex-row gap-4 md:gap-6 lg:gap-8 items-start relative">
@@ -109,6 +115,7 @@ export default async function ProductsPage({ searchParams }) {
                   search={resolvedSearchParams.search || ''}
                   sort={resolvedSearchParams.sort || 'newest'}
                   price={resolvedSearchParams.price || 'all'}
+                  inStockOnly={resolvedSearchParams.instock === 'true'}
                 />
                 </div>
               </Suspense>
@@ -120,7 +127,7 @@ export default async function ProductsPage({ searchParams }) {
   );
 }
 
-async function ProductsResultsContent({ productsPromise, layout, category, search, sort, price }) {
+async function ProductsResultsContent({ productsPromise, layout, category, search, sort, price, inStockOnly }) {
   const data = await productsPromise;
 
   return (
@@ -134,6 +141,7 @@ async function ProductsResultsContent({ productsPromise, layout, category, searc
         search={search}
         sort={sort}
         price={price}
+        inStockOnly={inStockOnly}
       />
     </ProductsPendingResults>
   );

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Minus, Plus, Trash2, ArrowRight, ShoppingBag, ShieldCheck, Truck, BadgeCheck } from 'lucide-react';
+import FreeShippingProgress from '@/components/FreeShippingProgress';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 
 import { useCartActions, useCartItems } from '@/context/CartContext';
@@ -18,7 +19,7 @@ import { buildCartWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { formatPrice, getSellingPrice } from '@/lib/pricing';
 import { DELIVERY_DAYS_MAJOR_CITIES, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
 
-export default function CartPageClient({ whatsappNumber = '', storeName = 'China Unique Store', karachiFee = 200, outsideKarachiFee = 300 }) {
+export default function CartPageClient({ whatsappNumber = '', storeName = 'China Unique Store', karachiFee = 200, outsideKarachiFee = 300, freeShippingThreshold = 0 }) {
   const router = useRouter();
   const { cart = [] } = useCartItems() || {};
   const { updateQuantity, removeFromCart, clearCart } = useCartActions() || {};
@@ -237,6 +238,8 @@ export default function CartPageClient({ whatsappNumber = '', storeName = 'China
                     </span>
                   </div>
                 </div>
+
+                <FreeShippingProgress subtotal={subtotal} threshold={freeShippingThreshold} items={cart} />
 
                 <div className="border-t border-border pt-3.5">
                   <div className="flex items-center justify-between">

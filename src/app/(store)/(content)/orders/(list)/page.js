@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
@@ -121,6 +122,8 @@ function OrdersPageSkeleton() {
 }
 
 async function OrdersContent() {
+  // Reading the session creates random values, which must happen per request.
+  await connection();
   const [session, settings] = await Promise.all([
     getServerSession(authOptions),
     getStoreSettings(),

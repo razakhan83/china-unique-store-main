@@ -262,7 +262,7 @@ export default function LayoutWrapper({ children, categories, settings }) {
         </ConditionalLayoutElements>
       </div>
       <ConditionalLayoutElements>
-        <StoreDeferredChrome whatsappNumber={settings.whatsappNumber} storeName={settings.storeName} hasAnnouncementBar={hasAnnouncementBar} />
+        <StoreDeferredChrome freeShippingThreshold={settings.freeShippingThreshold} whatsappNumber={settings.whatsappNumber} storeName={settings.storeName} hasAnnouncementBar={hasAnnouncementBar} />
       </ConditionalLayoutElements>
     </>
   );

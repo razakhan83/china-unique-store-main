@@ -85,20 +85,12 @@ export default function ProductWishlistButton({ product, mode = 'grid', classNam
         className,
       )}
     >
-        <span className="relative block size-4 md:size-4.5">
-          <Heart
-            className={cn(
-              'absolute inset-0 size-4 md:size-4.5 transition-[opacity,transform,color] duration-200 ease-out md:group-hover/wishlist:text-red-500',
-              active ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
-            )}
-          />
-          <Heart
-            className={cn(
-              'absolute inset-0 size-4 md:size-4.5 fill-red-500 stroke-red-500 transition-[opacity,transform] duration-200 ease-out',
-              active ? 'scale-100 opacity-100' : 'scale-75 opacity-0'
-            )}
-          />
-        </span>
+        <Heart
+          className={cn(
+            'size-4 transition-[transform,color,fill] duration-200 ease-out md:size-4.5',
+            active ? 'scale-110 fill-red-500 stroke-red-500' : 'md:group-hover/wishlist:text-red-500',
+          )}
+        />
     </button>
   );
 }

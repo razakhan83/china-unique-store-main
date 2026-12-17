@@ -53,7 +53,7 @@ function scheduleDeferredMount(callback) {
   };
 }
 
-export default function StoreDeferredChrome({ whatsappNumber = '', storeName = SITE_NAME, hasAnnouncementBar = false }) {
+export default function StoreDeferredChrome({ whatsappNumber = '', storeName = SITE_NAME, hasAnnouncementBar = false, freeShippingThreshold = 0 }) {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -66,7 +66,7 @@ export default function StoreDeferredChrome({ whatsappNumber = '', storeName = S
 
   return (
     <>
-      <CartDrawer whatsappNumber={whatsappNumber} storeName={storeName} hasAnnouncementBar={hasAnnouncementBar} />
+      <CartDrawer freeShippingThreshold={freeShippingThreshold} whatsappNumber={whatsappNumber} storeName={storeName} hasAnnouncementBar={hasAnnouncementBar} />
     </>
   );
 }

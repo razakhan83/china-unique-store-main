@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { memo, useEffect, useRef, useState } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Minus, Plus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
+import FreeShippingProgress from '@/components/FreeShippingProgress';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { SITE_NAME } from '@/lib/siteSeo';
 
@@ -146,7 +147,7 @@ const CartItemRow = memo(({ item, updateQuantity, scheduleRemove }) => {
 });
 CartItemRow.displayName = 'CartItemRow';
 
-export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME, hasAnnouncementBar = false }) {
+export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME, hasAnnouncementBar = false, freeShippingThreshold = 0 }) {
   const pathname = usePathname();
   const effectiveHasAnnouncementBar = pathname === '/' && Boolean(hasAnnouncementBar);
   const { cart } = useCartItems();
@@ -259,6 +260,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
 
           {cart.length ? (
             <SidebarFooter className="gap-2.5 border-t border-sidebar-border bg-background px-4 pt-3.5 pb-[calc(env(safe-area-inset-bottom,0.75rem)+0.75rem)] md:px-5 md:pt-4 md:pb-5">
+              <FreeShippingProgress subtotal={subtotal} threshold={freeShippingThreshold} items={cart} />
               <Card size="sm" className="gap-0 border border-sidebar-border/80 bg-muted/30 py-0 shadow-none">
                 <CardHeader className="flex flex-row items-center justify-between gap-3 px-3.5 py-2.5 md:px-4 md:py-3">
                   <CardTitle className="text-sm font-medium text-muted-foreground">Subtotal</CardTitle>

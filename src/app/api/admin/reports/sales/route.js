@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { connection, NextResponse } from 'next/server';
 import { requireApiAdmin } from '@/lib/requireAdmin';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Order from '@/models/Order';
@@ -11,6 +11,8 @@ function escapeCsvField(val) {
 }
 
 export async function GET(req) {
+  // Depends on who is signed in, so it is never prerendered.
+  await connection();
   try {
     const { session, error: authError } = await requireApiAdmin({ permission: 'viewReports' });
     if (authError) return authError;

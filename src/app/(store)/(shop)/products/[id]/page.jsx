@@ -6,6 +6,8 @@ import CategoryProductSlider from '@/components/CategoryProductSlider';
 import ProductCard from '@/components/ProductCard';
 import ProductActions, { ProductSocialActions, ProductWhatsAppOrderButton, ProductWhatsAppTextLink } from '@/components/ProductActions';
 import ProductDescription from '@/components/ProductDescription';
+import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
+import Link from 'next/link';
 import ProductDetailsTabs from '@/components/ProductDetailsTabs';
 import ProductGallery from '@/components/ProductGallery';
 import ProductViewTracking from '@/components/ProductViewTracking';
@@ -552,10 +554,44 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
                 />
               </div>
             </div>
+
+            <DeliveryAndReturns settings={settings} />
           </div>
         </div>
       </div>
     </>
+  );
+}
+
+function DeliveryAndReturns({ settings }) {
+  const threshold = Number(settings.freeShippingThreshold) || 0;
+  const karachiFee = Number(settings.karachiDeliveryFee) || 200;
+  const otherFee = Number(settings.outsideKarachiDeliveryFee) || 300;
+
+  return (
+    <Accordion type="single" collapsible className="w-full">
+      <AccordionItem value="delivery" className="border-y border-border">
+        <AccordionTrigger className="py-3 text-sm font-bold text-foreground">Delivery &amp; returns</AccordionTrigger>
+        <AccordionContent>
+          <ul className="space-y-2 pb-2 text-sm leading-relaxed text-muted-foreground">
+            <li>Dispatched within {DISPATCH_HOURS} hours of confirmation.</li>
+            <li>
+              {DELIVERY_DAYS_MAJOR_CITIES} working days to major cities, {DELIVERY_DAYS_OTHER_CITIES} elsewhere.
+            </li>
+            <li>
+              Delivery costs {formatPrice(karachiFee)} in Karachi and {formatPrice(otherFee)} elsewhere
+              {threshold > 0 ? `, free on orders from ${formatPrice(threshold)}` : ''}.
+            </li>
+            <li>
+              {RETURN_WINDOW_DAYS}-day replacement for damaged or wrong items.{' '}
+              <Link href="/refund-policy" className="font-medium text-primary underline underline-offset-4">
+                Refund policy
+              </Link>
+            </li>
+          </ul>
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
 

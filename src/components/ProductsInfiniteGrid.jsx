@@ -20,6 +20,7 @@ export default function ProductsInfiniteGrid({
   search = '',
   sort = 'newest',
   price = 'all',
+  inStockOnly = false,
 }) {
   const [products, setProducts] = useState(initialProducts);
   const [page, setPage] = useState(1);
@@ -39,7 +40,7 @@ export default function ProductsInfiniteGrid({
     setIsLoading(false);
     loadingLockRef.current = false;
     seenIdsRef.current = new Set(initialProducts.map((p) => String(p._id || p.id || p.slug)));
-  }, [category, search, sort, price, initialProducts, initialHasMore]);
+  }, [category, search, sort, price, inStockOnly, initialProducts, initialHasMore]);
 
   // Load next chunk
   const loadNextBatch = useCallback(async () => {
@@ -56,6 +57,7 @@ export default function ProductsInfiniteGrid({
         search,
         sort,
         price,
+        inStockOnly,
         page: nextPage,
         limit: 20,
       });
@@ -82,7 +84,7 @@ export default function ProductsInfiniteGrid({
       setIsLoading(false);
       loadingLockRef.current = false;
     }
-  }, [category, hasMore, isLoading, page, price, search, sort]);
+  }, [category, hasMore, inStockOnly, isLoading, page, price, search, sort]);
 
   // IntersectionObserver to auto-trigger when near bottom
   useEffect(() => {

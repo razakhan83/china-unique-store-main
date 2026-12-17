@@ -1610,7 +1610,7 @@ export async function getStorefrontHomePage() {
   }
 }
 
-export async function getProductsList({ category = 'all', search = '', sort = 'newest', page = 1, limit = 12, price = 'all' } = {}) {
+export async function getProductsList({ category = 'all', search = '', sort = 'newest', page = 1, limit = 12, price = 'all', inStockOnly = false } = {}) {
   'use cache';
   if (search && String(search).trim()) {
     cacheLife('minutes');
@@ -1628,6 +1628,7 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
   const safeLimit = Math.min(100, Math.max(1, Number(limit) || 12));
 
   const query = { showOnStore: true };
+  if (inStockOnly) query.StockStatus = { $ne: 'Out of Stock' };
 
   if (price === 'under300' || price === 'under-300' || price === 'dollar-store' || price === 'dollar') {
     query.Price = { $lt: 300 };

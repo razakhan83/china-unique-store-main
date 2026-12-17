@@ -31,13 +31,27 @@ function toLine(item) {
     : null;
 }
 
+// Product lists, the homepage and product pages are cached for a long time, so they must
+// be told when something sells out or comes back.
+async function expireProductCaches() {
+  try {
+    const { revalidateTag } = await import('next/cache');
+    revalidateTag('products', { expire: 0 });
+  } catch (error) {
+    // Outside a Next.js request (scripts, tests) there is no cache to expire.
+    console.warn('[inventory] Product cache not refreshed:', error.message);
+  }
+}
+
 async function refreshStockStatus(productIds) {
   if (productIds.length === 0) return;
-  await Product.updateMany(
+  const result = await Product.updateMany(
     { _id: { $in: productIds } },
     [{ $set: { StockStatus: { $cond: [{ $lte: ['$stockQuantity', 0] }, 'Out of Stock', 'In Stock'] } } }],
     { updatePipeline: true },
   );
+  // Only real In Stock <-> Out of Stock changes count as modified.
+  if (result?.modifiedCount > 0) await expireProductCaches();
 }
 
 async function addStock(line, quantity) {
