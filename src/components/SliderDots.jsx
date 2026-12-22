@@ -9,7 +9,7 @@ const MAX_DOTS = 5;
 
 /**
  * Slider position dots. Shows a window of MAX_DOTS around the current slide, with the
- * outer ones smaller to hint that there are more. Each dot sits in a fixed 20x32px tap
+ * outer ones smaller to hint that there are more. Each dot sits in a fixed 14x32px tap
  * area, so selecting one never shifts its neighbours.
  */
 export default function SliderDots({ count, index, onSelect, label = 'slide', tone = 'default', className }) {
@@ -32,12 +32,12 @@ export default function SliderDots({ count, index, onSelect, label = 'slide', to
             aria-label={`Go to ${label} ${i + 1} of ${count}`}
             aria-current={active ? 'true' : undefined}
             onClick={() => onSelect(i)}
-            className="group pointer-events-auto inline-flex h-8 w-5 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="group pointer-events-auto inline-flex h-8 w-3.5 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             <span
               className={cn(
-                'pointer-events-none block h-1.5 rounded-full transition-[background-color,transform] duration-200',
-                active ? 'w-4' : 'w-1.5 group-hover:scale-125',
+                'pointer-events-none block shrink-0 rounded-full transition-[background-color,transform] duration-200',
+                active ? 'size-2' : 'size-1.5 group-hover:scale-125',
                 !active && hasMore && 'scale-75',
                 light
                   ? active ? 'bg-white' : 'bg-white/55 group-hover:bg-white/85'

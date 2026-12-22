@@ -54,7 +54,7 @@
   .track > div::scroll-marker {
     display: block;
     box-sizing: border-box;
-    flex: 0 0 20px;
+    flex: 0 0 14px;
     height: 32px;
     overflow: hidden;
     text-indent: 100%;
@@ -65,11 +65,8 @@
   }
 
   .track > div::scroll-marker:target-current {
-    background: var(--color-primary);
-    border: solid transparent;
-    border-width: 13px 2px;
-    border-radius: 10px / 16px;
-    background-clip: padding-box;
+    background: radial-gradient(circle, currentColor 4px, transparent 4.5px);
+    color: var(--color-primary);
   }
 
   .track > div::scroll-marker:focus-visible { outline-offset: -2px; }
