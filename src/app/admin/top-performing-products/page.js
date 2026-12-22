@@ -36,11 +36,9 @@ export default async function TopPerformingProductsPage({ searchParams }) {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="h-8 text-[12px]" asChild>
-            <Link href="/admin">
-              <ArrowLeft className="mr-1.5 size-3.5" />
-              Back to Dashboard
-            </Link>
+          <Button variant="outline" size="sm" className="h-8 text-[12px]" nativeButton={false} render={<Link href="/admin" />}>
+            <ArrowLeft className="mr-1.5 size-3.5" />
+            Back to Dashboard
           </Button>
         </div>
       </div>
@@ -118,11 +116,9 @@ export default async function TopPerformingProductsPage({ searchParams }) {
             </p>
             <div className="flex items-center gap-2">
               {page > 1 ? (
-                <Button variant="outline" size="sm" className="h-8 text-[12px]" asChild>
-                  <Link href={`/admin/top-performing-products?page=${page - 1}`}>
-                    <ChevronLeft className="size-3.5 mr-1" />
-                    Previous
-                  </Link>
+                <Button variant="outline" size="sm" className="h-8 text-[12px]" nativeButton={false} render={<Link href={`/admin/top-performing-products?page=${page - 1}`} />}>
+                  <ChevronLeft className="size-3.5 mr-1" />
+                  Previous
                 </Button>
               ) : (
                 <Button variant="outline" size="sm" className="h-8 text-[12px]" disabled>
@@ -131,11 +127,9 @@ export default async function TopPerformingProductsPage({ searchParams }) {
                 </Button>
               )}
               {page < data.totalPages ? (
-                <Button variant="outline" size="sm" className="h-8 text-[12px]" asChild>
-                  <Link href={`/admin/top-performing-products?page=${page + 1}`}>
-                    Next
-                    <ChevronRight className="size-3.5 ml-1" />
-                  </Link>
+                <Button variant="outline" size="sm" className="h-8 text-[12px]" nativeButton={false} render={<Link href={`/admin/top-performing-products?page=${page + 1}`} />}>
+                  Next
+                  <ChevronRight className="size-3.5 ml-1" />
                 </Button>
               ) : (
                 <Button variant="outline" size="sm" className="h-8 text-[12px]" disabled>

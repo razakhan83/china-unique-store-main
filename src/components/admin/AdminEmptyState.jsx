@@ -61,11 +61,9 @@ export default function AdminEmptyState({
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           {resolvedAction && (
             resolvedAction.href ? (
-              <Button asChild className="rounded-xl font-bold text-xs sm:text-sm shadow-xs active:scale-[0.98]">
-                <Link href={resolvedAction.href}>
-                  {resolvedAction.icon && <resolvedAction.icon className="mr-1.5 size-4" />}
-                  {resolvedAction.label}
-                </Link>
+              <Button className="rounded-xl font-bold text-xs sm:text-sm shadow-xs active:scale-[0.98]" nativeButton={false} render={<Link href={resolvedAction.href} />}>
+                {resolvedAction.icon && <resolvedAction.icon className="mr-1.5 size-4" />}
+                {resolvedAction.label}
               </Button>
             ) : resolvedAction.onClick ? (
               <Button
@@ -82,11 +80,9 @@ export default function AdminEmptyState({
 
           {resolvedSecondaryAction && (
             resolvedSecondaryAction.href ? (
-              <Button asChild variant="outline" className="rounded-xl font-semibold text-xs sm:text-sm border-border active:scale-[0.98]">
-                <Link href={resolvedSecondaryAction.href}>
-                  {resolvedSecondaryAction.icon && <resolvedSecondaryAction.icon className="mr-1.5 size-4" />}
-                  {resolvedSecondaryAction.label}
-                </Link>
+              <Button variant="outline" className="rounded-xl font-semibold text-xs sm:text-sm border-border active:scale-[0.98]" nativeButton={false} render={<Link href={resolvedSecondaryAction.href} />}>
+                {resolvedSecondaryAction.icon && <resolvedSecondaryAction.icon className="mr-1.5 size-4" />}
+                {resolvedSecondaryAction.label}
               </Button>
             ) : resolvedSecondaryAction.onClick ? (
               <Button
