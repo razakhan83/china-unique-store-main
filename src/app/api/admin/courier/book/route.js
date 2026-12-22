@@ -185,8 +185,8 @@ export async function POST(request) {
 
     // Revalidate caches
     try {
-      revalidateTag('orders');
-      revalidateTag('admin-dashboard');
+      revalidateTag('orders', { expire: 0 });
+      revalidateTag('admin-dashboard', { expire: 0 });
       revalidatePath('/admin/orders');
     } catch (revErr) {
       console.error('Error revalidating orders cache after NOC booking:', revErr);

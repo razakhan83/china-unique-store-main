@@ -4,6 +4,7 @@ import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
+/** @param {Record<string, any>} props */
 function Breadcrumb({
   className,
   ...props
@@ -17,6 +18,7 @@ function Breadcrumb({
   );
 }
 
+/** @param {Record<string, any>} props */
 function BreadcrumbList({
   className,
   ...props
@@ -32,6 +34,7 @@ function BreadcrumbList({
   );
 }
 
+/** @param {Record<string, any>} props */
 function BreadcrumbItem({
   className,
   ...props
@@ -44,6 +47,7 @@ function BreadcrumbItem({
   );
 }
 
+/** @param {Record<string, any>} props */
 function BreadcrumbLink({
   className,
   href,
@@ -71,6 +75,7 @@ function BreadcrumbLink({
   );
 }
 
+/** @param {Record<string, any>} props */
 function BreadcrumbPage({
   className,
   ...props
@@ -86,6 +91,7 @@ function BreadcrumbPage({
   );
 }
 
+/** @param {Record<string, any>} props */
 function BreadcrumbSeparator({
   children,
   className,
@@ -105,6 +111,7 @@ function BreadcrumbSeparator({
   );
 }
 
+/** @param {Record<string, any>} props */
 function BreadcrumbEllipsis({
   className,
   ...props

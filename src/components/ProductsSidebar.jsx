@@ -4,10 +4,12 @@ import { useCallback, useTransition, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 
+import { useIntentPrefetch } from '@/hooks/useIntentPrefetch';
 import { cn } from '@/lib/utils';
 
 export default function ProductsSidebar({ categories = [], activeCategory = 'all' }) {
   const router = useRouter();
+  const intentProps = useIntentPrefetch();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
@@ -46,6 +48,7 @@ export default function ProductsSidebar({ categories = [], activeCategory = 'all
         <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground px-1">Categories</h3>
         <div className="flex flex-col space-y-0.5">
           <button
+            {...intentProps(buildUrl({ category: 'all' }))}
             onClick={() => handleCategoryClick('all')}
             className={cn(
               "flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors text-left w-full cursor-pointer",
@@ -65,6 +68,7 @@ export default function ProductsSidebar({ categories = [], activeCategory = 'all
             return (
               <button
                 key={category.id || category._id}
+                {...intentProps(buildUrl({ category: catKey }))}
                 onClick={() => handleCategoryClick(catKey)}
                 className={cn(
                   "flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors text-left w-full cursor-pointer",

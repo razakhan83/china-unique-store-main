@@ -1,7 +1,7 @@
 'use server';
 
 import { hasPermission } from '@/lib/permissions';
-import { revalidateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 
 import { authOptions } from '@/lib/auth';
 import mongooseConnect from '@/lib/mongooseConnect';
@@ -129,8 +129,8 @@ export async function saveStoreSettingsAction(nextSettings) {
     { new: true, upsert: true, runValidators: true },
   ).lean();
 
-  revalidateTag('settings');
-  revalidateTag('home-sections');
+  updateTag('settings');
+  updateTag('home-sections');
 
   return {
     success: true,

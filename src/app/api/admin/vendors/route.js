@@ -67,7 +67,7 @@ export async function POST(request) {
 
     const vendor = await Vendor.create({ name, shopNumber, phone, whatsappNumber, email, address });
 
-    revalidateTag('admin-dashboard');
+    revalidateTag('admin-dashboard', { expire: 0 });
     revalidatePath('/admin/settings');
     revalidatePath('/admin/products');
 

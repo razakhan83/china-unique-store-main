@@ -313,33 +313,32 @@ export default function AdminCategoriesClient({ initialCategories = null }) {
   }, [categories]);
 
   useEffect(() => {
-    if (!initialCategories) {
-      fetchCategories();
-    }
-  }, [initialCategories]);
+    if (initialCategories) return;
 
-  async function fetchCategories() {
-    try {
-      setLoading(true);
-      const response = await fetch("/api/categories", { cache: "no-store" });
-      const data = await response.json();
+    async function fetchCategories() {
+      try {
+        const response = await fetch("/api/categories", { cache: "no-store" });
+        const data = await response.json();
 
-      if (!data.success) {
-        throw new Error(data.error || "Failed to fetch categories");
+        if (!data.success) {
+          throw new Error(data.error || "Failed to fetch categories");
+        }
+
+        setCategories(
+          (data.data || [])
+            .filter((category) => category.slug !== "special-offers")
+            .map((category, index) => mapCategory(category, index)),
+        );
+      } catch (error) {
+        console.error("Failed to fetch categories:", error);
+        toast.error("Failed to load categories");
+      } finally {
+        setLoading(false);
       }
-
-      setCategories(
-        (data.data || [])
-          .filter((category) => category.slug !== "special-offers")
-          .map((category, index) => mapCategory(category, index)),
-      );
-    } catch (error) {
-      console.error("Failed to fetch categories:", error);
-      toast.error("Failed to load categories");
-    } finally {
-      setLoading(false);
     }
-  }
+
+    fetchCategories();
+  }, [initialCategories]);
 
   function handleImageSelect(event, slot = 1) {
     const file = event.target.files?.[0];

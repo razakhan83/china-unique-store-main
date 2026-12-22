@@ -7,6 +7,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Popover({
   open,
   defaultOpen,
@@ -39,6 +40,7 @@ function Popover({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PopoverTrigger({
   asChild = false,
   ...props
@@ -46,6 +48,7 @@ function PopoverTrigger({
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" render={asChild ? <Slot /> : undefined} {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function PopoverContent({
   className,
   align = "center",
@@ -75,6 +78,7 @@ function PopoverContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PopoverHeader({
   className,
   ...props
@@ -87,6 +91,7 @@ function PopoverHeader({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PopoverTitle({
   className,
   ...props
@@ -99,6 +104,7 @@ function PopoverTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PopoverDescription({
   className,
   ...props

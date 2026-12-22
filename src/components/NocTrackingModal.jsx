@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import {
   Dialog,
   DialogContent,
@@ -10,14 +11,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import CopyButton from '@/components/CopyButton';
-import { RotateCw, Package, MapPin, CheckCircle2, Clock } from 'lucide-react';
+import { RotateCw, Package, MapPin } from 'lucide-react';
 import { formatSmartTimeAgo, formatFullDateTime } from '@/lib/timeAgo';
 import { mapCourierEventForCustomer } from '@/lib/order-status';
-
-function formatEventTitle(status) {
-  if (!status) return 'Status Update';
-  return String(status).trim();
-}
 
 function formatEventDateTime(rawDate) {
   if (!rawDate) return '';
@@ -52,22 +48,25 @@ export default function NocTrackingModal({
   isAdmin = false,
   initialMode = 'admin',
 }) {
-  const [loading, setLoading] = useState(false);
+  const openMode = isAdmin ? initialMode : 'customer';
+  const requestKey = open && (trackingNumber || orderId) ? `${trackingNumber || ''}|${orderId || ''}` : null;
+  const [loading, setLoading] = useState(requestKey !== null);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [viewMode, setViewMode] = useState(initialMode);
+  const [viewMode, setViewMode] = useState(openMode);
 
-  useEffect(() => {
-    if (open) {
-      setViewMode(isAdmin ? initialMode : 'customer');
-    }
-  }, [open, isAdmin, initialMode]);
+  useOnChange(open ? openMode : null, (mode) => {
+    if (mode !== null) setViewMode(mode);
+  });
 
-  const fetchTracking = useCallback(async () => {
-    if (!trackingNumber && !orderId) return;
-
+  useOnChange(requestKey, (key) => {
+    if (key === null) return;
     setLoading(true);
     setError('');
+  });
+
+  const loadTracking = useCallback(async () => {
+    if (!trackingNumber && !orderId) return;
 
     try {
       const params = new URLSearchParams();
@@ -93,11 +92,20 @@ export default function NocTrackingModal({
     }
   }, [trackingNumber, orderId]);
 
+  const fetchTracking = () => {
+    if (!trackingNumber && !orderId) return;
+    setLoading(true);
+    setError('');
+    loadTracking();
+  };
+
   useEffect(() => {
-    if (open) {
-      fetchTracking();
+    if (!open) return;
+    async function loadOnOpen() {
+      await loadTracking();
     }
-  }, [open, fetchTracking]);
+    loadOnOpen();
+  }, [open, loadTracking]);
 
   // Determine effective courier and tracking number according to rules
   const effectiveCourier = data?.courierName || courierName || 'NOC';

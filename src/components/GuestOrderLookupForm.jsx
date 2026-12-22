@@ -1,20 +1,12 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { ClipboardList, Loader2, Phone, PackageSearch, ArrowRight } from 'lucide-react';
+import { ClipboardList, Loader2, Phone, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { trackGuestOrderAction } from '@/app/actions';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from '@/components/ui/input-group';
 
 export default function GuestOrderLookupForm() {
   const router = useRouter();

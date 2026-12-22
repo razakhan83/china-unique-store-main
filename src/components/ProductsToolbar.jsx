@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, useTransition } from 'react';
-import { Grid2x2, Grid3x3, LayoutGrid, Search, SlidersHorizontal, Square } from 'lucide-react';
+import { Grid2x2, Grid3x3, LayoutGrid, Square } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -37,7 +37,7 @@ export default function ProductsToolbar({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   const currentSort = searchParams.get('sort') || initialSort;
   const layout = searchParams.get('layout') || 'grid4';
@@ -102,8 +102,11 @@ export default function ProductsToolbar({
           <div className="flex items-center gap-1.5">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider hidden sm:inline">Sort:</span>
             <Select value={currentSort} onValueChange={(val) => handleChange('sort', val)}>
-              <SelectTrigger className="h-8.5 w-auto border border-border/80 bg-background px-3 text-xs sm:text-sm font-semibold shadow-2xs focus:ring-1 focus:ring-primary/20 hover:bg-muted/40 rounded-lg">
-                <SelectValue placeholder="Newest First" />
+              <SelectTrigger aria-label="Sort products" className="h-8.5 w-auto border border-border/80 bg-background px-3 text-xs sm:text-sm font-semibold shadow-2xs focus:ring-1 focus:ring-primary/20 hover:bg-muted/40 rounded-lg">
+                {/* Written out so the label is already in the HTML; otherwise the box grows after loading. */}
+                <SelectValue>
+                  {(sortOptions.find((option) => option.value === currentSort) || sortOptions[0]).label}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent align="end" className="rounded-xl">
                 {sortOptions.map((option) => (

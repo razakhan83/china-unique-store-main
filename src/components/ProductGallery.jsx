@@ -2,19 +2,17 @@
 import SliderDots from '@/components/SliderDots';
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ImageIcon, Maximize2, Badge as BadgeIcon } from 'lucide-react';
+import { ImageIcon, Maximize2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { Badge } from '@/components/ui/badge';
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { normalizeProductImage } from '@/lib/productImages';
-import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import { getProductTagById } from '@/lib/productTags';
-import { cn } from '@/lib/utils';
 import ProductWishlistButton from '@/components/ProductWishlistButton';
 import { useFlashSaleActive } from '@/components/FlashSaleTimer';
 
-export default function ProductGallery({ images, primaryTag, product }) {
+export default function ProductGallery({ images, product }) {
   const flashLive = useFlashSaleActive(product?.discountType === 'time-based' ? product.discountEndsAt : null);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [mainApi, setMainApi] = useState();
@@ -89,7 +87,7 @@ export default function ProductGallery({ images, primaryTag, product }) {
     mainApi?.goTo(index);
   };
 
-  const mainTag = primaryTag ? getProductTagById(primaryTag) : null;
+  const mainTag = product?.primaryTag ? getProductTagById(product.primaryTag) : null;
   const discountOn = product?.discountType === 'time-based'
     ? flashLive
     : Boolean(product?.isDiscounted && product?.discountPercentage > 0);
@@ -146,8 +144,8 @@ export default function ProductGallery({ images, primaryTag, product }) {
                       fill
                       sizes="(max-width: 768px) 100vw, 50vw"
                       className="object-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] lg:hover:scale-105"
-                      priority={index === 0}
-                      {...getBlurPlaceholderProps(image.blurDataURL)}
+                      preload={index === 0}
+                      fetchPriority={index === 0 ? 'high' : 'auto'}
                     />
                   </div>
                 </CarouselItem>

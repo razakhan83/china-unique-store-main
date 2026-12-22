@@ -4,6 +4,7 @@ import { OrderTable } from '@/components/admin/orders/OrderTable';
 
 import Image from 'next/image';
 import { useEffect, useMemo, useState, useTransition, useCallback, useRef } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import dynamic from 'next/dynamic';
 import { formatDistanceToNow } from 'date-fns';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -11,9 +12,7 @@ import Link from 'next/link';
 import { AlertTriangle, Calendar, Eye, Receipt, RotateCcw, Search, Trash2, X, Download, Edit, Zap, Check, ChevronsUpDown, MoreHorizontal, FileSpreadsheet, PackageCheck, Truck, Plus, Printer, Send, FileText, Upload, Globe, UserCog } from 'lucide-react';
 import AppPagination from '@/components/AppPagination';
 import { useOrderManagement } from '@/hooks/useOrderManagement';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
@@ -21,7 +20,6 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { Separator } from '@/components/ui/separator';
 import { Textarea } from '@/components/ui/textarea';
 import NocTrackingModal from '@/components/NocTrackingModal';
 import SyncNocSheetModal from '@/components/admin/SyncNocSheetModal';
@@ -37,17 +35,10 @@ import {
   collectSourcingSlipData,
   renderSourcingPrintMarkup,
   renderPackingPrintMarkup,
+  openPrintWindow,
+  writePrintWindow,
 } from './orderPrintUtils';
 const OrderQuickViewDialog = dynamic(() => import('./OrderQuickViewDialog'));
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   Field,
   FieldGroup,
@@ -360,7 +351,7 @@ export default function AdminOrdersClient({
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
   const [bulkDeleteConfirmOpen, setBulkDeleteConfirmOpen] = useState(false);
   const [pendingWorkflowAction, setPendingWorkflowAction] = useState('');
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(initialCreateOrder);
   const [isCreatingDraft, setIsCreatingDraft] = useState(false);
   const [createSourceOpen, setCreateSourceOpen] = useState(false);
   const [productPickerOpen, setProductPickerOpen] = useState(false);
@@ -778,24 +769,19 @@ export default function AdminOrdersClient({
   };
 
   // Auto-open create modal if navigated from admin home with ?createOrder=1
-  useEffect(() => {
-    if (initialCreateOrder) {
-      setIsCreateModalOpen(true);
-    }
-  }, [initialCreateOrder]);
+  useOnChange(initialCreateOrder, (shouldOpen) => {
+    if (shouldOpen) setIsCreateModalOpen(true);
+  });
 
-  useEffect(() => {
-    setOrders(initialOrders);
+  useOnChange(initialOrders, (nextOrders) => {
+    setOrders(nextOrders);
     setSelectedOrders([]);
-  }, [initialOrders]);
-
-  useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-    setStatusFilter(initialStatusFilter);
-    setPaymentFilter(initialPaymentFilter);
-    setStartDate(initialStartDate);
-    setEndDate(initialEndDate);
-  }, [initialSearchQuery, initialStatusFilter, initialPaymentFilter, initialStartDate, initialEndDate]);
+  });
+  useOnChange(initialSearchQuery, setSearchQuery);
+  useOnChange(initialStatusFilter, setStatusFilter);
+  useOnChange(initialPaymentFilter, setPaymentFilter);
+  useOnChange(initialStartDate, setStartDate);
+  useOnChange(initialEndDate, setEndDate);
 
   const [catalog, setCatalog] = useState(productCatalog || []);
   const catalogFetchedRef = useRef(false);

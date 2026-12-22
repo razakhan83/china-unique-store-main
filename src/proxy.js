@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import { normalizeEmail, isAdminEmail } from "@/lib/admin";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { isStaticStoreSlug } from "@/lib/storeRoutes";
 
 const RATE_LIMITED_PATHS = [
   "/api/reviews",
@@ -13,8 +14,55 @@ const RATE_LIMITED_PATHS = [
   "/api/auth/callback/credentials",
 ];
 
+// Pages stream with Cache Components, so their status is already 200 by the time notFound()
+// runs. Unknown store URLs are therefore caught here, before rendering starts.
+const KNOWN_PATH_TTL_MS = 5 * 60 * 1000;
+const MAX_KNOWN_PATHS = 5000;
+const knownPaths = new Map();
+
+function getStorePathLookup(pathname) {
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length === 2 && segments[0] === "products") {
+    return { type: "product", slug: segments[1] };
+  }
+  if (segments.length === 1 && !isStaticStoreSlug(segments[0])) {
+    return { type: "page", slug: segments[0] };
+  }
+  return null;
+}
+
+async function isMissingStorePath(request, pathname, lookup) {
+  if (knownPaths.get(pathname) > Date.now()) return false;
+
+  try {
+    const url = new URL("/api/store-path", request.nextUrl.origin);
+    url.searchParams.set("type", lookup.type);
+    url.searchParams.set("slug", lookup.slug);
+    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    if (!response.ok) return false;
+
+    const { exists } = await response.json();
+    // Only hits are remembered, so a page added later is found right away.
+    if (exists) {
+      if (knownPaths.size >= MAX_KNOWN_PATHS) knownPaths.clear();
+      knownPaths.set(pathname, Date.now() + KNOWN_PATH_TTL_MS);
+    }
+    return exists === false;
+  } catch {
+    return false; // If the check fails, let the page decide.
+  }
+}
+
 export async function proxy(request) {
   const { pathname } = request.nextUrl;
+
+  const storePath = getStorePathLookup(pathname);
+  if (storePath) {
+    // No route matches this path, so Next.js renders app/not-found with a real 404 status.
+    return (await isMissingStorePath(request, pathname, storePath))
+      ? NextResponse.rewrite(new URL("/_missing/page", request.url))
+      : NextResponse.next();
+  }
 
   // 1. Rate Limiting for sensitive public APIs
   const isRateLimitedPath = RATE_LIMITED_PATHS.some((path) => pathname.startsWith(path));
@@ -82,5 +130,8 @@ export const config = {
     "/api/geo/:path*",
     "/api/admin/:path*",
     "/api/auth/callback/credentials",
+    "/products/:slug",
+    // Single-segment store URLs without a file extension
+    "/((?!api|_next|admin)[^/.]+)",
   ],
 };

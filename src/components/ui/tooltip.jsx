@@ -5,6 +5,7 @@ import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function TooltipProvider({
   delay = 0,
   ...props
@@ -12,18 +13,21 @@ function TooltipProvider({
   return (<TooltipPrimitive.Provider data-slot="tooltip-provider" delay={delay} {...props} />);
 }
 
+/** @param {Record<string, any>} props */
 function Tooltip({
   ...props
 }) {
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function TooltipTrigger({
   ...props
 }) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function TooltipContent({
   className,
   side = "top",

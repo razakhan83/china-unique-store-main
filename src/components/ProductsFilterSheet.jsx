@@ -1,13 +1,14 @@
 'use client';
 
 import { useCallback } from 'react';
-import { SlidersHorizontal, X } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
+  quickSheetClass,
   Sheet,
   SheetContent,
   SheetHeader,
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/sheet';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Switch } from '@/components/ui/switch';
+import { cn } from '@/lib/utils';
 import { Label } from '@/components/ui/label';
 
 const PRICE_BUCKETS = [
@@ -87,7 +89,7 @@ export default function ProductsFilterSheet({ activeCategory = 'all', currentSor
         ) : null}
       </SheetTrigger>
 
-      <SheetContent overlayClassName="!z-[400]" side="bottom" className="!z-[400] rounded-t-2xl px-0 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-0 md:side-right md:rounded-l-2xl md:rounded-t-none">
+      <SheetContent overlayClassName="!z-[400]" side="bottom" className={cn(quickSheetClass, "!z-[400] rounded-t-2xl px-0 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-0 md:side-right md:rounded-l-2xl md:rounded-t-none")}>
         <SheetHeader className="flex flex-row items-center justify-between border-b border-border px-5 py-3.5 pr-14">
           <SheetTitle className="text-base font-bold flex items-center gap-2">
             Filter Products

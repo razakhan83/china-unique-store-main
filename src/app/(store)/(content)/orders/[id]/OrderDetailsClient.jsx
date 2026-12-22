@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Package, Truck, ExternalLink, MessageSquare, CheckCircle2, Star } from 'lucide-react';
+import { Package, Truck, MessageSquare, CheckCircle2, Star } from 'lucide-react';
 import CopyButton from '@/components/CopyButton';
 import InvoiceButton from '@/components/InvoiceButtonWrapper';
 import NocTrackingModal from '@/components/NocTrackingModal';
@@ -53,10 +53,9 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
     }
   }, [order?.orderId, order?.secureToken, order?.items]);
 
-  if (!currentOrder) return null;
-  const rawStatus = normalizeOrderStatus(currentOrder.status);
+  const rawStatus = currentOrder ? normalizeOrderStatus(currentOrder.status) : '';
   const isDelivered = rawStatus === 'Delivered';
-  const isAllReviewed = currentOrder.items?.length > 0 && currentOrder.items.every(i => i.isReviewed);
+  const isAllReviewed = currentOrder?.items?.length > 0 && currentOrder.items.every(i => i.isReviewed);
 
   // Auto-open review popup on visit if delivered and not yet reviewed
   useEffect(() => {
@@ -71,10 +70,13 @@ export default function OrderDetailsClient({ order, invoiceBranding }) {
       } catch (e) {}
 
       if (!isDismissAll && !isDismissedPermanently && !isRemindLaterThisSession) {
-        setShowReviewModal(true);
+        const timer = setTimeout(() => setShowReviewModal(true), 0);
+        return () => clearTimeout(timer);
       }
     }
   }, [isDelivered, isAllReviewed, currentOrder?.orderId]);
+
+  if (!currentOrder) return null;
 
   const handleReviewAction = (action) => {
     if (action === 'later') {

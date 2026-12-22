@@ -1,44 +1,20 @@
+"use client";
+
 import { memo } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from '@/components/IntentLink';
 import { Badge } from "@/components/ui/badge";
-import { ShoppingCart, Star, Truck, BadgePercent, Badge as BadgeIcon } from "lucide-react";
+import { ShoppingCart, Star, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ProductCardAddToCartButton from "@/components/ProductCardAddToCartButton";
-import ProductCardWishlistSlot from "@/components/ProductCardWishlistSlot";
+import ProductWishlistButton from "@/components/ProductWishlistButton";
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from "@/lib/cloudinaryImage";
 import { normalizeProductImages } from "@/lib/productImages";
-import { getBlurPlaceholderProps } from "@/lib/imagePlaceholder";
 import { getProductTagById } from "@/lib/productTags";
 import FlashSaleTimer, { FlashSaleCardBadge, FlashSaleCardPrice } from "@/components/FlashSaleTimer";
-import { getProductCategories } from "@/lib/productCategories";
-import { getCategoryColor } from "@/lib/categoryColors";
 import { formatPrice, getSellingPrice, getComparePrice } from "@/lib/pricing";
 
-function getDiscountBadge(product) {
-  if (product.isDiscounted && product.discountPercentage > 0) {
-    return `${product.discountPercentage}% OFF`;
-  }
-  return null;
-}
-
-function getFeatureBadge(product) {
-  if (product.isBestSelling) {
-    return {
-      label: "Best Seller",
-      className:
-        "pointer-events-auto rounded-full border border-border bg-secondary px-2.5 py-1 text-[10px] font-semibold text-secondary-foreground uppercase tracking-[0.08em]",
-    };
-  }
-
-  return null;
-}
-
 const ProductCard = memo(function ProductCard({ product, className = "", imageBg, isPreviewMode = false, priority = false }) {
-  const categories = getProductCategories(product);
-  const primaryCategory = categories[0];
-  const primaryCategoryName = primaryCategory?.name || primaryCategory?.label || "";
   const resolvedBg = imageBg || '#f4f4f5';
 
   const productName = product.Name || product.name || "Unknown";
@@ -59,20 +35,19 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
   const productHref = `/products/${productSlug}`;
 
   const isFlashSale = product.discountType === "time-based" && product.discountEndsAt && product.isDiscounted;
-  const discountLabel = isFlashSale ? null : getDiscountBadge(product);
-  const featureBadge = getFeatureBadge(product);
+  const hasDiscount = Boolean(product.isDiscounted && product.discountPercentage > 0);
   const reviewCount = Number(product.reviewCount || 0);
   const averageRating = Number(product.averageRating || 0);
   const ratingLabel = reviewCount > 0 && averageRating > 0 ? averageRating.toFixed(1) : "";
   const isUnavailable = product.StockStatus === "Out of Stock" || product.showOnStore === false || !sellingPrice || sellingPrice <= 0;
-  
+
   const primaryTag = product.primaryTag ? getProductTagById(product.primaryTag) : null;
 
   return (
-    <Card
+    <div
+      data-slot="card"
       className={cn(
-        "@container product-card-surface group relative flex flex-col h-full gap-0 overflow-hidden rounded-xl border-none ring-0 bg-card shadow-none [@media(hover:hover)]:hover:-translate-y-0.5 transition-transform duration-150 ease-out active:scale-[0.99]",
-        "py-0",
+        "@container product-card-surface group relative flex flex-col h-full gap-0 overflow-hidden rounded-xl border-none ring-0 bg-card py-0 text-sm text-card-foreground shadow-none [@media(hover:hover)]:hover:-translate-y-0.5 transition-transform duration-150 ease-out active:scale-[0.99]",
         className
       )}
       draggable={false}
@@ -81,18 +56,14 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
         <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex flex-col items-start gap-1.5">
           {isFlashSale ? (
             <FlashSaleCardBadge percentage={product.discountPercentage} endsAt={product.discountEndsAt} />
-          ) : discountLabel ? (
+          ) : hasDiscount ? (
             <Badge className="pointer-events-auto rounded bg-red-600 text-white px-2 py-0.5 text-[11px] sm:text-[11px] font-bold tracking-wide shadow-sm border-none">
               {product.discountPercentage}% OFF
             </Badge>
           ) : (
             <>
               {ratingLabel ? (
-                <Badge
-                  className={cn(
-                    "pointer-events-auto rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-semibold text-amber-700 tabular-nums"
-                  )}
-                >
+                <Badge className="pointer-events-auto rounded-full border border-border bg-card px-2.5 py-1 text-[10px] font-semibold text-amber-700 tabular-nums">
                   <Star className="mr-1 size-3.5 fill-current" />
                   {ratingLabel}
                 </Badge>
@@ -107,18 +78,14 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                 </div>
               )}
 
-              {featureBadge && (
-                <Badge className={cn(featureBadge.className)}>
-                  {featureBadge.label}
+              {product.isBestSelling && (
+                <Badge className="pointer-events-auto rounded-full border border-border bg-secondary px-2.5 py-1 text-[10px] font-semibold text-secondary-foreground uppercase tracking-[0.08em]">
+                  Best Seller
                 </Badge>
               )}
 
               {product.isFreeDelivery && primaryTag?.id !== 'free-shipping' && (
-                <Badge
-                  className={cn(
-                    "pointer-events-auto rounded border-none bg-emerald-600 dark:bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white tracking-wide shadow-sm flex items-center gap-1"
-                  )}
-                >
+                <Badge className="pointer-events-auto rounded border-none bg-emerald-600 dark:bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white tracking-wide shadow-sm flex items-center gap-1">
                   <Truck className="size-3" />
                   Free Delivery
                 </Badge>
@@ -127,7 +94,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
           )}
         </div>
 
-        <ProductCardWishlistSlot product={product} />
+        <ProductWishlistButton product={product} />
 
         <Link
           href={productHref}
@@ -145,7 +112,6 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                 fill
                 draggable={false}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                priority={priority}
                 fetchPriority={priority ? "high" : "auto"}
                 loading={priority ? "eager" : "lazy"}
                 decoding="async"
@@ -155,7 +121,6 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                   isUnavailable && "scale-[1.01] grayscale-[30%] opacity-75",
                   (secondaryImageSrc && !isUnavailable) && "md:group-hover:opacity-0"
                 )}
-                {...getBlurPlaceholderProps(primaryImage.blurDataURL)}
               />
               {secondaryImageSrc && !isUnavailable && (
                 <div className="hidden md:block">
@@ -167,12 +132,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                     sizes="(max-width: 1024px) 33vw, 25vw"
                     loading="lazy"
                     decoding="async"
-                    className={cn(
-                      "object-cover transition-opacity duration-500 ease-out absolute inset-0 opacity-0",
-                      "md:group-hover:opacity-100 md:group-hover:scale-105",
-                      isUnavailable && "scale-[1.01] grayscale-[30%] opacity-75"
-                    )}
-                    {...getBlurPlaceholderProps(secondaryImage.blurDataURL)}
+                    className="object-cover transition-opacity duration-500 ease-out absolute inset-0 opacity-0 md:group-hover:opacity-100 md:group-hover:scale-105"
                   />
                 </div>
               )}
@@ -199,8 +159,10 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
         </Link>
       </div>
 
-      <CardContent className="flex flex-1 flex-col gap-2 bg-card px-3 pb-3 pt-3 @max-[220px]:p-2.5 @max-[220px]:gap-1.5 sm:p-4">
-          <>
+      <div
+        data-slot="card-content"
+        className="flex flex-1 flex-col gap-2 bg-card px-3 pb-3 pt-3 @max-[220px]:p-2.5 @max-[220px]:gap-1.5 sm:p-4"
+      >
             <Link
               href={productHref}
               scroll={true}
@@ -242,7 +204,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                             >
                               {formatPrice(compareAtPrice)}
                             </p>
-                            {Boolean(product.isDiscounted && product.discountPercentage > 0) && (
+                            {hasDiscount && (
                               <Badge className="pointer-events-auto w-fit rounded-md bg-red-100 px-1.5 py-0 text-[10px] font-bold text-red-800 tracking-tight border-none shadow-none h-[20px] inline-flex items-center whitespace-nowrap sm:px-2 sm:text-[11px] sm:h-[24px]">
                                 {`Save ${formatPrice(compareAtPrice - sellingPrice)}`}
                               </Badge>
@@ -261,14 +223,13 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                   </div>
                   )}
                   <div className="shrink-0">
-                    <ProductCardAddToCartButton product={product} isOutOfStock={isUnavailable} mode="icon" />
+                    <ProductCardAddToCartButton product={product} isOutOfStock={isUnavailable} />
                   </div>
                 </>
               )}
             </div>
-          </>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 });
 

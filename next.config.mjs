@@ -25,9 +25,6 @@ const nextConfig = {
   experimental: {
     agentUpgrade: 'latest',
     optimizePackageImports: [
-      'lucide-react',
-      'recharts',
-      'date-fns',
       'embla-carousel-react',
       '@radix-ui/react-dialog',
       '@radix-ui/react-select',
@@ -51,7 +48,6 @@ const nextConfig = {
   // This saves ~80-90% of Vercel Fast Origin Transfer and completely halts Vercel Image Cache Writes.
   images: {
     unoptimized: true,
-    dangerouslyAllowSVG: true,
     formats: ['image/avif', 'image/webp'],
     // Mobile-first device sizes: phones (360-428px) → tablet (768px) → desktop
     deviceSizes: [360, 428, 640, 768, 1024, 1280, 1920],
@@ -81,7 +77,7 @@ const nextConfig = {
 
   poweredByHeader: false,
 
-  // ── HTTP Caching & Security Headers ──────────────────────────────────────────
+  // ── Security Headers ──────────────────────────────────────────
   async headers() {
     const securityHeaders = [
       { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
@@ -111,33 +107,6 @@ const nextConfig = {
       {
         source: '/:path*',
         headers: securityHeaders,
-      },
-      {
-        source: '/static/(.*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      {
-        source: '/images/(.*)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      {
-        source: '/:path*.(png|jpg|jpeg|svg|webp|avif|ico|woff|woff2)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
       },
     ];
   },

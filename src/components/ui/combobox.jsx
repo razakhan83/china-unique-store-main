@@ -4,7 +4,6 @@ import * as React from "react"
 import { Combobox as ComboboxPrimitive } from "@base-ui/react"
 
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
 import {
   InputGroup,
   InputGroupAddon,
@@ -19,6 +18,7 @@ function ComboboxValue(props) {
   return <ComboboxPrimitive.Value data-slot="combobox-value" {...props} />
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxTrigger({ className, children, ...props }) {
   return (
     <ComboboxPrimitive.Trigger
@@ -32,6 +32,7 @@ function ComboboxTrigger({ className, children, ...props }) {
   )
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxClear({ className, ...props }) {
   return (
     <ComboboxPrimitive.Clear
@@ -45,6 +46,7 @@ function ComboboxClear({ className, ...props }) {
   )
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxInput({
   className,
   inputClassName,
@@ -79,6 +81,7 @@ function ComboboxInput({
   )
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxContent({
   className,
   side = "bottom",
@@ -112,6 +115,7 @@ function ComboboxContent({
   )
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxList({ className, ...props }) {
   return (
     <ComboboxPrimitive.List
@@ -125,6 +129,7 @@ function ComboboxList({ className, ...props }) {
   )
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxItem({ className, children, ...props }) {
   return (
     <ComboboxPrimitive.Item
@@ -145,10 +150,12 @@ function ComboboxItem({ className, children, ...props }) {
   )
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxGroup({ className, ...props }) {
   return <ComboboxPrimitive.Group data-slot="combobox-group" className={cn(className)} {...props} />
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxLabel({ className, ...props }) {
   return (
     <ComboboxPrimitive.GroupLabel
@@ -163,6 +170,7 @@ function ComboboxCollection(props) {
   return <ComboboxPrimitive.Collection data-slot="combobox-collection" {...props} />
 }
 
+/** @param {Record<string, any>} props */
 function ComboboxEmpty({ className, ...props }) {
   return (
     <ComboboxPrimitive.Empty

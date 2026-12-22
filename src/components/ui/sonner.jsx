@@ -3,6 +3,7 @@
 
 import { Toaster as Sonner } from "sonner"
 
+/** @param {Record<string, any>} props */
 function Toaster({ ...props }) {
   return (
     <Sonner

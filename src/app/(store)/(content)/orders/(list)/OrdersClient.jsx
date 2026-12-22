@@ -1,26 +1,19 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
-import { 
+import { useState, useEffect, useMemo } from 'react';
+import { useLocalStorage, useMounted } from '@/hooks/useClientState';
+import {
   Package,
   MessageSquare,
-  ChevronDown,
-  ShoppingBag,
   Clock,
   CalendarDays,
   ClipboardCheck,
-  Settings,
   Truck,
-  MapPin,
   CheckCircle2,
-  PackageCheck,
   Star,
   X,
   Camera,
-  Copy,
-  Check,
-  BadgeCheck
+  BadgeCheck,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -35,22 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog';
 
-const ReviewModal = dynamic(() => import('@/components/ReviewModal'));
 import NocTrackingModal from '@/components/NocTrackingModal';
 import { normalizeOrderStatus } from '@/lib/order-status';
 import { cn } from '@/lib/utils';
@@ -196,109 +180,6 @@ const ProgressTracker = ({ status }) => {
   );
 };
 
-const DeliveredStamp = ({ className }) => (
-  <div className={cn("flex items-center justify-center rotate-[-10deg] pointer-events-none select-none", className)}>
-    <div className="relative border-[2.5px] md:border-[4px] border-primary text-primary px-2.5 py-1 md:px-4 md:py-2 rounded-[10px] md:rounded-[14px] flex items-center gap-1.5 md:gap-2 opacity-95 shadow-sm bg-white/60">
-      <BadgeCheck className="size-4 md:size-6" strokeWidth={2.5} />
-      <span className="font-black text-xs md:text-[17px] tracking-widest uppercase leading-none mt-0.5" style={{ WebkitTextStroke: '0.5px currentColor' }}>DELIVERED</span>
-    </div>
-  </div>
-);
-
-const TrackingTimeline = ({ order, mounted }) => {
-  const steps = [
-    { label: 'Order Confirmed', key: 'Order Confirmed' },
-    { label: 'In Process', key: 'In Process' },
-    { label: 'Packed', key: 'Packed' },
-    { label: 'Shipped', key: 'Shipped' },
-    { label: 'Out for delivery', key: 'Out For Delivery' },
-    { label: 'Delivered', key: 'Delivered' }
-  ];
-  
-  const norm = normalizeOrderStatus(order.status);
-  let currentIndex = steps.findIndex(s => s.key === norm);
-  const isDelivered = norm === 'Delivered';
-  if (isDelivered) currentIndex = 5;
-  
-  const createdDate = mounted ? new Date(order.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-  const updatedDate = mounted ? new Date(order.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-
-  const getStatusDate = (stepKey, index, isActive, isCompleted) => {
-    if (!mounted) return null;
-    
-    // Look for it in statusHistory if it exists
-    if (order.statusHistory && order.statusHistory.length > 0) {
-      const historyItem = order.statusHistory.find(h => normalizeOrderStatus(h.status) === stepKey);
-      if (historyItem && historyItem.timestamp) {
-        return new Date(historyItem.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-      }
-    }
-    
-    // Fallbacks if not in history
-    if (index === 0) return createdDate;
-    if (isActive || (isDelivered && index === 5)) return updatedDate;
-    
-    return null;
-  };
-
-  return (
-    <div className="flex flex-col">
-      {steps.map((step, index) => {
-        const isPast = index < currentIndex;
-        const isActive = index === currentIndex;
-        const dateToShow = getStatusDate(step.key, index, isActive, isPast);
-        const isLast = index === steps.length - 1;
-
-        return (
-          <div 
-            key={step.key} 
-            className="flex gap-5 group animate-in slide-in-from-left-4 fade-in fill-mode-both duration-500"
-            style={{ animationDelay: `${index * 150}ms` }}
-          >
-            {/* Timeline Column */}
-            <div className="flex flex-col items-center">
-              {/* Dot */}
-              <div className="relative mt-1">
-                {isActive && (
-                  <div className="absolute inset-0 bg-primary/20 rounded-full animate-ping" />
-                )}
-                <div className={cn(
-                  "size-3.5 rounded-full z-10 transition duration-500 shrink-0 relative",
-                  isPast || isDelivered ? "bg-primary shadow-sm ring-4 ring-primary/10" : 
-                  isActive ? "bg-white border-[3px] border-primary ring-4 ring-primary/20 scale-110" : "bg-border"
-                )} />
-              </div>
-              {/* Line */}
-              {!isLast && (
-                <div className={cn(
-                  "w-[2px] h-full min-h-[36px] my-1.5 transition-colors duration-500 rounded-full",
-                  isPast || (isDelivered && index < 5) ? "bg-primary" : "bg-muted"
-                )} />
-              )}
-            </div>
-            
-            {/* Content Column */}
-            <div className="flex flex-col pb-8 pt-0.5">
-              <span className={cn(
-                "text-[15px] font-bold leading-none tracking-tight transition-colors duration-500",
-                isPast || isActive || isDelivered ? "text-foreground" : "text-muted-foreground/70"
-              )}>
-                {step.label}
-              </span>
-              {dateToShow && (
-                <span className="text-[13px] font-medium text-muted-foreground mt-2 flex items-center gap-1.5 animate-in fade-in duration-500">
-                  <Clock className="size-3.5 opacity-70" />
-                  {dateToShow}
-                </span>
-              )}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-};
-
 
 export default function OrdersClient({ initialOrders, invoiceBranding }) {
   const orders = initialOrders || [];
@@ -307,21 +188,21 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
 
   const [activeTab, setActiveTab] = useState(() => (activeOrders.length > 0 ? 'not_shipped' : 'delivered'));
   const [timeFilter, setTimeFilter] = useState('past_3_months');
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [feedbackOrder, setFeedbackOrder] = useState(null);
   const [trackingOrder, setTrackingOrder] = useState(null);
-  const [reviewedOrders, setReviewedOrders] = useState([]);
-
-  useEffect(() => {
-    setMounted(true);
-    const stored = JSON.parse(localStorage.getItem('reviewedOrders') || '[]');
-    setReviewedOrders(stored);
-  }, []);
+  const [storedReviewedOrders, setStoredReviewedOrders] = useLocalStorage('reviewedOrders');
+  const reviewedOrders = useMemo(() => {
+    try {
+      const parsed = JSON.parse(storedReviewedOrders || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [storedReviewedOrders]);
 
   const handleFeedbackSuccess = (orderId) => {
-    const newReviewed = [...reviewedOrders, orderId];
-    setReviewedOrders(newReviewed);
-    localStorage.setItem('reviewedOrders', JSON.stringify(newReviewed));
+    setStoredReviewedOrders(JSON.stringify([...reviewedOrders, orderId]));
   };
 
   // Auto-popup logic for delivered orders on visit
@@ -345,18 +226,19 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
       });
 
       if (unreviewedDeliveredOrder && !feedbackOrder && !trackingOrder) {
-        setFeedbackOrder(unreviewedDeliveredOrder);
+        const timer = setTimeout(() => setFeedbackOrder(unreviewedDeliveredOrder), 0);
+        return () => clearTimeout(timer);
       }
     }
   }, [mounted, deliveredOrders, feedbackOrder, trackingOrder, reviewedOrders]);
   
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
+  const currentYear = now.getFullYear();
   const prevYear = currentYear - 1;
 
   const filteredDeliveredOrders = deliveredOrders.filter(order => {
     if (timeFilter === 'all') return true;
-    const orderDate = new Date(order.createdAt || order.updatedAt || Date.now());
-    const now = new Date();
+    const orderDate = new Date(order.createdAt || order.updatedAt || now);
     if (timeFilter === 'past_30_days') {
       return (now.getTime() - orderDate.getTime()) <= 30 * 24 * 60 * 60 * 1000;
     }
@@ -457,7 +339,6 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
               const norm = normalizeOrderStatus(order.status);
               const itemCount = order.items.reduce((acc, item) => acc + item.quantity, 0);
               const statusDetails = getOrderStatusDetails(order.status);
-              const StatusIcon = statusDetails.icon;
               
               return (
                 <div key={order._id} className="rounded-xl border border-border bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">

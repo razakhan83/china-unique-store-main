@@ -153,6 +153,3 @@ export function getCategoryColorByIndex(index) {
   return PALETTES[Math.abs(index) % PALETTES.length];
 }
 
-export function getAllCategoryColors() {
-  return { ...CATEGORY_COLOR_MAP };
-}

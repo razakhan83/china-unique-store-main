@@ -1008,7 +1008,7 @@ export default function OrderDetailView({
                 <div className="sm:col-span-2 space-y-1.5 pt-2 border-t border-border">
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Order Notes</span>
                   <p className="text-sm text-foreground bg-muted/30 border-l-2 border-border pl-3.5 py-1.5 leading-relaxed italic">
-                    "{order.notes}"
+                    &quot;{order.notes}&quot;
                   </p>
                 </div>
               )}
@@ -1097,7 +1097,7 @@ export default function OrderDetailView({
                               <span>
                                 <strong className="text-foreground font-medium">{vendor.name}</strong>
                                 {vendor.shopNumber && <span className="ml-1.5">(Shop: {vendor.shopNumber})</span>}
-                                {vendor.vendorProductName && <span className="ml-1.5 italic">"{vendor.vendorProductName}"</span>}
+                                {vendor.vendorProductName && <span className="ml-1.5 italic">&quot;{vendor.vendorProductName}&quot;</span>}
                               </span>
                               <span className="font-mono font-medium text-foreground">
                                 {vendor.vendorPrice != null ? `Rs. ${Number(vendor.vendorPrice).toLocaleString('en-PK')}` : '—'}

@@ -8,30 +8,38 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
+/** Shorter slide, for panels that are opened often. */
+const quickSheetClass = "duration-250 data-ending-style:duration-200"
+
+/** @param {Record<string, any>} props */
 function Sheet({
   ...props
 }) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function SheetTrigger({
   ...props
 }) {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function SheetClose({
   ...props
 }) {
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function SheetPortal({
   ...props
 }) {
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function SheetOverlay({
   className,
   ...props
@@ -47,6 +55,7 @@ function SheetOverlay({
   );
 }
 
+/** @param {Record<string, any>} props */
 function SheetContent({
   className,
   overlayClassName,
@@ -54,10 +63,11 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   closeButtonClassName,
+  keepMounted = false,
   ...props
 }) {
   return (
-    <SheetPortal>
+    <SheetPortal keepMounted={keepMounted}>
       <SheetOverlay className={overlayClassName} />
       <SheetPrimitive.Popup
         data-slot="sheet-content"
@@ -83,6 +93,7 @@ function SheetContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function SheetHeader({
   className,
   ...props
@@ -95,6 +106,7 @@ function SheetHeader({
   );
 }
 
+/** @param {Record<string, any>} props */
 function SheetFooter({
   className,
   ...props
@@ -107,6 +119,7 @@ function SheetFooter({
   );
 }
 
+/** @param {Record<string, any>} props */
 function SheetTitle({
   className,
   ...props
@@ -119,6 +132,7 @@ function SheetTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function SheetDescription({
   className,
   ...props
@@ -132,6 +146,7 @@ function SheetDescription({
 }
 
 export {
+  quickSheetClass,
   Sheet,
   SheetTrigger,
   SheetClose,

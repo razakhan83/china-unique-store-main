@@ -198,7 +198,7 @@ export default async function StoreCustomPage({ page, storeName = SITE_NAME, wha
                 width={150}
                 height={115}
                 className="h-auto w-[130px] sm:w-[150px] object-contain opacity-95 select-none"
-                priority
+                preload
               />
             </div>
           )}

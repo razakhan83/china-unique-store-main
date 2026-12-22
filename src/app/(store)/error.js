@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 
-export default function StoreError({ error, reset }) {
+export default function StoreError({ error, retry }) {
   useEffect(() => {
     console.error('Store route error:', error);
   }, [error]);
@@ -18,7 +18,7 @@ export default function StoreError({ error, reset }) {
           width={220}
           height={160}
           className="h-auto w-[180px] sm:w-[220px] object-contain"
-          priority
+          preload
         />
       </div>
 
@@ -33,7 +33,7 @@ export default function StoreError({ error, reset }) {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <button 
           type="button"
-          onClick={() => reset()} 
+          onClick={() => retry()} 
           className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-none transition active:scale-[0.98] cursor-pointer"
         >
           Try Again

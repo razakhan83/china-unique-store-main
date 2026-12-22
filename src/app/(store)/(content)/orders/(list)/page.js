@@ -8,7 +8,6 @@ import { authOptions } from '@/lib/auth';
 import { getStoreSettings, getUserOrders } from '@/lib/data';
 import { getSiteUrl } from '@/lib/siteUrl';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import GuestOrderLookupForm from '@/components/GuestOrderLookupForm';
 import {
   Empty,
@@ -19,6 +18,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import LinkOrdersForm from '@/components/LinkOrdersForm';
+import OrdersPageSkeleton from '@/components/OrdersPageSkeleton';
 import OrdersClient from './OrdersClient';
 
 export const metadata = {
@@ -33,91 +33,6 @@ export default function OrdersPage() {
         <OrdersContent />
       </div>
     </Suspense>
-  );
-}
-
-function OrdersPageSkeleton() {
-  return (
-    <main className="min-h-screen bg-white pb-16 pt-8">
-      <div className="container mx-auto max-w-7xl px-4">
-        <div className="flex flex-col lg:flex-row gap-8 items-start w-full animate-pulse">
-          {/* Left Column (Main Content) */}
-          <div className="w-full lg:flex-1 flex flex-col min-w-0">
-            {/* Header */}
-            <div className="flex items-center gap-3 mb-6">
-              <div className="h-9 w-44 bg-border rounded-lg" />
-              <div className="h-6 w-10 bg-muted rounded-full" />
-            </div>
-
-            {/* Tabs & Filter Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <div className="flex p-1 bg-muted rounded-xl w-max gap-1">
-                <div className="h-9 w-32 rounded-lg bg-white shadow-sm" />
-                <div className="h-9 w-36 rounded-lg bg-border/60" />
-              </div>
-              <div className="h-10 w-40 rounded-xl bg-muted" />
-            </div>
-
-            {/* Orders Cards List */}
-            <div className="space-y-6">
-              {[1, 2].map((card) => (
-                <div key={card} className="rounded-xl border border-border bg-white shadow-sm overflow-hidden flex flex-col">
-                  <div className="bg-muted px-4 sm:px-6 py-4 border-b border-border flex flex-col sm:flex-row justify-between sm:items-center gap-4">
-                    <div className="flex gap-8 sm:gap-16">
-                      <div className="space-y-1.5">
-                        <div className="h-3 w-20 bg-border rounded" />
-                        <div className="h-4 w-28 bg-border rounded" />
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="h-3 w-12 bg-border rounded" />
-                        <div className="h-4 w-20 bg-border rounded" />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5 sm:text-right">
-                      <div className="h-4 w-36 bg-border rounded sm:ml-auto" />
-                      <div className="h-3 w-24 bg-border rounded sm:ml-auto" />
-                    </div>
-                  </div>
-                  <div className="p-6 space-y-6">
-                    <div className="space-y-1.5">
-                      <div className="h-5 w-44 bg-border rounded" />
-                      <div className="h-3.5 w-60 bg-border rounded" />
-                    </div>
-                    <div className="py-2">
-                      <div className="h-2 w-full rounded-full bg-border" />
-                    </div>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-2">
-                      <div className="flex items-center gap-4 min-w-0 flex-1">
-                        <div className="size-16 sm:size-20 rounded-xl bg-border shrink-0" />
-                        <div className="space-y-2 min-w-0 flex-1">
-                          <div className="h-4 w-48 sm:w-72 bg-border rounded" />
-                          <div className="h-3 w-24 bg-border rounded" />
-                          <div className="h-3.5 w-20 bg-border rounded" />
-                        </div>
-                      </div>
-                      <div className="flex sm:flex-col gap-2 w-full sm:w-44 shrink-0">
-                        <div className="h-9 w-full rounded-xl bg-border" />
-                        <div className="h-9 w-full rounded-xl bg-border" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right Column (Sidebar) */}
-          <div className="w-full lg:w-80 shrink-0">
-            <div className="rounded-2xl border border-border bg-muted p-6 space-y-4">
-              <div className="h-5 w-32 bg-border rounded" />
-              <div className="h-3.5 w-full bg-border rounded" />
-              <div className="h-3.5 w-4/5 bg-border rounded" />
-              <div className="h-11 w-full rounded-xl bg-primary/20" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
   );
 }
 

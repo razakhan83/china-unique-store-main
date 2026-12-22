@@ -4,13 +4,14 @@ import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 
 import { useCartActions } from '@/context/CartContext';
-import { useWishlist } from '@/context/WishlistContext';
+import { useIsWishlistLoading, useWishlistCount } from '@/context/WishlistContext';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export default function MyWishlistButton({ className, isMobile = false, iconOnly = false }) {
   const { setIsSidebarOpen } = useCartActions() || {};
-  const { wishlistCount = 0, isLoading = false } = useWishlist() || {};
+  const wishlistCount = useWishlistCount();
+  const isLoading = useIsWishlistLoading();
   const router = useRouter();
 
   function handleClick() {

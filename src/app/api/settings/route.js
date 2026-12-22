@@ -237,9 +237,9 @@ export async function PUT(req) {
             { new: true, upsert: true, runValidators: true }
         ).lean();
 
-                revalidateTag('home-page-v3');
+                revalidateTag('home-page-v3', { expire: 0 });
 revalidateTag('settings', 'max');
-        revalidateTag('home-sections');
+        revalidateTag('home-sections', { expire: 0 });
         revalidatePath('/');
 
         return NextResponse.json({ success: true, data: serializeAdminSettings(settings) });

@@ -426,8 +426,8 @@ export async function POST(request) {
 
     if (changedCount > 0) {
       try {
-        revalidateTag('orders');
-        revalidateTag('admin-dashboard');
+        revalidateTag('orders', { expire: 0 });
+        revalidateTag('admin-dashboard', { expire: 0 });
         revalidatePath('/admin/orders');
       } catch (revErr) {
         console.error('Error revalidating orders cache after NOC sync:', revErr);

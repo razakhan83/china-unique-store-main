@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useLocalStorage } from '@/hooks/useClientState';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useSWR from 'swr';
@@ -37,20 +38,12 @@ const fetcher = (url) => fetch(url).then((res) => res.json());
 export default function AdminNotificationCenter() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [liveEnabled, setLiveEnabled] = useState(true);
+  const [storedLiveEnabled, setStoredLiveEnabled] = useLocalStorage('adminLiveNotifications');
+  const liveEnabled = storedLiveEnabled === null || storedLiveEnabled === 'true';
   const lastPoppedTimeRef = useRef(null);
 
-  // Initialize live enabled state from local storage
-  useEffect(() => {
-    const stored = localStorage.getItem('adminLiveNotifications');
-    if (stored !== null) {
-      setLiveEnabled(stored === 'true');
-    }
-  }, []);
-
   const handleLiveToggle = (checked) => {
-    setLiveEnabled(checked);
-    localStorage.setItem('adminLiveNotifications', String(checked));
+    setStoredLiveEnabled(String(checked));
     if (checked) {
       toast.success('Live notifications enabled', { position: 'top-right' });
     } else {
@@ -71,6 +64,29 @@ export default function AdminNotificationCenter() {
   const notifications = data?.success ? data.data : [];
   const loading = isLoading && !data;
   const unreadCount = notifications.filter((n) => !n.isRead).length;
+
+  const markAsRead = useCallback(async (id) => {
+    try {
+      // Optimistic update
+      mutate(
+        (current) => current?.data
+          ? { ...current, data: current.data.map((n) => (n._id === id ? { ...n, isRead: true } : n)) }
+          : current,
+        false
+      );
+      
+      const res = await fetch('/api/admin/notifications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      
+      // Revalidate
+      mutate();
+    } catch (error) {
+      console.error('Failed to mark notification as read', error);
+    }
+  }, [mutate]);
 
   // Detect new notifications and show toast
   useEffect(() => {
@@ -164,32 +180,11 @@ export default function AdminNotificationCenter() {
         }
       }
     }
-  }, [data, liveEnabled, router]);
+  }, [data, liveEnabled, markAsRead, router]);
 
   async function handleRefresh() {
     await mutate();
     toast.success('Notifications refreshed', { position: 'top-right' });
-  }
-
-  async function markAsRead(id) {
-    try {
-      // Optimistic update
-      mutate(
-        { ...data, data: notifications.map((n) => (n._id === id ? { ...n, isRead: true } : n)) },
-        false
-      );
-      
-      const res = await fetch('/api/admin/notifications', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
-      
-      // Revalidate
-      mutate();
-    } catch (error) {
-      console.error('Failed to mark notification as read', error);
-    }
   }
 
   async function markAllRead() {

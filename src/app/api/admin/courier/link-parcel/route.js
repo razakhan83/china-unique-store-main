@@ -98,8 +98,8 @@ export async function POST(request) {
     await syncOrderStock(order._id, { publishing: wasDraft });
 
     try {
-      revalidateTag('orders');
-      revalidateTag('admin-dashboard');
+      revalidateTag('orders', { expire: 0 });
+      revalidateTag('admin-dashboard', { expire: 0 });
       revalidatePath('/admin/orders');
       revalidatePath(`/admin/orders/${order._id}`);
     } catch (revErr) {

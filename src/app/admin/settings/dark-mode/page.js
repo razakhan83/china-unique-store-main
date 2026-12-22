@@ -20,7 +20,7 @@ export default async function DarkModeSettingsPage() {
             width={200}
             height={160}
             className="h-auto w-[180px] sm:w-[220px] object-contain select-none opacity-95"
-            priority
+            preload
           />
         </div>
         <div className="text-center max-w-sm">

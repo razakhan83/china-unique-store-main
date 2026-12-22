@@ -19,6 +19,7 @@ const alertVariants = cva(
   }
 )
 
+/** @param {Record<string, any>} props */
 function Alert({
   className,
   variant,
@@ -33,6 +34,7 @@ function Alert({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AlertTitle({
   className,
   ...props
@@ -48,6 +50,7 @@ function AlertTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AlertDescription({
   className,
   ...props
@@ -63,6 +66,7 @@ function AlertDescription({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AlertAction({
   className,
   ...props

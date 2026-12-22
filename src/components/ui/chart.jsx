@@ -27,6 +27,7 @@ function useChart() {
   return context
 }
 
+/** @param {Record<string, any>} props */
 function ChartContainer({
   id,
   className,
@@ -90,6 +91,7 @@ return color ? `  --color-${key}: ${color};` : null
 
 const ChartTooltip = RechartsPrimitive.Tooltip
 
+/** @param {Record<string, any>} props */
 function ChartTooltipContent({
   active,
   payload,
@@ -226,6 +228,7 @@ function ChartTooltipContent({
 
 const ChartLegend = RechartsPrimitive.Legend
 
+/** @param {Record<string, any>} props */
 function ChartLegendContent({
   className,
   hideIcon = false,

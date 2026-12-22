@@ -1,74 +1,18 @@
-import Link from 'next/link';
-import Image from 'next/image';
+import MarqueeRows from '@/components/home/MarqueeRows';
+import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { getProductsList } from '@/lib/data';
-import { optimizeCloudinaryUrl, CLOUDINARY_IMAGE_PRESETS } from '@/lib/cloudinaryImage';
-import MarqueeTrack from '@/components/home/MarqueeTrack';
-
-function MarqueeCard({ product }) {
-  const primaryImage = product.Images?.[0]?.url;
-  // Speed optimization: Use productGalleryThumb (240px width) instead of productCard (380px width)
-  const imageSrc = primaryImage ? optimizeCloudinaryUrl(primaryImage, CLOUDINARY_IMAGE_PRESETS.productGalleryThumb) : '';
-
-  return (
-    <Link 
-      href={`/products/${product.slug || product.id}`}
-      prefetch={false}
-      className="block relative aspect-[4/5] rounded-xl overflow-hidden bg-card border border-border/40 shadow-sm hover:shadow-md hover:-translate-y-1 hover:scale-[1.02] transition-[transform,box-shadow,border-color,opacity] duration-300 w-[120px] sm:w-[150px] md:w-[180px] shrink-0 group/card flex flex-col"
-    >
-      {/* Product Image Area */}
-      <div className="relative w-full aspect-square bg-white flex items-center justify-center p-2.5 shrink-0 border-b border-border/10">
-        {imageSrc ? (
-          <Image 
-            src={imageSrc} 
-            alt={product.Name || ''} 
-            fill 
-            className="object-contain p-2 transition-transform duration-500 group-hover/card:scale-105" 
-            sizes="(max-width: 640px) 25vw, 15vw" 
-            loading="lazy"
-            priority={false}
-          />
-        ) : (
-          <div className="w-full h-full bg-muted flex items-center justify-center text-muted-foreground text-xs">No Image</div>
-        )}
-      </div>
-
-      {/* Info Area */}
-      <div className="p-2 sm:p-2.5 flex-1 flex flex-col justify-center min-w-0 bg-card">
-        <p className="font-semibold text-foreground text-[10px] sm:text-xs md:text-sm line-clamp-1 group-hover/card:text-primary transition-colors text-center">
-          {product.Name}
-        </p>
-      </div>
-    </Link>
-  );
-}
-
-function MarqueeRow({ products, direction, className = '' }) {
-  const items = [...products, ...products];
-
-  return (
-    <MarqueeTrack direction={direction} className={className}>
-      {items.map((product, idx) => (
-        <MarqueeCard key={`${product.id}-${idx}`} product={product} />
-      ))}
-    </MarqueeTrack>
-  );
-}
 
 export default async function TiltedProductMarquee() {
-  const data = await getProductsList({ limit: 24, sort: 'newest' });
-  const products = data?.items || [];
+  const { items } = await getProductsList({ limit: 24, sort: 'newest' });
+  if (items.length === 0) return null;
 
-  if (!products || products.length === 0) return null;
-
-  // Split products into 3 rows
-  const row1 = [];
-  const row2 = [];
-  const row3 = [];
-  
-  products.forEach((p, i) => {
-    if (i % 3 === 0) row1.push(p);
-    else if (i % 3 === 1) row2.push(p);
-    else row3.push(p);
+  const products = items.map((product) => {
+    const image = product.Images[0]?.url;
+    return {
+      slug: product.slug || product.id,
+      name: product.Name,
+      image: image ? optimizeCloudinaryUrl(image, CLOUDINARY_IMAGE_PRESETS.productGalleryThumb) : '',
+    };
   });
 
   return (
@@ -95,9 +39,7 @@ export default async function TiltedProductMarquee() {
         {/* Horizontal rows container */}
         <div className="w-full overflow-hidden py-2">
           <div className="flex flex-col gap-4 md:gap-5 w-full">
-            <MarqueeRow products={row1.length > 0 ? row1 : products} direction="right" />
-            <MarqueeRow products={row2.length > 0 ? row2 : products} direction="left" />
-            <MarqueeRow className="hidden md:block" products={row3.length > 0 ? row3 : products} direction="right" />
+            <MarqueeRows products={products} />
           </div>
         </div>
       </div>

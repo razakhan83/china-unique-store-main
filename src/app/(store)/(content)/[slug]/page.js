@@ -4,32 +4,14 @@ import { notFound, redirect, permanentRedirect } from 'next/navigation';
 import StoreCustomPage from '@/components/StoreCustomPage';
 import { getStoreCustomPageBySlug, getStoreSettings } from '@/lib/data';
 import { pageMetadata } from '@/lib/siteSeo';
-
-const RESERVED_STATIC_SLUGS = new Set([
-  'faq',
-  'faqs',
-  'about-us',
-  'contact',
-  'contact-us',
-  'privacy',
-  'privacy-policy',
-  'shipping-policy',
-  'terms',
-  'terms-of-service',
-  'refund-policy',
-  'cart',
-  'categories',
-  'orders',
-  'settings',
-  'wishlist',
-]);
+import { findUrlRedirect, isStaticStoreSlug } from '@/lib/storeRoutes';
 
 export async function generateStaticParams() {
   const settings = await getStoreSettings();
   const pages = settings?.customPages || [];
   const filtered = pages
     .map((page) => ({ slug: page.slug }))
-    .filter((p) => Boolean(p.slug) && !RESERVED_STATIC_SLUGS.has(String(p.slug).toLowerCase().trim()));
+    .filter((p) => Boolean(p.slug) && !isStaticStoreSlug(p.slug));
 
   return filtered.length > 0 ? filtered : [{ slug: '__default__' }];
 }
@@ -37,7 +19,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const resolvedParams = await params;
   const slug = resolvedParams?.slug;
-  if (!slug || RESERVED_STATIC_SLUGS.has(String(slug).toLowerCase().trim())) {
+  if (!slug || isStaticStoreSlug(slug)) {
     return {};
   }
   const page = await getStoreCustomPageBySlug(slug);
@@ -61,7 +43,7 @@ export default async function DynamicCustomPage({ params }) {
   const resolvedParams = await params;
   const slug = resolvedParams?.slug;
 
-  if (!slug || RESERVED_STATIC_SLUGS.has(String(slug).toLowerCase().trim())) {
+  if (!slug || isStaticStoreSlug(slug)) {
     notFound();
   }
 
@@ -71,13 +53,7 @@ export default async function DynamicCustomPage({ params }) {
   ]);
 
   if (!page || page.isEnabled === false) {
-    const rawRedirects = Array.isArray(settings?.urlRedirects) ? settings.urlRedirects : [];
-    const normalizedSlug = String(slug || '').toLowerCase().trim();
-    const match = rawRedirects.find((r) => {
-      if (r.isEnabled === false) return false;
-      const cleanSource = String(r.sourcePath || '').trim().toLowerCase().replace(/^\/+/, '');
-      return cleanSource === normalizedSlug;
-    });
+    const match = findUrlRedirect(settings?.urlRedirects, slug);
 
     if (match?.targetPath) {
       if (match.statusCode === 302) {

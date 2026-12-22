@@ -34,6 +34,7 @@ const badgeVariants = cva(
   }
 )
 
+/** @param {Record<string, any>} props */
 function Badge({ className, variant, asChild = false, ...props }) {
   const Comp = asChild ? Slot : "span"
   return (

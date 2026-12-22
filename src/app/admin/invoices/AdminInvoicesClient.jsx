@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import Link from 'next/link';
 import InvoiceFormClient from './InvoiceFormClient';
 import {
@@ -46,16 +47,17 @@ export default function AdminInvoicesClient({ initialData }) {
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [showNewPanel, setShowNewPanel] = useState(false);
 
   // Selection
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
 
-  const fetchInvoices = useCallback(async () => {
+  useOnChange(`${page}|${statusFilter}|${search}`, () => setIsLoading(true));
+
+  const loadInvoices = useCallback(async () => {
     try {
-      setIsLoading(true);
       const params = new URLSearchParams({
         page: String(page),
         limit: '20',
@@ -78,9 +80,17 @@ export default function AdminInvoicesClient({ initialData }) {
     }
   }, [page, statusFilter, search]);
 
+  const fetchInvoices = () => {
+    setIsLoading(true);
+    return loadInvoices();
+  };
+
   useEffect(() => {
-    fetchInvoices();
-  }, [fetchInvoices]);
+    async function loadForFilters() {
+      await loadInvoices();
+    }
+    loadForFilters();
+  }, [loadInvoices]);
 
   const toggleSelectAll = () => {
     if (selectedIds.length === invoices.length) {

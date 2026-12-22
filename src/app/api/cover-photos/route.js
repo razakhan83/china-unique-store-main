@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { hasPermission } from '@/lib/permissions';
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
@@ -94,9 +94,9 @@ export async function PUT(req) {
     ).lean();
 
     coverPhoto._id = coverPhoto._id.toString();
-    revalidateTag('home-page-v3');
+    revalidateTag('home-page-v3', { expire: 0 });
     revalidateTag('cover-photos', 'max');
-    revalidateTag('home-sections');
+    revalidateTag('home-sections', { expire: 0 });
     revalidatePath('/');
 
     return NextResponse.json({ success: true, data: coverPhoto });

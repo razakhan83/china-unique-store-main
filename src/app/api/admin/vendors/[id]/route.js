@@ -82,8 +82,8 @@ export async function PUT(request, { params }) {
       }
     );
 
-    revalidateTag('products');
-    revalidateTag('admin-dashboard');
+    revalidateTag('products', { expire: 0 });
+    revalidateTag('admin-dashboard', { expire: 0 });
     revalidatePath('/admin/settings');
     revalidatePath('/admin/products');
     revalidatePath('/products');
@@ -120,8 +120,8 @@ export async function DELETE(_request, { params }) {
     );
     await Vendor.findByIdAndDelete(id);
 
-    revalidateTag('products');
-    revalidateTag('admin-dashboard');
+    revalidateTag('products', { expire: 0 });
+    revalidateTag('admin-dashboard', { expire: 0 });
     revalidatePath('/admin/settings');
     revalidatePath('/admin/products');
     revalidatePath('/products');

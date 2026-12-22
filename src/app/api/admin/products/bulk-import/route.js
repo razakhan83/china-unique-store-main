@@ -1,3 +1,4 @@
+import { Readable } from 'node:stream';
 import { NextResponse } from 'next/server';
 import { requireApiAdmin } from '@/lib/requireAdmin';
 import mongooseConnect from '@/lib/mongooseConnect';
@@ -32,7 +33,7 @@ export async function POST(req) {
         
         const fileName = file.name.toLowerCase();
         if (fileName.endsWith('.csv')) {
-            await workbook.csv.read(buffer);
+            await workbook.csv.read(Readable.from([buffer]));
         } else if (fileName.endsWith('.xlsx')) {
             await workbook.xlsx.load(buffer);
         } else {
@@ -148,10 +149,10 @@ export async function POST(req) {
 
         await Product.insertMany(productsToInsert);
 
-        revalidateTag('products');
-        revalidateTag('admin-dashboard');
-        revalidateTag('categories');
-        revalidateTag('home-sections');
+        revalidateTag('products', { expire: 0 });
+        revalidateTag('admin-dashboard', { expire: 0 });
+        revalidateTag('categories', { expire: 0 });
+        revalidateTag('home-sections', { expire: 0 });
         revalidatePath('/admin/products');
 
         return NextResponse.json({ 

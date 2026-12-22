@@ -6,6 +6,7 @@ import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { cn } from "@/lib/utils";
 
+/** @param {Record<string, any>} props */
 function RadioGroup({ className, ...props }) {
   return (
     <RadioGroupPrimitive
@@ -16,6 +17,7 @@ function RadioGroup({ className, ...props }) {
   );
 }
 
+/** @param {Record<string, any>} props */
 function RadioGroupItem({ className, ...props }) {
   return (
     <RadioPrimitive.Root

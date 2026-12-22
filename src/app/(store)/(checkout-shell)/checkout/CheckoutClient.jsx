@@ -2,36 +2,30 @@
 
 import { scrollBehavior } from '@/lib/motion';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
   Check,
   ChevronDown,
   ChevronLeft,
-  Copy,
   Loader2,
-  Lock,
   Plus,
   Minus,
   Trash2,
   AlertTriangle,
   ShoppingBag,
   Tag,
-  Truck,
   Banknote,
-  HelpCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { getLastOrderDetailsAction, submitOrderAction, validateCouponAction } from '@/app/actions';
 
-import AuthModal from '@/components/AuthModal';
 import OrderSuccessModal from '@/components/OrderSuccessModal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import StoreLogo from '@/components/StoreLogo';
 import CheckoutPageSkeleton from '@/components/CheckoutPageSkeleton';
 import {
@@ -53,22 +47,12 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty';
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
+import { Field, FieldError, FieldGroup } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useCartActions, useCartItems } from '@/context/CartContext';
 import { PAKISTAN_CITIES } from '@/lib/cities';
 import { trackInitiateCheckoutEvent, trackPurchaseEvent } from '@/lib/clientTracking';
-import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import { getPrimaryProductImage } from '@/lib/productImages';
 import { cn } from '@/lib/utils';
 import { calculateCheckoutPricing } from '@/lib/checkoutPricing';
@@ -327,7 +311,6 @@ function OrderSummaryContent({
                     alt={item.Name || item.name}
                     fill
                     className="object-cover"
-                    {...getBlurPlaceholderProps(getPrimaryProductImage(item).blurDataURL)}
                   />
                 ) : null}
               </div>
@@ -508,6 +491,7 @@ function OrderSummaryContent({
 
 export default function CheckoutClient({ settings }) {
   const router = useRouter();
+  const openSignIn = () => router.push('/auth/signin?callbackUrl=%2Fcheckout');
   const { data: session, status } = useSession();
   const { cart, isInitialized } = useCartItems();
   const { clearCart, addToCart, removeFromCart, updateQuantity } = useCartActions();
@@ -557,8 +541,6 @@ export default function CheckoutClient({ settings }) {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [orderState, setOrderState] = useState({ orderId: '', whatsappUrl: '' });
-  const [copied, setCopied] = useState(false);
-  const [showAuthModal, setShowAuthModal] = useState(false);
   const [hasTrackedCheckoutView, setHasTrackedCheckoutView] = useState(false);
   const [citySearch, setCitySearch] = useState('');
   const submissionLockRef = useRef(false);
@@ -719,7 +701,7 @@ export default function CheckoutClient({ settings }) {
     hasFreeDeliveryProduct,
     items: cart,
   });
-  const { shipping, total, isFreeShipping, freeShippingThreshold, isKarachi, isCitySelected, discountAmount } = pricing;
+  const { total } = pricing;
 
   useEffect(() => {
     if (hasTrackedCheckoutView || cart.length === 0) return;
@@ -965,30 +947,11 @@ export default function CheckoutClient({ settings }) {
     setCouponError('');
   }
 
-  function copyToClipboard() {
-    if (orderState.orderId) {
-      navigator.clipboard.writeText(orderState.orderId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }
-
   function handleModalClose() {
     clearStoredSuccessfulOrder();
     idempotencyKeyRef.current = createIdempotencyKey();
     setOrderState({ orderId: '', whatsappUrl: '' });
-    window.location.assign('/');
-  }
-
-  function handleViewOrders() {
-    clearStoredSuccessfulOrder();
-    idempotencyKeyRef.current = createIdempotencyKey();
-    setOrderState({ orderId: '', whatsappUrl: '' });
-    if (session) {
-      router.push('/orders');
-    } else {
-      setShowAuthModal(true);
-    }
+    router.push('/');
   }
 
   function handlePlaceOrder(event) {
@@ -1088,7 +1051,7 @@ export default function CheckoutClient({ settings }) {
                 width={150}
                 height={150}
                 className="h-auto w-[150px] select-none"
-                priority={true}
+                preload
               />
             </div>
             <EmptyTitle className="text-2xl font-bold text-foreground [text-wrap:balance]">Your cart is empty</EmptyTitle>
@@ -1166,7 +1129,6 @@ export default function CheckoutClient({ settings }) {
         </div>
       </div>
 
-      <AuthModal open={showAuthModal} onOpenChange={setShowAuthModal} callbackUrl="/checkout" />
 
       {/* ══════════════════════════════════════════════
           MOBILE ORDER SUMMARY ACCORDION
@@ -1216,7 +1178,7 @@ export default function CheckoutClient({ settings }) {
                   <button
                     type="button"
                     className="text-[0.82rem] font-semibold text-primary hover:underline hover:opacity-80 transition cursor-pointer"
-                    onClick={() => setShowAuthModal(true)}
+                    onClick={() => openSignIn()}
                   >
                     Log in
                   </button>
@@ -1243,10 +1205,10 @@ export default function CheckoutClient({ settings }) {
 
                 {!session?.user && (
                   <div 
-                    onClick={() => setShowAuthModal(true)}
+                    onClick={() => openSignIn()}
                     role="button"
                     tabIndex={0}
-                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setShowAuthModal(true)}
+                    onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && openSignIn()}
                     className={styles.checkboxRow}
                   >
                     <input
@@ -1557,11 +1519,11 @@ export default function CheckoutClient({ settings }) {
 
             {/* Footer links */}
             <div className={styles.trustLinks}>
-              <a href="/refund-policy" className={styles.trustLink}>Refund policy</a>
-              <a href="/shipping-policy" className={styles.trustLink}>Shipping</a>
-              <a href="/privacy-policy" className={styles.trustLink}>Privacy policy</a>
-              <a href="/terms-of-service" className={styles.trustLink}>Terms of service</a>
-              <a href="/contact-us" className={styles.trustLink}>Contact</a>
+              <Link href="/refund-policy" className={styles.trustLink}>Refund policy</Link>
+              <Link href="/shipping-policy" className={styles.trustLink}>Shipping</Link>
+              <Link href="/privacy-policy" className={styles.trustLink}>Privacy policy</Link>
+              <Link href="/terms-of-service" className={styles.trustLink}>Terms of service</Link>
+              <Link href="/contact-us" className={styles.trustLink}>Contact</Link>
             </div>
           </div>
         </div>

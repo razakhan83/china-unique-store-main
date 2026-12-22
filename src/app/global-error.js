@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 
-export default function GlobalError({ error, unstable_retry }) {
+export default function GlobalError({ error, retry }) {
   useEffect(() => {
     console.error(error);
     if (
@@ -34,7 +34,7 @@ export default function GlobalError({ error, unstable_retry }) {
             </p>
           </div>
           <button
-            onClick={() => (typeof unstable_retry === 'function' ? unstable_retry() : window.location.reload())}
+            onClick={() => retry()}
             className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-all duration-200 hover:bg-muted active:scale-[0.98]"
           >
             <RotateCcw className="size-4" />

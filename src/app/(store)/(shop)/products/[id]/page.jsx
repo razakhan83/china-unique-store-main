@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 
 import CategoryProductSlider from '@/components/CategoryProductSlider';
 import ProductCard from '@/components/ProductCard';
-import ProductActions, { ProductSocialActions, ProductWhatsAppOrderButton, ProductWhatsAppTextLink } from '@/components/ProductActions';
+import ProductActions, { ProductSocialActions, ProductWhatsAppTextLink } from '@/components/ProductActions';
 import ProductDescription from '@/components/ProductDescription';
 import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
 import Link from 'next/link';
@@ -13,7 +13,6 @@ import ProductGallery from '@/components/ProductGallery';
 import ProductViewTracking from '@/components/ProductViewTracking';
 import ProductMetaTags from './ProductMetaTags';
 import ProductReviews from '@/components/ProductReviews';
-import MobileBackButton from '@/components/MobileBackButton';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -23,7 +22,6 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
-import { Separator } from '@/components/ui/separator';
 import { getProductBySlug, getProductPrerenderParams, getProductReviewSummary, getRelatedProducts, getStoreSettings } from '@/lib/data';
 import { getProductCategories } from '@/lib/productCategories';
 import { formatRichTextDescriptionHtml, stripHtmlTags } from '@/lib/richText';
@@ -33,7 +31,8 @@ import { getProductSocialShareImage } from '@/lib/cloudinaryImage';
 
 import { formatPrice, getSellingPrice, getComparePrice } from '@/lib/pricing';
 const siteUrl = getSiteUrl();
-const PRODUCT_PRERENDER_LIMIT = 48;
+// Every product, with room to grow. Pages beyond this are built on their first visit.
+const PRODUCT_PRERENDER_LIMIT = 200;
 const EMPTY_REVIEW_SUMMARY = {
   averageRating: 0,
   reviewCount: 0,
@@ -211,15 +210,30 @@ function getProductJsonLd({ product, reviewSummary = null }) {
   };
 }
 
-async function getProductPageData(slug) {
-  const product = await getProductBySlug(slug);
-  if (!product) return null;
-
-  const settings = await getStoreSettings();
-
+/** The fields the buttons, cart and wishlist use. Descriptions and SEO text stay on the server. */
+function getClientProduct(product) {
   return {
-    product,
-    settings,
+    id: product.id,
+    _id: product._id,
+    slug: product.slug,
+    Name: product.Name,
+    Price: product.Price,
+    compareAtPrice: product.compareAtPrice,
+    Category: product.Category,
+    Images: product.Images.slice(0, 2),
+    StockStatus: product.StockStatus,
+    showOnStore: product.showOnStore,
+    discountPercentage: product.discountPercentage,
+    isDiscounted: product.isDiscounted,
+    discountedPrice: product.discountedPrice,
+    discountType: product.discountType,
+    discountEndsAt: product.discountEndsAt,
+    packOptions: product.packOptions,
+    variants: product.variants,
+    tags: product.tags,
+    primaryTag: product.primaryTag,
+    isBestSelling: product.isBestSelling,
+    isFreeDelivery: product.isFreeDelivery,
   };
 }
 
@@ -244,8 +258,7 @@ async function getRelatedProductsSafe(input) {
   }
 }
 
-const getCachedProductPageData = cache(async (slug) => getProductPageData(slug));
-const getCachedProductBySlug = cache(async (slug) => getProductBySlug(slug));
+const getCachedProductBySlug = cache(getProductBySlug);
 
 export async function generateStaticParams() {
   return getProductPrerenderParams(PRODUCT_PRERENDER_LIMIT);
@@ -335,13 +348,12 @@ export async function generateMetadata({ params }) {
 
 export default async function ProductPage({ params }) {
   const { id: slug } = await params;
-  const pageData = await getProductPageData(slug);
+  const [product, settings] = await Promise.all([getCachedProductBySlug(slug), getStoreSettings()]);
 
-  if (!pageData?.product) {
+  if (!product) {
     notFound();
   }
 
-  const { product, settings } = pageData;
   const primaryCategory = getProductCategories(product)[0];
   const jsonLd = getProductJsonLd({ product, reviewSummary: null });
 
@@ -385,19 +397,6 @@ export default async function ProductPage({ params }) {
         </div>
       </Suspense>
       </div>
-    </div>
-  );
-}
-
-function ProductMobileStockTag({ isOutOfStock }) {
-  return isOutOfStock ? (
-    <div className="rounded-md border border-destructive/20 bg-destructive/10 px-2.5 py-1 text-[11px] font-bold text-destructive">
-      Out of Stock
-    </div>
-  ) : (
-    <div className="flex items-center rounded-md border border-emerald-500/20 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold tracking-wide text-emerald-600">
-      <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-      In Stock
     </div>
   );
 }
@@ -460,6 +459,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
   const price = getSellingPrice(product);
   const availability = product.StockStatus === 'In Stock' ? 'in stock' : 'out of stock';
   const compareAtPrice = getComparePrice(product);
+  const clientProduct = getClientProduct(product);
 
   return (
     <>
@@ -480,7 +480,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
 
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-8 lg:gap-12">
         <div className="w-full md:w-[50%] lg:w-[55%]">
-          <ProductGallery images={product.Images} primaryTag={product.primaryTag} product={product} />
+          <ProductGallery images={product.Images} product={clientProduct} />
         </div>
 
         <div className="w-full md:w-[50%] lg:w-[45%]">
@@ -490,7 +490,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
                 <h1 className="text-2xl md:text-3xl font-bold leading-tight tracking-tight text-foreground sm:leading-tight md:leading-tight">
                   {product.Name}
                 </h1>
-                <ProductSocialActions product={product} className="mt-0.5 shrink-0 md:hidden" />
+                <ProductSocialActions product={clientProduct} className="mt-0.5 shrink-0 md:hidden" />
               </div>
 
               <Suspense fallback={null}>
@@ -540,7 +540,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
 
             <div className="pt-2">
               <ProductActions 
-                product={product} 
+                product={clientProduct} 
                 whatsappNumber={settings.whatsappNumber} 
                 storeName={settings.storeName} 
                 basePrice={price}
@@ -548,7 +548,7 @@ function ProductHeroSection({ product, settings, categoryLabel }) {
               />
               <div className="mt-5 flex justify-center">
                 <ProductWhatsAppTextLink 
-                  product={product}
+                  product={{ Name: product.Name }}
                   whatsappNumber={settings.whatsappNumber}
                   storeName={settings.storeName}
                 />

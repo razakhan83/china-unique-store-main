@@ -1,8 +1,7 @@
 'use client';
 
-import { createContext, startTransition, useContext, useEffect, useMemo, useOptimistic, useState } from 'react';
+import { createContext, startTransition, useContext, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { ShoppingCart } from 'lucide-react';
 
 import { trackAddToCartEvent } from '@/lib/clientTracking';
 import { getSellingPrice } from '@/lib/pricing';
@@ -79,74 +78,44 @@ function mergeCartItems(currentCart, nextItem) {
   return [...currentCart, nextItem];
 }
 
-function applyOptimisticCartMutation(currentCart, mutation) {
-  if (!mutation || typeof mutation !== 'object') return currentCart;
-
-  switch (mutation.type) {
-    case 'add':
-      return mergeCartItems(currentCart, mutation.item);
-    case 'update':
-      return currentCart
-        .map((item) => {
-          if (item.id !== mutation.id) return item;
-          const nextQuantity = Math.max(0, Number(mutation.quantity || 0));
-          if (nextQuantity === 0) return null;
-          return { ...item, quantity: nextQuantity };
-        })
-        .filter(Boolean);
-    case 'remove':
-      return currentCart.filter((item) => item.id !== mutation.id);
-    case 'clear':
-      return [];
-    default:
-      return currentCart;
+function saveCart(items) {
+  try {
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify({ version: 2, items }));
+  } catch (error) {
+    console.error('Failed to persist cart to local storage', error);
   }
 }
 
-function CartProviderContent({ children }) {
+export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
   const [isInitialized, setIsInitialized] = useState(false);
   const [activeCategory, setActiveCategory] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [optimisticCart, addOptimisticCart] = useOptimistic(
-    cart,
-    applyOptimisticCartMutation
-  );
 
   useEffect(() => {
+    let storedItems = null;
     try {
       const stored = localStorage.getItem(CART_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed?.items)) {
-          setCart(parsed.items.map(normalizeCartItem));
-        }
+      const parsed = stored ? JSON.parse(stored) : null;
+      if (Array.isArray(parsed?.items)) {
+        storedItems = parsed.items.map(normalizeCartItem);
       }
     } catch (error) {
       console.error('Failed to load cart from local storage', error);
-    } finally {
-      setIsInitialized(true);
     }
-  }, []);
 
-  function persistCart(nextCart) {
-    try {
-      localStorage.setItem(
-        CART_STORAGE_KEY,
-        JSON.stringify({
-          version: 2,
-          items: nextCart,
-        })
-      );
-    } catch (error) {
-      console.error('Failed to persist cart to local storage', error);
-    }
-  }
+    // A transition lets the rest of the page finish hydrating before the cart fills in.
+    startTransition(() => {
+      // Keep anything the shopper managed to add before the stored cart was read.
+      if (storedItems) setCart((added) => added.reduce(mergeCartItems, storedItems));
+      setIsInitialized(true);
+    });
+  }, []);
 
   useEffect(() => {
     if (!isInitialized) return;
-    persistCart(cart);
+    saveCart(cart);
   }, [cart, isInitialized]);
 
   const actions = useMemo(
@@ -170,10 +139,7 @@ function CartProviderContent({ children }) {
           return { success: false, error: 'Invalid product' };
         }
 
-        startTransition(() => {
-          addOptimisticCart({ type: 'add', item: normalized });
-          setCart((prev) => mergeCartItems(prev, normalized));
-        });
+        setCart((prev) => mergeCartItems(prev, normalized));
 
         try {
           const catalogProductId = String(normalized._id || normalized.productId || normalized.id || normalized.slug || '').trim();
@@ -222,7 +188,7 @@ function CartProviderContent({ children }) {
           });
           // Inside the cart panel the row visibly disappears, and a message would cover its
           // close button. Elsewhere it replaces the "added" message instead of stacking on it.
-          if (document.querySelector('[role="dialog"]')) {
+          if (document.querySelector('[role="dialog"]:not([hidden])')) {
             toast.dismiss('cart-added');
           } else {
             toast.success(`${itemName} removed from cart`, { id: 'cart-added', action: undefined });
@@ -258,16 +224,16 @@ function CartProviderContent({ children }) {
         return { success: true, cart: [] };
       },
     }),
-    [addOptimisticCart]
+    []
   );
 
   const cartItemsValue = useMemo(
     () => ({
-      cart: optimisticCart,
-      cartCount: optimisticCart.reduce((total, item) => total + item.quantity, 0),
+      cart,
+      cartCount: cart.reduce((total, item) => total + item.quantity, 0),
       isInitialized,
     }),
-    [isInitialized, optimisticCart]
+    [cart, isInitialized]
   );
 
   const cartUiValue = useMemo(
@@ -288,10 +254,6 @@ function CartProviderContent({ children }) {
   );
 }
 
-export function CartProvider({ children }) {
-  return <CartProviderContent>{children}</CartProviderContent>;
-}
-
 export function useCartItems() {
   return useContext(CartItemsContext);
 }
@@ -302,19 +264,4 @@ export function useCartUi() {
 
 export function useCartActions() {
   return useContext(CartActionsContext);
-}
-
-export function useCart() {
-  const items = useCartItems();
-  const ui = useCartUi();
-  const actions = useCartActions();
-
-  return useMemo(
-    () => ({
-      ...items,
-      ...ui,
-      ...actions,
-    }),
-    [actions, items, ui]
-  );
 }

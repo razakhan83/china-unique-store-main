@@ -3,6 +3,7 @@
 
 import { cn } from "@/lib/utils";
 
+/** @param {Record<string, any>} props */
 export function Switch({ checked = false, disabled = false, onCheckedChange, className, ...props }) {
   return (
     <button

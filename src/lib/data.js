@@ -1,6 +1,5 @@
 import 'server-only';
 import mongoose from 'mongoose';
-import { revalidateTag } from 'next/cache';
 import { cacheLife } from 'next/cache';
 import { cacheTag } from 'next/cache';
 
@@ -37,7 +36,6 @@ import {
 import {
   getProductCategories,
   getProductCategoryNames,
-  hasProductCategory,
   normalizeCategoryId,
 } from '@/lib/productCategories';
 import { normalizeProductImages } from '@/lib/productImages';
@@ -45,11 +43,6 @@ import { DEFAULT_CUSTOM_PAGES, getCustomPageBySlug as findCustomPageBySlug, merg
 
 const SETTINGS_KEY = 'site-settings';
 const COVER_PHOTOS_KEY = 'home-cover-photos';
-const HOME_MARKETING_SECTIONS = [
-  { id: 'special-offers', label: 'Special Offer', iconName: 'Tag' },
-  { id: 'new-arrivals', label: 'New Arrivals', iconName: 'Clock' },
-  { id: 'best-selling', label: 'Best Selling', iconName: 'Trophy' },
-];
 const HOME_PAGE_PRODUCT_COLLECTION_CONFIG = {
   'featured': {
     label: 'Featured Products',
@@ -168,8 +161,6 @@ export const ORDER_SUMMARY_PROJECTION = [
   'updatedAt',
 ].join(' ');
 let hasLoggedSettingsFetchFailure = false;
-const SLOW_DATA_LOG_MS = 700;
-
 async function measureDataAccess(label, loader) {
   try {
     return await loader();
@@ -177,10 +168,6 @@ async function measureDataAccess(label, loader) {
     console.error(`[DATA] Failed ${label}:`, error.message);
     throw error;
   }
-}
-
-function sanitizeSectionOrder(order, fallbackOrder = []) {
-  return Array.from(new Set([...(Array.isArray(order) ? order : []), ...fallbackOrder].filter(Boolean)));
 }
 
 function cleanStoreCopy(value = '') {
@@ -281,14 +268,38 @@ function serializeProduct(product) {
   };
 }
 
-function toProductCardItem(product) {
-  const images = Array.isArray(product.Images)
-    ? product.Images.slice(0, 2).map((img) => ({
-        url: img.url,
-        blurDataURL: img.blurDataURL && img.blurDataURL.length < 1024 ? img.blurDataURL : '',
-      }))
-    : [];
+// Upload details and admin settings. The storefront never reads them.
+const ADMIN_ONLY_KEYS = new Set([
+  'blurDataURL',
+  'secondaryBlurDataURL',
+  'tertiaryBlurDataURL',
+  'publicId',
+  'imagePublicId',
+  'secondaryImagePublicId',
+  'tertiaryImagePublicId',
+  'featuredProductIds',
+  'showcaseSelectionMode',
+  'storefrontProductLimit',
+]);
 
+/** Copies plain data without the admin-only fields, so they are not sent to shoppers. */
+function withoutAdminFields(value) {
+  if (Array.isArray(value)) return value.map(withoutAdminFields);
+  if (!value || Object.getPrototypeOf(value) !== Object.prototype) return value;
+
+  const copy = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!ADMIN_ONLY_KEYS.has(key)) copy[key] = withoutAdminFields(entry);
+  }
+  return copy;
+}
+
+function toImageUrls(images, limit = Infinity) {
+  return Array.isArray(images) ? images.slice(0, limit).map((image) => ({ url: image.url })) : [];
+}
+
+/** What a product card shows and what the cart needs from it. Keep it small: lists send dozens. */
+function toProductCardItem(product) {
   return {
     id: product.id,
     _id: product._id,
@@ -297,14 +308,11 @@ function toProductCardItem(product) {
     Price: Number(product.Price || 0),
     compareAtPrice: product.compareAtPrice != null ? Number(product.compareAtPrice) : null,
     Category: product.Category,
-    Images: images,
+    Images: toImageUrls(product.Images, 2),
     StockStatus: product.StockStatus || 'Out of Stock',
     showOnStore: product.showOnStore !== false,
-    isNewArrival: product.isNewArrival === true,
     isBestSelling: product.isBestSelling === true,
-    isFeatured: product.isFeatured === true,
     isFreeDelivery: product.isFreeDelivery === true,
-    featuredPriority: Number(product.featuredPriority || 0),
     averageRating: Number(product.averageRating || 0),
     reviewCount: Number(product.reviewCount || 0),
     discountPercentage: isStorefrontDiscountVisible(product) ? Number(product.discountPercentage || 0) : 0,
@@ -312,7 +320,6 @@ function toProductCardItem(product) {
     discountedPrice: isStorefrontDiscountVisible(product) && product.discountedPrice != null ? Number(product.discountedPrice) : null,
     discountType: resolveDiscountType(product),
     discountEndsAt: product.discountEndsAt ? new Date(product.discountEndsAt).toISOString() : null,
-    tags: Array.isArray(product.tags) ? product.tags.map(cleanStoreCopy) : [],
     primaryTag: cleanStoreCopy(product.primaryTag || ''),
   };
 }
@@ -337,7 +344,7 @@ function toProductDetailView(product) {
     Price: Number(product.Price || 0),
     compareAtPrice: product.compareAtPrice != null ? Number(product.compareAtPrice) : null,
     Category: product.Category,
-    Images: product.Images,
+    Images: toImageUrls(product.Images),
     StockStatus: product.StockStatus || 'Out of Stock',
     showOnStore: product.showOnStore !== false,
     stockQuantity: Number(product.stockQuantity || 0),
@@ -563,6 +570,51 @@ function toOrderSummaryRow(order) {
   };
 }
 
+/** Every category with the fields a product shows. Small and cached, so products never need a second query for it. */
+async function getCategoryIndex() {
+  'use cache';
+  cacheLife('foreverish');
+  cacheTag('categories');
+
+  await mongooseConnect();
+  const categories = await Category.find({}, 'name slug bgColor').sort({ sortOrder: 1, name: 1 }).lean();
+  return categories.map((category) => ({
+    _id: category._id.toString(),
+    name: category.name,
+    slug: category.slug || '',
+    bgColor: category.bgColor || '',
+  }));
+}
+
+/** Finds a category by its id, slug or name. */
+function findCategory(categories, value) {
+  const wanted = String(value || '').trim();
+  const lower = wanted.toLowerCase();
+  return categories.find(
+    (category) =>
+      category._id === wanted ||
+      category.slug === wanted ||
+      normalizeCategoryId(category.name) === wanted ||
+      category.name.toLowerCase() === lower ||
+      cleanStoreCopy(category.name).toLowerCase() === lower,
+  );
+}
+
+/** Runs a product query and fills in the categories, in one trip to the database. */
+async function loadProducts(query) {
+  const [found, categories] = await Promise.all([query.lean(), getCategoryIndex()]);
+  const byId = new Map(categories.map((category) => [category._id, category]));
+
+  return [found].flat().filter(Boolean).map((product) =>
+    serializeProduct({
+      ...product,
+      Category: [product.Category].flat().map((id) => byId.get(String(id))).filter(Boolean),
+    }),
+  );
+}
+
+const findProductCards = (filter) => Product.find({ showOnStore: true, ...filter }).select(PRODUCT_CARD_PROJECTION);
+
 const LIVE_PRODUCTS_CAP = 250;
 
 async function getLiveProductsRaw() {
@@ -572,14 +624,7 @@ async function getLiveProductsRaw() {
 
   return measureDataAccess('getLiveProductsRaw', async () => {
     await mongooseConnect();
-
-    const products = await Product.find({ showOnStore: true })
-      .select(PRODUCT_CARD_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort({ createdAt: -1 })
-      .limit(LIVE_PRODUCTS_CAP)
-      .lean();
-    return products.map(serializeProduct);
+    return loadProducts(findProductCards({}).sort({ createdAt: -1 }).limit(LIVE_PRODUCTS_CAP));
   });
 }
 
@@ -735,7 +780,6 @@ async function getCategoriesRaw() {
   await mongooseConnect();
 
   const dbCategories = await Category.find({}).sort({ sortOrder: 1, name: 1 }).lean();
-  let mappedCategories = [];
   if (dbCategories.length > 0) {
     return dbCategories.map((category) => ({
       _id: category._id.toString(),
@@ -763,29 +807,6 @@ async function getCategoriesRaw() {
   }
 
   return [];
-
-  const products = await getLiveProductsRaw();
-  const categoryMap = new Map();
-
-  for (const product of products) {
-    for (const category of getProductCategories(product)) {
-      const trimmed = String(category.name || '').trim();
-      if (!trimmed) continue;
-      const id = category.id || normalizeCategoryId(trimmed);
-      if (!categoryMap.has(id)) {
-        categoryMap.set(id, {
-          id,
-          label: trimmed,
-          image: '',
-          imagePublicId: '',
-          blurDataURL: '',
-          showOnHome: true,
-        });
-      }
-    }
-  }
-
-  return Array.from(categoryMap.values()).sort((a, b) => a.label.localeCompare(b.label));
 }
 
 function buildDefaultHomePageSections({ categories = [], coverPhotos = [] } = {}) {
@@ -869,246 +890,105 @@ async function getProductsForHomeCategorySectionsRaw(categoryIds = []) {
 
   await mongooseConnect();
 
-  const products = await Product.find({
-    showOnStore: true,
-    Category: { $in: uniqueIds },
-  })
-    .select(PRODUCT_CARD_PROJECTION)
-    .populate(PRODUCT_CATEGORY_POPULATE)
-    .sort({ createdAt: -1 })
-    .lean();
-
-  return products.map(serializeProduct);
+  return loadProducts(findProductCards({ Category: { $in: uniqueIds } }).sort({ createdAt: -1 }));
 }
 
-async function getProductsForHomeCollectionSectionsRaw(collectionKeys = [], limitByCollection = new Map()) {
-  const uniqueKeys = Array.from(
-    new Set((Array.isArray(collectionKeys) ? collectionKeys : []).filter((key) => HOME_PAGE_PRODUCT_COLLECTIONS.includes(key))),
-  );
-  if (uniqueKeys.length === 0) return new Map();
+/** One loader per product collection the home page can show. Each returns its products in display order. */
+const HOME_COLLECTION_LOADERS = {
+  featured: (limit) =>
+    loadProducts(findProductCards({ isFeatured: true }).sort({ featuredPriority: -1, createdAt: -1 }).limit(limit)),
 
-  await mongooseConnect();
-
-  const results = new Map();
-
-  // 1. FEATURED PRODUCTS (Ads / Admin Pinned)
-  if (uniqueKeys.includes('featured')) {
-    const requestedLimit = Math.max(1, Number(limitByCollection.get('featured') || 8));
-    const products = await Product.find({
-      showOnStore: true,
-      isFeatured: true,
-    })
-      .select(PRODUCT_CARD_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort({ featuredPriority: -1, createdAt: -1 })
-      .limit(Math.min(24, requestedLimit))
-      .lean();
-
-    results.set('featured', products.map((p) => toProductCardItem(serializeProduct(p))));
-  }
-
-  // 2. NEW ARRIVALS (Time-based automatic + Manual Admin Override)
-  if (uniqueKeys.includes('new-arrivals')) {
-    const requestedLimit = Math.max(1, Number(limitByCollection.get('new-arrivals') || 8));
-    // Fetch manual flagged first + recent products (within 30 days)
+  // Products marked as new first, then the last 30 days. Shows the newest products if those are too few.
+  async 'new-arrivals'(limit) {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    let products = await Product.find({
-      showOnStore: true,
-      $or: [
-        { isNewArrival: true },
-        { createdAt: { $gte: thirtyDaysAgo } }
-      ]
-    })
-      .select(PRODUCT_CARD_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort({ isNewArrival: -1, createdAt: -1 })
-      .limit(Math.min(24, requestedLimit))
-      .lean();
+    const findNewest = (filter) =>
+      loadProducts(findProductCards(filter).sort({ isNewArrival: -1, createdAt: -1 }).limit(limit));
 
-    // Fallback: If less than 4 products match 30-day window, fill with latest products
-    if (products.length < Math.min(4, requestedLimit)) {
-      products = await Product.find({ showOnStore: true })
-        .select(PRODUCT_CARD_PROJECTION)
-        .populate(PRODUCT_CATEGORY_POPULATE)
-        .sort({ isNewArrival: -1, createdAt: -1 })
-        .limit(Math.min(24, requestedLimit))
-        .lean();
-    }
+    const products = await findNewest({ $or: [{ isNewArrival: true }, { createdAt: { $gte: thirtyDaysAgo } }] });
+    return products.length < Math.min(4, limit) ? findNewest({}) : products;
+  },
 
-    results.set('new-arrivals', products.map((p) => toProductCardItem(serializeProduct(p))));
-  }
+  // Products picked by the admin, then the most ordered ones, then the newest if there are still too few.
+  async 'best-sellers'(limit) {
+    const picked = await loadProducts(findProductCards({ isBestSelling: true }).sort({ createdAt: -1 }).limit(limit));
+    const products = new Map(picked.map((product) => [product._id, product]));
 
-  // 3. BEST SELLERS / HOT (Automatic Sales Count from Orders + Manual Admin Override)
-  if (uniqueKeys.includes('best-sellers')) {
-    const requestedLimit = Math.max(1, Number(limitByCollection.get('best-sellers') || 8));
-    
-    // Step A: Fetch manual admin picks
-    const manualBestSellers = await Product.find({
-      showOnStore: true,
-      isBestSelling: true,
-    })
-      .select(PRODUCT_CARD_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort({ createdAt: -1 })
-      .limit(Math.min(24, requestedLimit))
-      .lean();
-
-    const manualIds = new Set(manualBestSellers.map((p) => p._id.toString()));
-    const combinedProducts = [...manualBestSellers];
-
-    // Step B: Fetch top sold products from Orders if more slots needed
-    if (combinedProducts.length < requestedLimit) {
+    if (products.size < limit) {
       try {
-        const topSoldAggregation = await Order.aggregate([
+        const topSold = await Order.aggregate([
           { $unwind: '$items' },
-          {
-            $group: {
-              _id: '$items.productId',
-              totalSold: { $sum: '$items.quantity' },
-            },
-          },
+          { $group: { _id: '$items.productId', totalSold: { $sum: '$items.quantity' } } },
           { $sort: { totalSold: -1 } },
-          { $limit: Math.max(requestedLimit * 3, 20) },
+          { $limit: Math.max(limit * 3, 20) },
         ]);
+        // Orders refer to a product by its id or, in older ones, by its slug.
+        const keys = topSold.map((entry) => String(entry._id || '')).filter(Boolean);
+        const isObjectId = (key) => /^[0-9a-fA-F]{24}$/.test(key);
+        const sold = keys.length === 0 ? [] : await loadProducts(
+          findProductCards({
+            $or: [{ _id: { $in: keys.filter(isObjectId) } }, { slug: { $in: keys.filter((key) => !isObjectId(key)) } }],
+          }),
+        );
+        const byKey = new Map(sold.flatMap((product) => [[product._id, product], [product.slug, product]]));
 
-        const topSoldIds = topSoldAggregation
-          .map((item) => item._id)
-          .filter((id) => id && !manualIds.has(String(id)));
-
-        const objectIds = [];
-        const slugs = [];
-        for (const id of topSoldIds) {
-          if (typeof id === 'string' && id.length === 24 && /^[0-9a-fA-F]{24}$/.test(id)) {
-            objectIds.push(id);
-          } else if (id) {
-            slugs.push(id);
-          }
+        for (const key of keys) {
+          if (products.size >= limit) break;
+          const product = byKey.get(key);
+          if (product) products.set(product._id, product);
         }
-
-        const query = [];
-        if (objectIds.length > 0) query.push({ _id: { $in: objectIds } });
-        if (slugs.length > 0) query.push({ slug: { $in: slugs } });
-
-        if (query.length > 0) {
-          const autoBestSellers = await Product.find({
-            showOnStore: true,
-            $or: query,
-          })
-            .select(PRODUCT_CARD_PROJECTION)
-            .populate(PRODUCT_CATEGORY_POPULATE)
-            .lean();
-
-          const autoMap = new Map();
-          autoBestSellers.forEach((p) => {
-            autoMap.set(p._id.toString(), p);
-            if (p.slug) autoMap.set(p.slug, p);
-          });
-
-          for (const item of topSoldAggregation) {
-            const foundProduct = autoMap.get(String(item._id));
-            if (foundProduct && !manualIds.has(foundProduct._id.toString())) {
-              manualIds.add(foundProduct._id.toString());
-              combinedProducts.push(foundProduct);
-              if (combinedProducts.length >= requestedLimit) break;
-            }
-          }
-        }
-      } catch (err) {
-        console.error('[DATA] Error aggregating best sellers:', err.message);
+      } catch (error) {
+        console.error('[DATA] Error aggregating best sellers:', error.message);
       }
     }
 
-    // Step C: If still empty/short, fallback to featured / newest
-    if (combinedProducts.length < Math.min(4, requestedLimit)) {
-      const remainingNeeded = Math.min(24, requestedLimit) - combinedProducts.length;
-      const extraProducts = await Product.find({
-        showOnStore: true,
-        _id: { $nin: Array.from(manualIds) },
-      })
-        .select(PRODUCT_CARD_PROJECTION)
-        .populate(PRODUCT_CATEGORY_POPULATE)
-        .sort({ isBestSelling: -1, createdAt: -1 })
-        .limit(remainingNeeded)
-        .lean();
-
-      combinedProducts.push(...extraProducts);
+    if (products.size < Math.min(4, limit)) {
+      const newest = await loadProducts(
+        findProductCards({ _id: { $nin: [...products.keys()] } })
+          .sort({ isBestSelling: -1, createdAt: -1 })
+          .limit(limit - products.size),
+      );
+      newest.forEach((product) => products.set(product._id, product));
     }
 
-    results.set(
-      'best-sellers',
-      combinedProducts.slice(0, requestedLimit).map((p) => toProductCardItem(serializeProduct(p)))
-    );
-  }
+    return [...products.values()];
+  },
 
-  // 4. SPECIAL OFFERS / DEALS
-  if (uniqueKeys.includes('special-offers')) {
-    const requestedLimit = Math.max(1, Number(limitByCollection.get('special-offers') || 8));
-    const products = await Product.find({
-      showOnStore: true,
-      ...activeDiscountMongoFilter(),
-    })
-      .select(PRODUCT_CARD_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort({ discountPercentage: -1, createdAt: -1 })
-      .limit(Math.min(24, requestedLimit))
-      .lean();
+  'special-offers': (limit) =>
+    loadProducts(findProductCards(activeDiscountMongoFilter()).sort({ discountPercentage: -1, createdAt: -1 }).limit(limit)),
 
-    results.set('special-offers', products.map((p) => toProductCardItem(serializeProduct(p))).filter((product) => product.isDiscounted));
-  }
-
-  // 5. TOP RATED
-  if (uniqueKeys.includes('top-rated')) {
+  async 'top-rated'(limit) {
     const Review = (await import('@/models/Review')).default;
-    const requestedLimit = Math.max(1, Number(limitByCollection.get('top-rated') || 8));
-    const reviewSummaries = await Review.aggregate([
+    const summaries = await Review.aggregate([
       { $match: { isApproved: true } },
-      {
-        $group: {
-          _id: '$productId',
-          averageRating: { $avg: '$rating' },
-          reviewCount: { $sum: 1 },
-        },
-      },
+      { $group: { _id: '$productId', averageRating: { $avg: '$rating' }, reviewCount: { $sum: 1 } } },
       { $sort: { averageRating: -1, reviewCount: -1, _id: 1 } },
-      { $limit: Math.max(requestedLimit * 4, 24) },
+      { $limit: Math.max(limit * 4, 24) },
     ]);
+    const ids = summaries.map((entry) => entry._id).filter(Boolean);
+    if (ids.length === 0) return [];
 
-    const productIds = reviewSummaries.map((entry) => entry._id).filter(Boolean);
-    const topRatedProducts = productIds.length > 0
-      ? await Product.find({
-          _id: { $in: productIds },
-          showOnStore: true,
-        })
-          .select(PRODUCT_CARD_PROJECTION)
-          .populate(PRODUCT_CATEGORY_POPULATE)
-          .lean()
-      : [];
+    const byId = new Map((await loadProducts(findProductCards({ _id: { $in: ids } }))).map((product) => [product._id, product]));
+    return summaries
+      .filter((summary) => byId.has(String(summary._id)))
+      .map(({ _id, averageRating, reviewCount }) => ({ ...byId.get(String(_id)), averageRating, reviewCount }));
+  },
+};
 
-    const productMap = new Map(
-      topRatedProducts.map((product) => {
-        const serialized = serializeProduct(product);
-        return [serialized._id, serialized];
-      }),
-    );
+async function getProductsForHomeCollectionSectionsRaw(collectionKeys = [], limitByCollection = new Map()) {
+  const keys = [...new Set(collectionKeys)].filter((key) => HOME_COLLECTION_LOADERS[key]);
+  if (keys.length === 0) return new Map();
 
-    const items = reviewSummaries
-      .map((summary) => {
-        const product = productMap.get(String(summary._id));
-        if (!product) return null;
+  await mongooseConnect();
 
-        return toProductCardItem({
-          ...product,
-          averageRating: Number(summary.averageRating || 0),
-          reviewCount: Number(summary.reviewCount || 0),
-        });
-      })
-      .filter(Boolean)
-      .slice(0, Math.min(24, requestedLimit));
-
-    results.set('top-rated', items);
-  }
-
-  return results;
+  const entries = await Promise.all(
+    keys.map(async (key) => {
+      const limit = Math.min(24, Math.max(1, Number(limitByCollection.get(key) || 8)));
+      const cards = (await HOME_COLLECTION_LOADERS[key](limit)).map(toProductCardItem);
+      const visible = key === 'special-offers' ? cards.filter((card) => card.isDiscounted) : cards;
+      return [key, visible.slice(0, limit)];
+    }),
+  );
+  return new Map(entries);
 }
 
 export async function getStoreSettings() {
@@ -1169,112 +1049,9 @@ export async function getStoreCategories() {
   cacheLife('foreverish');
   cacheTag('categories');
   const categories = await getCategoriesRaw();
-  return categories.filter((category) => category.isEnabled !== false && category.id !== 'special-offers');
-}
-
-export async function getHomeSections() {
-  'use cache';
-  cacheLife('foreverish');
-  cacheTag('home-sections', 'products', 'categories', 'cover-photos');
-  const [products, categories, coverPhotos, settings] = await Promise.all([
-    getLiveProductsRaw(),
-    getCategoriesRaw(),
-    getCoverPhotosRaw(),
-    getSettingsRaw(),
-  ]);
-  const featuredProducts = products.slice(0, 8).map(toProductCardItem);
-  const sections = categories
-    .map((category) => {
-      let items;
-      let label = category?.label || 'Special Offers';
-      if (category.id === 'special-offers') {
-        const discountedProducts = products
-          .filter((product) => isStorefrontDiscountVisible(product))
-          .sort((a, b) => {
-            const dateA = new Date(a.createdAt || 0).getTime();
-            const dateB = new Date(b.createdAt || 0).getTime();
-            return dateB - dateA;
-          })
-          .slice(0, 12)
-          .map(toProductCardItem);
-        
-        items = discountedProducts;
-        
-        // Ensure the label is clean
-        if (label.includes('🏷️')) {
-          category.label = label.replace(' 🏷️', '');
-        }
-        category.iconName = 'Tag';
-      } else {
-        items = products
-          .filter((product) => hasProductCategory(product, category.id))
-          .slice(0, 8)
-          .map(toProductCardItem);
-      }
-
-      return {
-        category,
-        products: items,
-      };
-    })
-    .filter((section) => 
-      (
-        section.category.id === 'special-offers' ||
-        section.category.showOnHome !== false
-      ) &&
-      (section.category.id === 'special-offers' || section.products.length > 0)
-    );
-
-  // Add the dynamic marketing sections (New Arrivals, Trending, Best Selling)
-  const marketingSections = [
-    { id: 'new-arrivals', label: 'New Arrivals', flag: 'isNewArrival', iconName: 'Clock' },
-    { id: 'best-selling', label: 'Best Selling', flag: 'isBestSelling', iconName: 'Trophy' },
-  ].map(m => {
-    const items = products
-      .filter(p => p[m.flag] === true)
-      .slice(0, 8)
-      .map(toProductCardItem);
-    
-    if (items.length === 0) return null;
-
-    return {
-      category: {
-        id: m.id,
-        label: m.label,
-        iconName: m.iconName,
-        image: '',
-        isEnabled: true,
-      },
-      products: items
-    };
-  }).filter(Boolean);
-
-  const defaultOrder = [
-    ...HOME_MARKETING_SECTIONS.map((section) => section.id),
-    ...categories
-      .filter((category) => !HOME_MARKETING_SECTIONS.some((section) => section.id === category.id))
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((category) => category.id),
-  ];
-  const fullOrder = sanitizeSectionOrder(settings.homepageSectionOrder, defaultOrder);
-
-  const sectionMap = new Map(
-    [...sections, ...marketingSections].map((section) => [section.category.id, section])
+  return withoutAdminFields(
+    categories.filter((category) => category.isEnabled !== false && category.id !== 'special-offers'),
   );
-  const orderedSections = fullOrder
-    .map((id) => sectionMap.get(id))
-    .filter(Boolean);
-  const remainingSections = [...sectionMap.values()].filter(
-    (section) => !fullOrder.includes(section.category.id)
-  );
-  const finalSections = [...orderedSections, ...remainingSections];
-
-  return {
-    categories: categories.filter((category) => category.isEnabled !== false && category.id !== 'special-offers'),
-    coverPhotos,
-    featuredProducts,
-    sections: finalSections,
-  };
 }
 
 export async function getAdminHomePageBuilderData() {
@@ -1348,22 +1125,16 @@ async function getLimitedOfferCards() {
   if (objectIds.length === 0) return [];
 
   await mongooseConnect();
-  const products = await Product.find({
-    _id: { $in: objectIds },
-    showOnStore: true,
-    discountType: 'time-based',
-    discountEndsAt: { $ne: null },
-  })
-    .select(PRODUCT_CARD_PROJECTION)
-    .populate(PRODUCT_CATEGORY_POPULATE)
-    .lean();
+  const products = await loadProducts(
+    findProductCards({ _id: { $in: objectIds }, discountType: 'time-based', discountEndsAt: { $ne: null } }),
+  );
 
-  const byId = new Map(products.map((product) => [String(product._id), product]));
+  const byId = new Map(products.map((product) => [product._id, product]));
 
   return ids
     .map((id) => byId.get(String(id)))
     .filter(Boolean)
-    .map((product) => toProductCardItem(serializeProduct(product)))
+    .map(toProductCardItem)
     .filter((product) => product.isDiscounted);
 }
 
@@ -1393,15 +1164,17 @@ export async function getStorefrontHomePage() {
         Math.max(currentLimit, Number(section.productLimit || 8)),
       );
     });
-    const categoryProducts = await getProductsForHomeCategorySectionsRaw(categorySectionIds);
-    const collectionProductsMap = await getProductsForHomeCollectionSectionsRaw(
-      collectionSections.map((section) => section.collectionKey),
-      collectionLimitMap,
-    );
-    const hasLimitedOffers = homePage.sections.some(
-      (section) => section.isEnabled !== false && section.type === 'LimitedTimeOffers',
-    );
-    const limitedOfferProducts = hasLimitedOffers ? await getLimitedOfferCards() : [];
+    const findSection = (type) => homePage.sections.find((section) => section.isEnabled !== false && section.type === type);
+    const reviewSection = findSection('CustomerReviews');
+    const [categoryProducts, collectionProductsMap, limitedOfferProducts, testimonials] = await Promise.all([
+      getProductsForHomeCategorySectionsRaw(categorySectionIds),
+      getProductsForHomeCollectionSectionsRaw(
+        collectionSections.map((section) => section.collectionKey),
+        collectionLimitMap,
+      ),
+      findSection('LimitedTimeOffers') ? getLimitedOfferCards() : [],
+      reviewSection ? getStorefrontTestimonials(reviewSection.reviewLimit || 10).catch(() => []) : [],
+    ]);
     const productsByCategoryId = new Map();
 
     for (const product of categoryProducts) {
@@ -1578,18 +1351,10 @@ export async function getStorefrontHomePage() {
       })
       .filter(Boolean);
 
-    // If CustomerReviews section is included, load testimonials
-    const hasReviewsSection = sections.some((s) => s.type === 'CustomerReviews');
-    let testimonials = [];
-    if (hasReviewsSection) {
-      const reviewSection = sections.find((s) => s.type === 'CustomerReviews');
-      testimonials = await getStorefrontTestimonials(reviewSection?.reviewLimit || 10).catch(() => []);
-    }
-
     const finalSections = sections
       .map((section) => {
         if (section.type === 'CustomerReviews') {
-          if (!testimonials || testimonials.length === 0) return null;
+          if (testimonials.length === 0) return null;
           return {
             ...section,
             reviews: testimonials,
@@ -1599,7 +1364,7 @@ export async function getStorefrontHomePage() {
       })
       .filter(Boolean);
 
-    return { sections: finalSections };
+    return { sections: withoutAdminFields(finalSections) };
   } catch (error) {
     if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE === 'phase-production-build') {
       console.warn('[BUILD] MongoDB connection failed while building homepage, returning empty sections.');
@@ -1653,43 +1418,21 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
   } else if (safeCategory === 'special-offers') {
     query.$and = [...(query.$and || []), activeDiscountMongoFilter()];
   } else if (safeCategory && safeCategory !== 'all') {
-    const categories = await getCategoriesRaw();
-    const matchedCategory = categories.find(
-      (entry) =>
-        entry.id === safeCategory ||
-        entry._id === safeCategory ||
-        (entry.slug && entry.slug === safeCategory) ||
-        entry.label?.toLowerCase() === safeCategory.toLowerCase()
-    );
-
-    if (matchedCategory?._id) {
-      query.Category = matchedCategory._id;
-    } else {
-      const CategoryModel = (await import('@/models/Category')).default;
-      const directCategory = await CategoryModel.findOne({
-        $or: [
-          ...(mongoose.Types.ObjectId.isValid(safeCategory) ? [{ _id: safeCategory }] : []),
-          { slug: safeCategory },
-          { name: new RegExp(`^${escapeRegex(safeCategory)}$`, 'i') },
-        ],
-      }).lean();
-
-      if (directCategory?._id) {
-        query.Category = directCategory._id.toString();
-      } else {
-        return {
-          items: [],
-          total: 0,
-          page: safePage,
-          limit: safeLimit,
-          hasMore: false,
-          totalPages: 0,
-          activeCategory: safeCategory,
-          searchTerm: safeSearch,
-          sort: safeSort,
-        };
-      }
+    const matchedCategory = findCategory(await getCategoryIndex(), safeCategory);
+    if (!matchedCategory) {
+      return {
+        items: [],
+        total: 0,
+        page: safePage,
+        limit: safeLimit,
+        hasMore: false,
+        totalPages: 0,
+        activeCategory: safeCategory,
+        searchTerm: safeSearch,
+        sort: safeSort,
+      };
     }
+    query.Category = matchedCategory._id;
   }
 
   if (safeSort === 'limited-time') {
@@ -1698,17 +1441,9 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
 
   if (safeSearch) {
     const searchRegex = new RegExp(escapeRegex(safeSearch), 'i');
-    const matchingCategories = await Category.find(
-      {
-        $or: [
-          { name: searchRegex },
-          { slug: searchRegex },
-        ],
-      },
-      '_id',
-    ).lean();
-
-    const matchingCategoryIds = matchingCategories.map((entry) => entry._id);
+    const matchingCategoryIds = (await getCategoryIndex())
+      .filter((category) => searchRegex.test(category.name) || searchRegex.test(category.slug))
+      .map((category) => category._id);
     query.$or = [{ Name: searchRegex }];
     if (matchingCategoryIds.length > 0) {
       query.$or.push({ Category: { $in: matchingCategoryIds } });
@@ -1730,19 +1465,12 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
   const skip = (safePage - 1) * safeLimit;
 
   const [items, total] = await Promise.all([
-    Product.find(query)
-      .select(PRODUCT_CARD_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort(sortQuery)
-      .skip(skip)
-      .limit(safeLimit)
-      .lean()
-      .then((products) => products.map(serializeProduct).map(toProductCardItem)),
+    loadProducts(findProductCards(query).sort(sortQuery).skip(skip).limit(safeLimit)),
     Product.countDocuments(query),
   ]);
 
   return {
-    items,
+    items: items.map(toProductCardItem),
     total,
     page: safePage,
     limit: safeLimit,
@@ -1752,6 +1480,42 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
     searchTerm: safeSearch,
     sort: safeSort,
     price,
+  };
+}
+
+/** Category and product shortcuts shown before the shopper types a search. */
+export async function getSearchSuggestions() {
+  'use cache';
+  cacheLife('foreverish');
+  cacheTag('products', 'categories');
+
+  await mongooseConnect();
+
+  const findTrending = (filter) =>
+    Product.find({ showOnStore: { $ne: false }, ...filter }, 'Name slug')
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .lean();
+
+  const [categories, bestSellers] = await Promise.all([
+    Category.find({}, 'name slug').sort({ sortOrder: 1, name: 1 }).limit(8).lean(),
+    findTrending({ isBestSelling: true }),
+  ]);
+  const trending = bestSellers.length > 0 ? bestSellers : await findTrending({});
+
+  return {
+    categories: categories.map((category) => ({
+      id: String(category._id),
+      slug: category.slug || category.name,
+      label: category.name,
+      name: category.name,
+    })),
+    trending: trending.map((product) => ({
+      _id: String(product._id),
+      id: product.slug || String(product._id),
+      slug: product.slug,
+      Name: product.Name,
+    })),
   };
 }
 
@@ -1930,85 +1694,29 @@ export async function getProductBySlug(slug) {
 
   cacheTag('products', `product-${safeSlug}`, `product-${decodedSlug}`, `product-${hyphenated}`);
 
-  async function getSingleProduct(productSlug) {
-    try {
-      await mongooseConnect();
-      
-      const cleanSlug = String(productSlug || '').trim();
-      let decoded = cleanSlug;
-      try {
-        decoded = decodeURIComponent(cleanSlug).trim();
-      } catch {}
-
-      const hyphenCandidate = decoded.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-');
-      const slugCandidates = Array.from(new Set([
-        cleanSlug,
-        cleanSlug.toLowerCase(),
-        decoded,
-        decoded.toLowerCase(),
-        hyphenCandidate,
-      ])).filter(Boolean);
-
-      // 1. Try finding by slug candidates (vanity URL)
-      let product = await Product.findOne({
-        slug: { $in: slugCandidates },
-        showOnStore: { $ne: false },
-      })
-        .select(PRODUCT_DETAIL_PROJECTION)
-        .populate(PRODUCT_CATEGORY_POPULATE)
-        .lean();
-      
-      // 2. If not found, try finding by Mongo _id
-      if (!product) {
-        for (const candidate of slugCandidates) {
-          if (mongoose.Types.ObjectId.isValid(candidate) && candidate.length === 24) {
-            try {
-              product = await Product.findOne({
-                _id: new mongoose.Types.ObjectId(candidate),
-                showOnStore: { $ne: false },
-              })
-                .select(PRODUCT_DETAIL_PROJECTION)
-                .populate(PRODUCT_CATEGORY_POPULATE)
-                .lean();
-              if (product) break;
-            } catch {}
-          }
-        }
-      }
-
-      // 3. Fallback: case-insensitive slug regex search
-      if (!product) {
-        const escapedSlug = cleanSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        product = await Product.findOne({
-          slug: { $regex: new RegExp(`^${escapedSlug}$`, 'i') },
-          showOnStore: { $ne: false },
-        })
-          .select(PRODUCT_DETAIL_PROJECTION)
-          .populate(PRODUCT_CATEGORY_POPULATE)
-          .lean();
-      }
-
-      // 4. Fallback: match by product Name if raw name was in the URL
-      if (!product && decoded.length > 2) {
-        product = await Product.findOne({
-          Name: { $regex: new RegExp(`^${decoded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
-          showOnStore: { $ne: false },
-        })
-          .select(PRODUCT_DETAIL_PROJECTION)
-          .populate(PRODUCT_CATEGORY_POPULATE)
-          .lean();
-      }
-      
-      return product ? serializeProduct(product) : null;
-    } catch (error) {
-      console.error(`❌ [DATA] Error fetching product "${productSlug}":`, error.message);
-      throw error;
-    }
-  }
+  // Links may carry the slug in another case, with spaces, or as a database id.
+  const slugs = [...new Set([safeSlug, safeSlug.toLowerCase(), decodedSlug, decodedSlug.toLowerCase(), hyphenated])].filter(Boolean);
+  const matchExactly = (value) => new RegExp(`^${escapeRegex(value)}$`, 'i');
+  const findOne = async (filter) => {
+    const [product] = await loadProducts(
+      Product.findOne({ ...filter, showOnStore: { $ne: false } }).select(PRODUCT_DETAIL_PROJECTION),
+    );
+    return product;
+  };
 
   try {
-    const product = await measureDataAccess(`getProductBySlug(${safeSlug})`, async () => getSingleProduct(safeSlug));
-    return product ? toProductDetailView(product) : null;
+    return await measureDataAccess(`getProductBySlug(${safeSlug})`, async () => {
+      await mongooseConnect();
+
+      const objectId = slugs.find((value) => /^[0-9a-f]{24}$/i.test(value));
+      const product =
+        (await findOne({ slug: { $in: slugs } })) ||
+        (objectId && (await findOne({ _id: objectId }))) ||
+        (await findOne({ slug: matchExactly(safeSlug) })) ||
+        (decodedSlug.length > 2 && (await findOne({ Name: matchExactly(decodedSlug) })));
+
+      return product ? toProductDetailView(product) : null;
+    });
   } catch (error) {
     console.error(`❌ [DATA] getProductBySlug failed for "${safeSlug}":`, error.message);
     throw error;
@@ -2043,16 +1751,21 @@ export async function getProductPrerenderParams(limit = 1) {
 }
 
 export async function getRelatedProducts({ category = '', excludeSlug = '', limit = 8 } = {}) {
-  const products = await getLiveProductsRaw();
+  'use cache';
+  cacheLife('foreverish');
+  cacheTag('products', 'categories');
 
-  return products
-    .filter((product) => product.slug !== excludeSlug)
-    .filter((product) => {
-      if (!category) return true;
-      return hasProductCategory(product, category);
-    })
-    .slice(0, limit)
-    .map(toProductCardItem);
+  await mongooseConnect();
+
+  const filter = { slug: { $ne: excludeSlug } };
+  if (category) {
+    const matchedCategory = findCategory(await getCategoryIndex(), category);
+    if (!matchedCategory) return [];
+    filter.Category = matchedCategory._id;
+  }
+
+  const products = await loadProducts(findProductCards(filter).sort({ createdAt: -1 }).limit(limit));
+  return products.map(toProductCardItem);
 }
 
 export async function getCatalogFeed(siteUrlOverride = '') {
@@ -2100,41 +1813,6 @@ export async function getAdminProductCategoryOptions() {
     id: String(category.id || ''),
     label: String(category.label || ''),
   }));
-}
-
-export async function getAdminOrderProductCatalog() {
-  await mongooseConnect();
-
-  const products = await Product.find({})
-    .select([
-      'Name',
-      'Price',
-      'Images',
-      'Category',
-      'slug',
-      'discountedPrice',
-      'isDiscounted',
-    ].join(' '))
-    .populate(PRODUCT_CATEGORY_POPULATE)
-    .sort({ createdAt: -1 })
-    .limit(200)
-    .lean();
-
-  return products.map((product) => {
-    const serialized = serializeProduct(product);
-
-    return {
-      _id: serialized._id,
-      slug: serialized.slug,
-      Name: serialized.Name,
-      Price: Number(serialized.Price || 0),
-      discountedPrice:
-        serialized.discountedPrice != null ? Number(serialized.discountedPrice) : null,
-      isDiscounted: serialized.isDiscounted === true,
-      Category: serialized.Category,
-      Images: serialized.Images,
-    };
-  });
 }
 
 export async function getAdminProductsPage({

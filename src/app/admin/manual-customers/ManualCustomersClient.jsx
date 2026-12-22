@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import { Plus, Search, Edit, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -57,13 +58,12 @@ export default function ManualCustomersClient() {
 
   const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
-    fetchCustomers();
-  }, [page, search]);
-
-  const fetchCustomers = async () => {
+  useOnChange(`${page}|${search}`, () => {
     setIsLoading(true);
     setHasError(false);
+  });
+
+  const loadCustomers = useCallback(async () => {
     try {
       const res = await fetch(`/api/admin/manual-customers?page=${page}&search=${encodeURIComponent(search)}`);
       if (!res.ok) throw new Error('Failed to fetch');
@@ -79,7 +79,20 @@ export default function ManualCustomersClient() {
     } finally {
       setIsLoading(false);
     }
+  }, [page, search]);
+
+  const fetchCustomers = () => {
+    setIsLoading(true);
+    setHasError(false);
+    return loadCustomers();
   };
+
+  useEffect(() => {
+    async function loadForFilters() {
+      await loadCustomers();
+    }
+    loadForFilters();
+  }, [loadCustomers]);
 
   const openModal = (customer = null) => {
     if (customer) {

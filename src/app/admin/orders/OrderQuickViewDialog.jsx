@@ -267,7 +267,7 @@ export default function OrderQuickViewDialog({
             {/* ── Notes if present ── */}
             {order?.notes && (
               <div className="text-xs text-foreground bg-muted/30 border-l-2 border-border pl-3 py-1.5 italic">
-                "{order.notes}"
+                &quot;{order.notes}&quot;
               </div>
             )}
 

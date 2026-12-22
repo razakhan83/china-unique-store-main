@@ -1,9 +1,7 @@
 'use client';
 
 import { CarouselSliderDots } from '@/components/SliderDots';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
 import CategoryPillCard from '@/components/home/CategoryPillCard';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import {

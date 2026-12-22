@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import NextImage from 'next/image';
+import { useOnChange } from '@/hooks/useClientState';
 import { useRouter } from 'next/navigation';
 import {
   FileText,
@@ -159,9 +161,7 @@ function ProductSearchCell({ item, idx, onSelect, onUpdate, onOpenQuickAdd }) {
   const debounceRef = useRef(null);
 
   // Sync query when item.name changes externally (e.g. after product select)
-  useEffect(() => {
-    setQuery(item.name || '');
-  }, [item.name]);
+  useOnChange(item.name, (name) => setQuery(name || ''));
 
   // Click outside → close
   useEffect(() => {
@@ -329,9 +329,11 @@ function ProductSearchCell({ item, idx, onSelect, onUpdate, onOpenQuickAdd }) {
               >
                 {/* Product image thumbnail */}
                 {imgSrc ? (
-                  <img
+                  <NextImage
                     src={imgSrc}
                     alt=""
+                    width={36}
+                    height={36}
                     className="w-9 h-9 object-contain rounded border border-zinc-200 bg-white shrink-0"
                   />
                 ) : (
@@ -466,8 +468,12 @@ export default function InvoiceFormClient({
   }, []);
 
   // Customer typeahead search
+  useOnChange(customerSearch, (search) => {
+    if (!search.trim()) setCustomerSuggestions([]);
+  });
+
   useEffect(() => {
-    if (!customerSearch.trim()) { setCustomerSuggestions([]); return; }
+    if (!customerSearch.trim()) return;
     const t = setTimeout(async () => {
       try {
         const res = await fetch(`/api/admin/manual-customers/search?q=${encodeURIComponent(customerSearch)}`);
@@ -807,9 +813,11 @@ export default function InvoiceFormClient({
                   <div className="px-4 py-3 flex items-start gap-3 min-w-0">
                     {/* Product thumbnail or placeholder */}
                     {item.image ? (
-                      <img
+                      <NextImage
                         src={item.image}
                         alt=""
+                        width={40}
+                        height={40}
                         className="w-10 h-10 rounded-lg object-contain border border-zinc-200 bg-white shrink-0 mt-0.5"
                       />
                     ) : (

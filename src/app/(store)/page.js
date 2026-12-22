@@ -1,9 +1,12 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import { Suspense } from 'react';
+import AfterFirstPaint from '@/components/home/AfterFirstPaint';
 import HomeSectionRenderer from '@/components/home/HomeSectionRenderer';
 import HomeBelowFold from '@/components/home/HomeBelowFold';
 import { getStorefrontHomePage } from '@/lib/data';
 import { SITE_DESCRIPTION, SITE_TITLE_DEFAULT } from '@/lib/siteSeo';
+
+const FIRST_SCREEN_SECTIONS = 3;
 
 export const metadata = {
   title: {
@@ -25,15 +28,18 @@ export default async function HomePage() {
 
   return (
     <>
-      <h1 className="sr-only">{SITE_TITLE_DEFAULT}</h1>
-      <HomeSectionRenderer sections={sections} />
-      <div data-store-reveal>
-        <Suspense fallback={null}>
-          <div className="store-fade">
-            <HomeBelowFold />
-          </div>
-        </Suspense>
-      </div>
+      <h1 id="home-title" className="sr-only">{SITE_TITLE_DEFAULT}</h1>
+      <HomeSectionRenderer sections={sections.slice(0, FIRST_SCREEN_SECTIONS)} />
+      <AfterFirstPaint>
+        <HomeSectionRenderer sections={sections.slice(FIRST_SCREEN_SECTIONS)} isLowerPart />
+        <div data-store-reveal>
+          <Suspense fallback={null}>
+            <div className="store-fade">
+              <HomeBelowFold />
+            </div>
+          </Suspense>
+        </div>
+      </AfterFirstPaint>
     </>
   );
 }

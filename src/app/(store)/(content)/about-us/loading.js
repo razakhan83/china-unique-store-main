@@ -1,5 +1,5 @@
-import StoreContentSkeleton from '@/components/StoreContentSkeleton';
+import TextPageSkeleton from '@/components/TextPageSkeleton';
 
 export default function Loading() {
-  return <StoreContentSkeleton />;
+  return <TextPageSkeleton hasLongDescription hasImage />;
 }

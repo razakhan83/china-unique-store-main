@@ -7,6 +7,7 @@ import { Bell, ShoppingCart, MessageSquare, UserPlus, Circle, CheckCircle2, Load
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import AdminEmptyState from '@/components/admin/AdminEmptyState';

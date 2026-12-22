@@ -67,7 +67,7 @@ export default function AdminSocialSettingsClient({ initialSettings }) {
             width={160}
             height={130}
             className="h-auto w-[130px] sm:w-[150px] object-contain select-none opacity-95"
-            priority
+            preload
           />
         </div>
       </div>

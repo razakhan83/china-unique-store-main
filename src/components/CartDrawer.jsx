@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useState } from 'react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Minus, Plus, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import FreeShippingProgress from '@/components/FreeShippingProgress';
@@ -26,31 +26,24 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarSeparator,
 } from '@/components/ui/sidebar';
 import {
   Empty,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
 import {
+  quickSheetClass,
   Sheet,
   SheetContent,
 } from '@/components/ui/sheet';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { getPrimaryProductImage } from '@/lib/productImages';
-import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import { buildCartWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { cn } from '@/lib/utils';
 import { formatPrice, getSellingPrice } from '@/lib/pricing';
-
-const EXIT_ANIMATION_MS = 180;
 
 const CartItemRow = memo(({ item, updateQuantity, scheduleRemove }) => {
   const primaryImage = getPrimaryProductImage(item);
@@ -76,7 +69,6 @@ const CartItemRow = memo(({ item, updateQuantity, scheduleRemove }) => {
                   fill
                   sizes="64px"
                   className="object-cover"
-                  {...getBlurPlaceholderProps(primaryImage?.blurDataURL)}
                 />
               ) : (
                 <ShoppingBag className="size-5 text-muted-foreground/40" />
@@ -165,10 +157,6 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
     setIsCartOpen(false);
   }
 
-  function scheduleRemove(item) {
-    removeFromCart(item);
-  }
-
   function handleClearCart() {
     if (!cart.length || isClearingAll) return;
 
@@ -187,7 +175,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
 
   return (
     <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
-      <SheetContent side="right" className={cn("data-[side=right]:w-full w-full min-w-0 max-w-none gap-0 bg-background p-0 sm:data-[side=right]:w-screen sm:w-screen sm:max-w-none md:!w-[25vw] md:data-[side=right]:!w-[25vw] md:!min-w-[400px] md:!max-w-[25vw] md:data-[side=right]:!max-w-[25vw] md:!top-0 md:!h-full md:!pt-0 md:!z-[250]", effectiveHasAnnouncementBar ? "max-md:!top-[84px] max-md:!h-[calc(100dvh-84px)]" : "max-md:!top-[56px] max-md:!h-[calc(100dvh-56px)]")} closeButtonClassName="max-md:hidden" overlayClassName="md:!z-[250]">
+      <SheetContent keepMounted side="right" className={cn(quickSheetClass, "data-[side=right]:w-full w-full min-w-0 max-w-none gap-0 bg-background p-0 sm:data-[side=right]:w-screen sm:w-screen sm:max-w-none md:!w-[25vw] md:data-[side=right]:!w-[25vw] md:!min-w-[400px] md:!max-w-[25vw] md:data-[side=right]:!max-w-[25vw] md:!top-0 md:!h-full md:!pt-0 md:!z-[250]", effectiveHasAnnouncementBar ? "max-md:!top-[84px] max-md:!h-[calc(100dvh-84px)]" : "max-md:!top-[56px] max-md:!h-[calc(100dvh-56px)]")} closeButtonClassName="max-md:hidden" overlayClassName="md:!z-[250]">
         <Sidebar className="h-full bg-transparent text-inherit border-0 shadow-none pb-0">
           <SidebarHeader className="max-md:hidden border-b border-sidebar-border px-5 pb-4 pt-5">
             <p className="text-xl font-bold text-sidebar-foreground [text-wrap:balance]">Your Cart</p>
@@ -221,7 +209,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
                             <CartItemRow 
                               item={item}
                               updateQuantity={updateQuantity}
-                              scheduleRemove={scheduleRemove}
+                              scheduleRemove={removeFromCart}
                             />
                           </div>
                       ))}
@@ -239,7 +227,6 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
                           width={130}
                           height={130}
                           className="h-auto w-[130px] select-none"
-                          priority={false}
                         />
                       </div>
                       <EmptyTitle className="text-lg font-semibold text-foreground [text-wrap:balance]">Your cart is empty</EmptyTitle>

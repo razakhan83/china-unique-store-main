@@ -148,8 +148,8 @@ export async function POST(req) {
       showOnHome: body.showOnHome !== false,
     });
     revalidateTag('categories', 'max');
-        revalidateTag('home-page-v3');
-revalidateTag('home-sections');
+        revalidateTag('home-page-v3', { expire: 0 });
+revalidateTag('home-sections', { expire: 0 });
     revalidatePath('/');
     return NextResponse.json(
       {
@@ -221,7 +221,7 @@ export async function PUT(req) {
     const updated = await Category.find({}).sort({ sortOrder: 1, name: 1 }).lean();
     const productCountMap = await getCategoryProductCountMap();
     revalidateTag('categories', 'max');
-    revalidateTag('home-sections');
+    revalidateTag('home-sections', { expire: 0 });
     revalidatePath('/');
     return NextResponse.json({
       success: true,
@@ -272,7 +272,7 @@ export async function DELETE(req) {
     const deleted = await Category.findByIdAndDelete(id);
 
     revalidateTag('categories', 'max');
-    revalidateTag('home-sections');
+    revalidateTag('home-sections', { expire: 0 });
     revalidatePath('/');
     return NextResponse.json({ success: true, message: "Category deleted" });
   } catch (error) {

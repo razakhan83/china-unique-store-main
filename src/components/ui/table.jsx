@@ -5,6 +5,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Table({
   className,
   ...props
@@ -19,6 +20,7 @@ function Table({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableHeader({
   className,
   ...props
@@ -31,6 +33,7 @@ function TableHeader({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableBody({
   className,
   ...props
@@ -43,6 +46,7 @@ function TableBody({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableFooter({
   className,
   ...props
@@ -55,6 +59,7 @@ function TableFooter({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableRow({
   className,
   ...props
@@ -70,6 +75,7 @@ function TableRow({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableHead({
   className,
   ...props
@@ -85,6 +91,7 @@ function TableHead({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableCell({
   className,
   ...props
@@ -100,6 +107,7 @@ function TableCell({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TableCaption({
   className,
   ...props

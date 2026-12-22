@@ -2,7 +2,7 @@
 
 import { CarouselSliderDots } from '@/components/SliderDots';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -92,6 +92,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
       style={{ isolation: 'isolate' }}
     >
       <Carousel
+        lazy
         setApi={setEmblaApi}
         opts={{
           align: 'start',

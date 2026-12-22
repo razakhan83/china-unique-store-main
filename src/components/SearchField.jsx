@@ -14,7 +14,6 @@ import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from "@/lib/cloudinar
 import { getProductCategoryNames } from "@/lib/productCategories";
 import { cn } from "@/lib/utils";
 import { getPrimaryProductImage } from "@/lib/productImages";
-import { getBlurPlaceholderProps } from "@/lib/imagePlaceholder";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
@@ -25,31 +24,23 @@ export default function SearchField({
   onClear,
   onFocus,
   isFocused,
-  suggestions = [],
+  products = [],
   categories = [],
   trending = [],
-  emptyLabel,
-  className,
-  inputClassName,
-  buttonLabel = "Search",
-  showSuggestions = true,
   isLoading = false,
   placeholder = "Search products",
-  autoFocus = false,
-  inlineSuggestions = false,
+  onSelectCategory,
+  onSelectProduct,
 }) {
   const hasQuery = Boolean(value.trim());
-  const showPanel = showSuggestions && isFocused;
-  const showDiscovery = showPanel && !hasQuery;
-  const showResults = showPanel && hasQuery;
+  const showDiscovery = isFocused && !hasQuery && (categories.length > 0 || trending.length > 0);
+  const showResults = isFocused && hasQuery;
 
   return (
-    <div className={cn("relative w-full", className)}>
+    <div className="relative w-full">
       <form onSubmit={onSubmit} className="flex w-full items-center">
         <InputGroup
-          className={cn(
-            "min-h-12 rounded-xl border border-muted-foreground/20 bg-muted/40 transition hover:bg-muted/60 hover:border-muted-foreground/30 focus-within:bg-background focus-within:border-primary/40 focus-within:shadow-[0_0_0_1px_rgba(1,83,71,0.2)]"
-          )}
+          className="min-h-12 rounded-xl border border-muted-foreground/20 bg-muted/40 transition hover:bg-muted/60 hover:border-muted-foreground/30 focus-within:bg-background focus-within:border-primary/40 focus-within:shadow-[0_0_0_1px_rgba(1,83,71,0.2)]"
         >
           <InputGroupAddon align="inline-start" className="pl-4 text-primary/75">
             <InputGroupText>
@@ -67,15 +58,13 @@ export default function SearchField({
                 onSubmit?.(e);
               }
             }}
-            autoFocus={autoFocus}
-            aria-label={placeholder || "Search products"}
+            aria-label={placeholder}
             className={cn(
               "h-12 min-w-0 border-0 bg-transparent pl-11 pr-10 text-sm text-foreground shadow-none outline-none ring-0 transition-none placeholder:text-muted-foreground/80",
               "hover:border-0 hover:bg-transparent hover:shadow-none",
               "focus-visible:border-0 focus-visible:bg-transparent focus-visible:shadow-none focus-visible:ring-0",
               "aria-invalid:border-0 aria-invalid:bg-transparent aria-invalid:shadow-none aria-invalid:ring-0",
-              "md:text-[0.95rem]",
-              inputClassName
+              "md:text-[0.95rem]"
             )}
             placeholder={placeholder}
           />
@@ -95,18 +84,13 @@ export default function SearchField({
           </InputGroupAddon>
         </InputGroup>
         <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
-          {buttonLabel}
+          Search
         </button>
       </form>
 
       {showDiscovery ? (
         <div
-          className={cn(
-            "w-full overflow-hidden",
-            inlineSuggestions
-              ? "mt-3 bg-transparent border-0 shadow-none"
-              : "absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg"
-          )}
+          className="w-full overflow-hidden absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg"
         >
           <div className="flex flex-col gap-4 p-4">
             {categories.length > 0 ? (
@@ -121,7 +105,7 @@ export default function SearchField({
                       key={category.id || category.slug || category.label}
                       type="button"
                       variant="outline"
-                      onClick={() => category.onSelect?.(category)}
+                      onClick={() => onSelectCategory(category)}
                       className="h-auto rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
                     >
                       {category.label || category.name}
@@ -143,7 +127,7 @@ export default function SearchField({
                       <Button
                         type="button"
                         variant="ghost"
-                        onClick={() => product.onSelect?.(product)}
+                        onClick={() => onSelectProduct(product)}
                         className="flex w-full h-auto items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted rounded-none font-normal"
                       >
                         <span className="truncate text-sm font-medium">{product.Name || product.name}</span>
@@ -159,14 +143,7 @@ export default function SearchField({
       ) : null}
 
       {showResults ? (
-        <div 
-          className={cn(
-            "w-full overflow-hidden",
-            inlineSuggestions
-              ? "mt-3 bg-transparent border-0 shadow-none"
-              : "absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg"
-          )}
-        >
+        <div className="w-full overflow-hidden absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg">
           {isLoading ? (
             <ul className="divide-y divide-border/70">
               {[1, 2, 3, 4].map((i) => (
@@ -180,9 +157,9 @@ export default function SearchField({
                 </li>
               ))}
             </ul>
-          ) : suggestions.length ? (
+          ) : products.length ? (
             <ul className="divide-y divide-border/70">
-              {suggestions.map((product, index) => {
+              {products.map((product, index) => {
                 const primaryImage = getPrimaryProductImage(product);
                 const primaryImageSrc = primaryImage?.url
                   ? optimizeCloudinaryUrl(primaryImage.url, CLOUDINARY_IMAGE_PRESETS.searchSuggestion)
@@ -193,7 +170,7 @@ export default function SearchField({
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => product.onSelect?.(product)}
+                    onClick={() => onSelectProduct(product)}
                     className="flex w-full h-auto items-center gap-3 px-4 py-3 text-left transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-muted rounded-none font-normal"
                   >
                     <div className="relative size-12 overflow-hidden rounded-xl border border-border/80 bg-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]">
@@ -204,7 +181,6 @@ export default function SearchField({
                           fill
                           sizes="48px"
                           className="object-cover"
-                          {...getBlurPlaceholderProps(primaryImage?.blurDataURL)}
                         />
                       ) : null}
                     </div>
@@ -229,7 +205,7 @@ export default function SearchField({
                 height={55}
                 className="h-12 w-auto object-contain opacity-85 select-none mb-1"
               />
-              <span className="text-xs sm:text-sm font-medium">{emptyLabel || `No products found for "${value}"`}</span>
+              <span className="text-xs sm:text-sm font-medium">{`No products found for "${value.trim()}"`}</span>
             </div>
           )}
         </div>

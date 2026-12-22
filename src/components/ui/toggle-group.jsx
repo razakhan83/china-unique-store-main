@@ -13,6 +13,7 @@ const ToggleGroupContext = React.createContext({
   orientation: "horizontal",
 })
 
+/** @param {Record<string, any>} props */
 function ToggleGroup({
   className,
   variant,
@@ -44,6 +45,7 @@ function ToggleGroup({
   );
 }
 
+/** @param {Record<string, any>} props */
 function ToggleGroupItem({
   className,
   children,

@@ -6,6 +6,7 @@ import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion"
 import { cn } from "@/lib/utils"
 import { PlusIcon, MinusIcon } from "lucide-react"
 
+/** @param {Record<string, any>} props */
 function Accordion({
   className,
   type,
@@ -23,6 +24,7 @@ function Accordion({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AccordionItem({
   className,
   ...props
@@ -35,6 +37,7 @@ function AccordionItem({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AccordionTrigger({
   className,
   children,
@@ -61,6 +64,7 @@ function AccordionTrigger({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AccordionContent({
   className,
   children,

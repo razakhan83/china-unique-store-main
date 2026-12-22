@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { CreditCard, Search, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
@@ -12,11 +12,10 @@ import { Badge } from '@/components/ui/badge';
 export default function AdminPaymentsClient({ initialPayments = [] }) {
   const [payments, setPayments] = useState(initialPayments);
   const [search, setSearch] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const fetchPayments = async () => {
+  const loadPayments = useCallback(async () => {
     try {
-      setIsLoading(true);
       const res = await fetch('/api/admin/payments?limit=100');
       const data = await res.json();
       if (data?.payments) {
@@ -27,11 +26,19 @@ export default function AdminPaymentsClient({ initialPayments = [] }) {
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  const fetchPayments = () => {
+    setIsLoading(true);
+    return loadPayments();
   };
 
   useEffect(() => {
-    fetchPayments();
-  }, []);
+    async function loadOnMount() {
+      await loadPayments();
+    }
+    loadOnMount();
+  }, [loadPayments]);
 
   const filtered = payments.filter((p) => {
     if (!search.trim()) return true;

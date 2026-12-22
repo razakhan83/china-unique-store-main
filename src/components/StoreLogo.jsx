@@ -77,7 +77,6 @@ export default function StoreLogo({
             alt={storeName || 'Store logo'}
             width={264}
             height={80}
-            priority={priority}
             fetchPriority={priority ? 'high' : 'auto'}
             loading={priority ? 'eager' : 'lazy'}
             sizes={compact ? '208px' : '192px'}

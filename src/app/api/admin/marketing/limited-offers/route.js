@@ -105,7 +105,7 @@ export async function PUT(request) {
   );
 
   revalidateTag('settings', 'max');
-    revalidateTag('home-page-v3');
+    revalidateTag('home-page-v3', { expire: 0 });
 revalidateTag('home-page', 'max');
   revalidateTag('products', 'max');
 

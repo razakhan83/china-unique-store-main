@@ -170,10 +170,10 @@ export async function POST(req) {
       }
     });
 
-      revalidateTag(`reviews-${resolvedProductId.toString()}`);
-      revalidateTag(`reviews-${productId}`);
-      revalidateTag('all-reviews');
-      revalidateTag('storefront-testimonials');
+      revalidateTag(`reviews-${resolvedProductId.toString()}`, { expire: 0 });
+      revalidateTag(`reviews-${productId}`, { expire: 0 });
+      revalidateTag('all-reviews', { expire: 0 });
+      revalidateTag('storefront-testimonials', { expire: 0 });
 
     return NextResponse.json({ success: true, data: review });
   } catch (error) {

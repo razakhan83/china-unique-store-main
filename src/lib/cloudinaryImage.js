@@ -131,11 +131,3 @@ export function getProductSocialShareImage(url = '', ratio = '1.91:1', fit = 'co
   return optimizeCloudinaryUrl(source, preset) || source;
 }
 
-export function optimizeCloudinaryAsset(asset, options = {}) {
-  if (!asset || typeof asset !== 'object') return asset;
-
-  return {
-    ...asset,
-    url: optimizeCloudinaryUrl(asset.url, options),
-  };
-}

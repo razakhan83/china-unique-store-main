@@ -75,21 +75,21 @@ export default function AdminAccessSectionClient({
     },
   });
 
-  const fetchStaff = async () => {
-    try {
-      const res = await fetch('/api/admin/staff');
-      const data = await res.json();
-      if (data.success && Array.isArray(data.staffMembers)) {
-        setStaffMembers(data.staffMembers);
-      }
-    } catch {
-      toast.error('Failed to load staff members');
-    } finally {
-      setLoadingStaff(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchStaff = async () => {
+      try {
+        const res = await fetch('/api/admin/staff');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.staffMembers)) {
+          setStaffMembers(data.staffMembers);
+        }
+      } catch {
+        toast.error('Failed to load staff members');
+      } finally {
+        setLoadingStaff(false);
+      }
+    };
+
     if (isConfiguredAdmin) {
       fetchStaff();
     }
@@ -113,8 +113,6 @@ export default function AdminAccessSectionClient({
 
     if (isConfiguredAdmin && !initialConfiguredAdmins) {
       fetchAdmins();
-    } else {
-      setLoadingList(false);
     }
   }, [isConfiguredAdmin, initialConfiguredAdmins]);
 

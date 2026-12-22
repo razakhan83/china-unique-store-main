@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 
+/** @param {Record<string, any>} props */
 function FieldSet({
   className,
   ...props
@@ -22,6 +23,7 @@ function FieldSet({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldLegend({
   className,
   variant = "legend",
@@ -39,6 +41,7 @@ function FieldLegend({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldGroup({
   className,
   ...props
@@ -69,6 +72,7 @@ const fieldVariants = cva("group/field flex w-full gap-2 data-[invalid=true]:tex
   },
 })
 
+/** @param {Record<string, any>} props */
 function Field({
   className,
   orientation = "vertical",
@@ -84,6 +88,7 @@ function Field({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldContent({
   className,
   ...props
@@ -96,6 +101,7 @@ function FieldContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldLabel({
   className,
   ...props
@@ -112,6 +118,7 @@ function FieldLabel({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldTitle({
   className,
   ...props
@@ -127,6 +134,7 @@ function FieldTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldDescription({
   className,
   ...props
@@ -144,6 +152,7 @@ function FieldDescription({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldSeparator({
   children,
   className,
@@ -170,6 +179,7 @@ function FieldSeparator({
   );
 }
 
+/** @param {Record<string, any>} props */
 function FieldError({
   className,
   children,

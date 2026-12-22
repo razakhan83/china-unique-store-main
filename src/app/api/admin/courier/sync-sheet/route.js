@@ -166,8 +166,8 @@ export async function POST(request) {
     }
 
     if (updatedCount > 0) {
-      revalidateTag('orders');
-      revalidateTag('admin-dashboard');
+      revalidateTag('orders', { expire: 0 });
+      revalidateTag('admin-dashboard', { expire: 0 });
       revalidatePath('/admin/orders');
     }
 

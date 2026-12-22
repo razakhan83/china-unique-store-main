@@ -6,6 +6,7 @@ import mongooseConnect from '@/lib/mongooseConnect';
 import Product from '@/models/Product';
 import User from '@/models/User';
 import { normalizeEmail } from '@/lib/admin';
+import { normalizeProductImages } from '@/lib/productImages';
 
 function serializeWishlistProduct(product) {
   return {
@@ -17,7 +18,7 @@ function serializeWishlistProduct(product) {
     discountedPrice: product.discountedPrice != null ? Number(product.discountedPrice) : null,
     discountPercentage: Number(product.discountPercentage || 0),
     isDiscounted: product.isDiscounted === true,
-    Images: Array.isArray(product.Images) ? product.Images : [],
+    Images: normalizeProductImages(product.Images).slice(0, 2).map(({ url }) => ({ url })),
     Category: Array.isArray(product.Category) ? product.Category : product.Category ? [product.Category] : [],
     StockStatus: product.StockStatus || 'Out of Stock',
     showOnStore: product.showOnStore !== false,

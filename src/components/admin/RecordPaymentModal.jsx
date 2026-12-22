@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import { DollarSign, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { isRedirectError } from 'next/dist/client/components/redirect';
@@ -26,23 +27,25 @@ import {
 } from '@/components/ui/select';
 import { recordPaymentAction } from '@/app/actions/invoice.actions';
 
+const getBalanceInput = (invoice) => (invoice?.balanceDue ? String(invoice.balanceDue) : '');
+const getToday = () => new Date().toISOString().split('T')[0];
+
 export default function RecordPaymentModal({ isOpen, invoice, onClose, onSuccess }) {
-  const [amount, setAmount] = useState('');
-  const [paymentDate, setPaymentDate] = useState('');
+  const [amount, setAmount] = useState(() => getBalanceInput(invoice));
+  const [paymentDate, setPaymentDate] = useState(getToday);
   const [paymentMode, setPaymentMode] = useState('Cash');
   const [referenceNumber, setReferenceNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (invoice) {
-      setAmount(invoice.balanceDue ? String(invoice.balanceDue) : '');
-      setPaymentDate(new Date().toISOString().split('T')[0]);
-      setPaymentMode('Cash');
-      setReferenceNumber('');
-      setNotes('');
-    }
-  }, [invoice]);
+  useOnChange(invoice, (nextInvoice) => {
+    if (!nextInvoice) return;
+    setAmount(getBalanceInput(nextInvoice));
+    setPaymentDate(getToday());
+    setPaymentMode('Cash');
+    setReferenceNumber('');
+    setNotes('');
+  });
 
   if (!invoice) return null;
 

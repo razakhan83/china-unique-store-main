@@ -1,44 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Badge as BadgeIcon } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Badge } from '@/components/ui/badge';
 
-function getRemaining(targetDate) {
-  const end = new Date(targetDate).getTime();
-  if (!targetDate || Number.isNaN(end)) return null;
-  const diff = end - Date.now();
-  if (diff <= 0) return null;
-
-  const totalSeconds = Math.floor(diff / 1000);
-  return {
-    days: Math.floor(totalSeconds / 86400),
-    hours: Math.floor((totalSeconds % 86400) / 3600),
-    minutes: Math.floor((totalSeconds % 3600) / 60),
-    seconds: totalSeconds % 60,
-  };
+function subscribeToClock(notify) {
+  const timer = setInterval(notify, 1000);
+  return () => clearInterval(timer);
 }
 
+const subscribeToNothing = () => () => {};
+
 export function useFlashSaleActive(targetDate) {
-  const [active, setActive] = useState(Boolean(targetDate));
-
-  useEffect(() => {
-    if (!targetDate) {
-      setActive(false);
-      return undefined;
-    }
-
-    const tick = () => {
-      const end = new Date(targetDate).getTime();
-      setActive(Number.isFinite(end) && end > Date.now());
-    };
-
-    tick();
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [targetDate]);
-
-  return active;
+  return useSyncExternalStore(
+    targetDate ? subscribeToClock : subscribeToNothing,
+    () => Boolean(targetDate) && new Date(targetDate).getTime() > Date.now(),
+    () => Boolean(targetDate),
+  );
 }
 
 function pad(value) {
@@ -184,28 +161,3 @@ export function FlashSaleCardPrice({ basePrice, salePrice, endsAt }) {
   );
 }
 
-export function FlashSaleDetailPrice({ basePrice, salePrice, endsAt, compareAtPrice, active }) {
-  const price = active ? salePrice : basePrice;
-  const compare = active ? compareAtPrice : null;
-
-  return (
-    <div className="flex flex-col gap-3">
-      {active ? <FlashSaleTimer targetDate={endsAt} variant="full" /> : null}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="text-lg font-bold tracking-tight text-foreground tabular-nums sm:text-xl">
-          {formatRupee(price)}
-        </span>
-        {compare && Number(compare) > Number(price) ? (
-          <span className="text-sm font-medium text-muted-foreground line-through tabular-nums">
-            {formatRupee(compare)}
-          </span>
-        ) : null}
-        {active && compare && Number(compare) > Number(price) ? (
-          <Badge className="rounded border-none bg-success/10 px-2 py-0 text-[11px] font-medium text-success shadow-none">
-            {`Save ${formatRupee(Number(compare) - Number(price))}`}
-          </Badge>
-        ) : null}
-      </div>
-    </div>
-  );
-}

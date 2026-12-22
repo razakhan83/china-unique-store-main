@@ -1,10 +1,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import NotFoundRedirectChecker from '@/components/NotFoundRedirectChecker';
-import { SITE_NAME } from '@/lib/siteSeo';
 
 export const metadata = {
-  title: `404 - Page Not Found | ${SITE_NAME}`,
+  title: "404 - Page Not Found",
   description: 'The page you were looking for does not exist or has been moved.',
 };
 
@@ -19,7 +18,7 @@ export default function NotFound() {
           width={240}
           height={170}
           className="h-auto w-[180px] sm:w-[240px] object-contain"
-          priority
+          preload
         />
       </div>
 

@@ -9,6 +9,7 @@ const SkeletonContext = createContext({
   variant: "shimmer",
 });
 
+/** @param {Record<string, any>} props */
 function SkeletonProvider({ animate = true, variant = "shimmer", children }) {
   return (
     <SkeletonContext.Provider value={{ animate, variant }}>
@@ -21,6 +22,7 @@ function useSkeletonContext() {
   return useContext(SkeletonContext);
 }
 
+/** @param {Record<string, any>} props */
 function Skeleton({ className, animate, variant, ...props }) {
   const context = useContext(SkeletonContext);
   const isAnimated = animate !== undefined ? animate : (context?.animate ?? true);
@@ -29,7 +31,7 @@ function Skeleton({ className, animate, variant, ...props }) {
     <div
       aria-hidden="true"
       className={cn(
-        "relative overflow-hidden rounded-md bg-muted/50",
+        "relative overflow-hidden rounded-md bg-skeleton",
         isAnimated && "animate-pulse duration-1000",
         className
       )}
@@ -38,6 +40,7 @@ function Skeleton({ className, animate, variant, ...props }) {
   );
 }
 
+/** @param {Record<string, any>} props */
 function SkeletonText({ className, width = "w-20", animate, variant, ...props }) {
   return (
     <Skeleton
@@ -49,6 +52,24 @@ function SkeletonText({ className, width = "w-20", animate, variant, ...props })
   );
 }
 
+/**
+ * Takes exactly the room of real text: give it the text classes of what it stands for
+ * and one width per line. Widths may be any CSS length; they never exceed the parent.
+ * @param {Record<string, any>} props
+ */
+function SkeletonLines({ className, widths = ["100%"] }) {
+  return (
+    <div aria-hidden="true" className={className}>
+      {widths.map((width, index) => (
+        <div key={index} className="flex h-[1lh] items-center">
+          <Skeleton className="h-[0.75em] max-w-full rounded-sm" style={{ width }} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** @param {Record<string, any>} props */
 function SkeletonCard({ className, animate, variant, ...props }) {
   return (
     <div className={cn("admin-stat-card p-6 flex flex-col gap-4", className)} {...props}>
@@ -61,6 +82,7 @@ function SkeletonCard({ className, animate, variant, ...props }) {
   );
 }
 
+/** @param {Record<string, any>} props */
 function SkeletonRow({ className, columns = 6, animate, variant, ...props }) {
   // Default skeleton row for tables
   return (
@@ -81,6 +103,7 @@ function SkeletonRow({ className, columns = 6, animate, variant, ...props }) {
   );
 }
 
+/** @param {Record<string, any>} props */
 function SkeletonProductRow({ className, animate, variant, ...props }) {
   return (
     <tr className={cn("border-b border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted", className)} {...props}>
@@ -102,4 +125,4 @@ function SkeletonProductRow({ className, animate, variant, ...props }) {
   );
 }
 
-export { Skeleton, SkeletonText, SkeletonCard, SkeletonRow, SkeletonProductRow, SkeletonProvider, useSkeletonContext };
+export { Skeleton, SkeletonLines, SkeletonText, SkeletonCard, SkeletonRow, SkeletonProductRow, SkeletonProvider, useSkeletonContext };

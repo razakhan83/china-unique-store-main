@@ -1,5 +1,1 @@
-import StoreContentSkeleton from '@/components/StoreContentSkeleton';
-
-export default function Loading() {
-  return <StoreContentSkeleton />;
-}
+export { default } from '@/components/TextPageSkeleton';

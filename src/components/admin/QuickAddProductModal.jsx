@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import NextImage from 'next/image';
 import { Image as ImageIcon, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -140,7 +141,7 @@ export default function QuickAddProductModal({ isOpen, onClose, onSuccess }) {
                   className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
                 />
                 {imageUrl ? (
-                  <img src={imageUrl} alt="Preview" className="h-16 object-contain rounded" />
+                  <NextImage src={imageUrl} alt="Preview" width={64} height={64} className="h-16 w-auto object-contain rounded" />
                 ) : (
                   <div className="flex items-center gap-2 text-xs text-zinc-500">
                     <ImageIcon className="w-5 h-5 text-zinc-400" />

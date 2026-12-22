@@ -1,109 +1,50 @@
 'use client';
 
-import { useDeferredValue, useEffect, useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, X, TrendingUp, LayoutGrid } from 'lucide-react';
+import { LayoutGrid, Search, TrendingUp, X } from 'lucide-react';
+
 import ProductCard from '@/components/ProductCard';
 import ProductCardSkeleton from '@/components/ProductCardSkeleton';
+import { useOnChange } from '@/hooks/useClientState';
+import { useProductSearch } from '@/hooks/useProductSearch';
 import { trackSearchEvent } from '@/lib/clientTracking';
+
+const RESULT_LIMIT = 12;
 
 export default function MobileSearchOverlay({ open, onOpenChange }) {
   const router = useRouter();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [results, setResults] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [trending, setTrending] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const deferredSearchTerm = useDeferredValue(searchTerm);
   const inputRef = useRef(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const { categories, trending, products, isSearching } = useProductSearch({
+    searchTerm,
+    enabled: open,
+    limit: RESULT_LIMIT,
+    delayMs: 300,
+  });
+
+  useOnChange(open, (isOpen) => {
+    if (!isOpen) setSearchTerm('');
+  });
 
   useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => setDebouncedSearch(deferredSearchTerm), 300);
+    if (!open) return undefined;
+    const timer = window.setTimeout(() => inputRef.current?.focus(), 100);
     return () => window.clearTimeout(timer);
-  }, [deferredSearchTerm, open]);
+  }, [open]);
 
-  useEffect(() => {
-    if (!open) {
-      setSearchTerm('');
-      setDebouncedSearch('');
-      setResults([]);
-      setIsLoading(false);
-      return;
-    }
-
-    if (open && inputRef.current) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    }
-
-    let isActive = true;
-    const controller = new AbortController();
-
-    async function fetchResults() {
-      if (!debouncedSearch.trim()) {
-        setIsLoading(true);
-        try {
-          const response = await fetch('/api/search-products?suggest=1', { signal: controller.signal });
-          const result = await response.json();
-          if (!isActive) return;
-          setResults([]);
-          setCategories(Array.isArray(result?.categories) ? result.categories : []);
-          setTrending(Array.isArray(result?.trending) ? result.trending : []);
-        } catch (error) {
-          if (error?.name !== 'AbortError' && isActive) {
-            setCategories([]);
-            setTrending([]);
-          }
-        } finally {
-          if (isActive) setIsLoading(false);
-        }
-        return;
-      }
-
-      setIsLoading(true);
-
-      try {
-        const response = await fetch(`/api/search-products?q=${encodeURIComponent(debouncedSearch.trim())}&limit=12`, {
-          signal: controller.signal,
-        });
-        const result = await response.json();
-
-        if (!isActive) return;
-
-        setResults(Array.isArray(result?.data) ? result.data : []);
-      } catch (error) {
-        if (error?.name !== 'AbortError' && isActive) {
-          setResults([]);
-        }
-      } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    fetchResults();
-
-    return () => {
-      isActive = false;
-      controller.abort();
-    };
-  }, [debouncedSearch, open]);
+  function goTo(href) {
+    onOpenChange(false);
+    router.push(href, { scroll: true });
+  }
 
   function handleSearchSubmit(event) {
-    event?.preventDefault();
+    event.preventDefault();
     const query = searchTerm.trim();
     if (!query) return;
 
     trackSearchEvent({ searchString: query });
-    onOpenChange(false);
-    router.push(`/search?q=${encodeURIComponent(query)}`, { scroll: true });
-    router.refresh();
-  }
-
-  function handleProductClick() {
-    onOpenChange(false);
+    goTo(`/search?q=${encodeURIComponent(query)}`);
   }
 
   if (!open) return null;
@@ -156,10 +97,7 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                     {categories.map((category) => (
                       <button 
                         key={category.id || category.slug}
-                        onClick={() => {
-                          onOpenChange(false);
-                          router.push(`/products?category=${encodeURIComponent(category.slug || category.id)}`);
-                        }}
+                        onClick={() => goTo(`/products?category=${encodeURIComponent(category.slug || category.id)}`)}
                         className="px-3.5 py-2 bg-muted/40 hover:bg-muted border border-border/40 rounded-full text-sm font-medium transition-colors active:scale-95"
                       >
                         {category.label || category.name}
@@ -177,10 +115,7 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                     {trending.map((product) => (
                       <button 
                         key={product._id || product.id}
-                        onClick={() => {
-                          onOpenChange(false);
-                          router.push(`/products/${product.slug || product._id || product.id}`);
-                        }}
+                        onClick={() => goTo(`/products/${product.slug || product._id}`)}
                         className="flex items-center p-3 bg-muted/30 rounded-xl border border-border/40 text-left active:scale-[0.98] transition-transform"
                       >
                         <span className="text-sm font-medium line-clamp-1">{product.Name || product.name}</span>
@@ -189,7 +124,7 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                   </div>
                 </div>
               </div>
-            ) : isLoading ? (
+            ) : isSearching ? (
               <div className="p-3">
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {Array.from({ length: 6 }).map((_, i) => (
@@ -197,26 +132,26 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                   ))}
                 </div>
               </div>
-            ) : results.length > 0 ? (
+            ) : products.length > 0 ? (
               <div className="p-3 animate-in fade-in duration-300">
                 <div className="flex items-center justify-between mb-3 px-1">
-                  <p className="text-sm font-medium text-muted-foreground">Showing {results.length} results</p>
+                  <p className="text-sm font-medium text-muted-foreground">Showing {products.length} results</p>
                   <button onClick={handleSearchSubmit} className="text-sm font-semibold text-primary">View All</button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                  {results.map((product) => (
-                    <div key={product._id} onClick={handleProductClick}>
+                  {products.map((product) => (
+                    <div key={product._id} onClick={() => onOpenChange(false)}>
                       <ProductCard product={product} />
                     </div>
                   ))}
                 </div>
-                {results.length === 12 && (
+                {products.length === RESULT_LIMIT && (
                   <div className="mt-4 pb-6 px-1">
                     <button 
                       onClick={handleSearchSubmit}
                       className="w-full py-3.5 bg-muted/50 hover:bg-muted text-foreground font-semibold rounded-xl transition-colors border border-border/50"
                     >
-                      See more results for "{debouncedSearch}"
+                      See more results for &quot;{searchTerm.trim()}&quot;
                     </button>
                   </div>
                 )}
@@ -228,7 +163,7 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                 </div>
                 <h3 className="text-lg font-bold text-foreground mb-2">No results found</h3>
                 <p className="text-sm text-muted-foreground max-w-[250px] mx-auto">
-                  We couldn't find anything matching "{debouncedSearch}". Try a category name or a different keyword.
+                  We couldn&apos;t find anything matching &quot;{searchTerm.trim()}&quot;. Try a category name or a different keyword.
                 </p>
               </div>
             )}

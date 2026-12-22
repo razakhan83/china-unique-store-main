@@ -1,46 +1,22 @@
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
-export default function ProductCardSkeleton({ className, animate, variant, ...props }) {
+/** Same boxes and text sizes as ProductCard, so the grid keeps its height when products arrive. */
+export default function ProductCardSkeleton({ className }) {
   return (
-    <div
-      className={cn(
-        "@container relative flex h-full flex-col gap-0 overflow-hidden rounded-xl border-none bg-card ring-0 shadow-none",
-        className
-      )}
-      {...props}
-    >
-      <div className="relative aspect-square w-full overflow-hidden rounded-t-[11px] bg-muted/40">
-        <Skeleton
-          animate={animate}
-          variant={variant}
-          className="absolute inset-0 h-full w-full rounded-none opacity-60"
+    <div className={cn('@container flex h-full flex-col overflow-hidden rounded-xl bg-card', className)}>
+      <Skeleton className="aspect-square w-full rounded-none rounded-t-[11px]" />
+      <div className="flex flex-1 flex-col gap-2 px-3 pb-3 pt-3 @max-[220px]:gap-1.5 @max-[220px]:p-2.5 sm:p-4">
+        <SkeletonLines
+          className="text-xs leading-[1.3] @min-[260px]:text-[13px] sm:text-sm sm:leading-[1.3]"
+          widths={['90%', '55%']}
         />
-      </div>
-      <div className="flex flex-1 flex-col gap-2 bg-card px-3 pb-3 pt-3 @max-[220px]:p-2.5 @max-[220px]:gap-1.5 sm:p-4">
-        <div className="space-y-1.5 pt-0.5">
-          <Skeleton
-            animate={animate}
-            variant={variant}
-            className="h-3.5 w-[85%] rounded-sm sm:h-4"
-          />
-          <Skeleton
-            animate={animate}
-            variant={variant}
-            className="h-3.5 w-[50%] rounded-sm sm:h-4"
-          />
-        </div>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2 sm:pt-3">
-          <Skeleton
-            animate={animate}
-            variant={variant}
-            className="h-5 w-20 rounded-md"
-          />
-          <Skeleton
-            animate={animate}
-            variant={variant}
-            className="size-8 shrink-0 rounded-full sm:size-9"
-          />
+        <div className="mt-auto flex items-center justify-between gap-3 pt-3 sm:pt-4">
+          <div className="flex min-h-[40px] flex-1 flex-col justify-center gap-1 sm:gap-1.5">
+            <SkeletonLines className="text-sm leading-none @min-[260px]:text-[15px] sm:text-base sm:leading-none" widths={['4em']} />
+            <SkeletonLines className="text-[10px] leading-none @min-[260px]:text-[11px] sm:text-[13px]" widths={['4em']} />
+          </div>
+          <Skeleton className="size-8 shrink-0 rounded-full sm:size-10" />
         </div>
       </div>
     </div>

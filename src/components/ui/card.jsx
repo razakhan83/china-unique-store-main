@@ -2,6 +2,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Card({
   className,
   size = "default",
@@ -19,6 +20,7 @@ function Card({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CardHeader({
   className,
   ...props
@@ -34,6 +36,7 @@ function CardHeader({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CardTitle({
   className,
   ...props
@@ -49,6 +52,7 @@ function CardTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CardDescription({
   className,
   ...props
@@ -61,6 +65,7 @@ function CardDescription({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CardAction({
   className,
   ...props
@@ -76,6 +81,7 @@ function CardAction({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CardContent({
   className,
   ...props
@@ -88,6 +94,7 @@ function CardContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CardFooter({
   className,
   ...props

@@ -1,7 +1,6 @@
 import { cacheLife, cacheTag } from 'next/cache';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Category from '@/models/Category';
-import Product from '@/models/Product';
 import CategoriesClientPage from './CategoriesClientPage';
 
 export const metadata = {
@@ -18,19 +17,6 @@ async function getCategoriesData() {
       .sort({ sortOrder: 1, name: 1 })
       .lean();
 
-    // Get count of active products for each category
-    const counts = await Product.aggregate([
-      { $unwind: "$Category" },
-      {
-        $group: {
-          _id: "$Category",
-          productCount: { $sum: 1 },
-        },
-      },
-    ]);
-
-    const countMap = new Map(counts.map((c) => [String(c._id), Number(c.productCount || 0)]));
-
     return categories.map((cat, idx) => ({
       _id: cat._id.toString(),
       id: cat.slug || cat._id.toString(),
@@ -39,10 +25,6 @@ async function getCategoriesData() {
       image: cat.image || '',
       secondaryImage: cat.secondaryImage || '',
       tertiaryImage: cat.tertiaryImage || '',
-      blurDataURL: cat.blurDataURL || '',
-      secondaryBlurDataURL: cat.secondaryBlurDataURL || '',
-      tertiaryBlurDataURL: cat.tertiaryBlurDataURL || '',
-      productCount: countMap.get(String(cat._id)) || 0,
       index: idx,
     }));
   } catch (error) {

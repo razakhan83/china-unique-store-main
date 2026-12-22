@@ -1,10 +1,14 @@
-/**
- * admin.css — Admin-only styles
- *
- * Imported ONLY by src/app/admin/layout.js
- * NOT imported by the root layout or any store page.
- * This keeps ~170 lines of CSS off every store page load.
+/*
+ * Styles for the admin panel, loaded only by src/app/admin/layout.js.
+ * A complete Tailwind build of its own, because globals.css leaves out the classes only the admin panel uses.
  */
+@import "tailwindcss" source("../../");
+@import "tw-animate-css";
+@import "../theme.css";
+
+@theme inline {
+  --color-skeleton: color-mix(in oklab, var(--color-muted) 50%, transparent);
+}
 
 @layer utilities {
   .admin-theme {

@@ -1,15 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useEffect, useRef, useState } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CheckCircle2, SearchX } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 
 import ProductCard from '@/components/ProductCard';
 import ProductCardSkeleton from '@/components/ProductCardSkeleton';
 import { fetchMoreProductsAction } from '@/app/actions/catalog.actions';
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
 import { cn } from '@/lib/utils';
+
+const PAGE_SIZE = 20;
+
+function getProductKey(product) {
+  return product.slug || product._id || product.id;
+}
 
 export default function ProductsInfiniteGrid({
   initialProducts = [],
@@ -28,30 +34,30 @@ export default function ProductsInfiniteGrid({
   const [isLoading, setIsLoading] = useState(false);
 
   const sentinelRef = useRef(null);
-  const loadingLockRef = useRef(false);
+  // The list a request belongs to. An answer for an earlier filter is thrown away.
+  const listRef = useRef(null);
 
-  const seenIdsRef = useRef(new Set());
-
-  // Sync state if server props change (e.g. user selects category or searches)
-  useEffect(() => {
+  // The server sent another list: a category, filter, sort order or search changed.
+  useOnChange(initialProducts, () => {
     setProducts(initialProducts);
     setPage(1);
     setHasMore(initialHasMore);
     setIsLoading(false);
-    loadingLockRef.current = false;
-    seenIdsRef.current = new Set(initialProducts.map((p) => String(p._id || p.id || p.slug)));
-  }, [category, search, sort, price, inStockOnly, initialProducts, initialHasMore]);
+  });
 
-  // Load next chunk
-  const loadNextBatch = useCallback(async () => {
-    if (loadingLockRef.current || !hasMore || isLoading) return;
+  useEffect(() => {
+    listRef.current = initialProducts;
+  }, [initialProducts]);
 
-    loadingLockRef.current = true;
-    setIsLoading(true);
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || isLoading) return undefined;
 
-    const nextPage = page + 1;
+    async function loadNextPage() {
+      const list = listRef.current;
+      const nextPage = page + 1;
+      setIsLoading(true);
 
-    try {
       const response = await fetchMoreProductsAction({
         category,
         search,
@@ -59,58 +65,38 @@ export default function ProductsInfiniteGrid({
         price,
         inStockOnly,
         page: nextPage,
-        limit: 20,
+        limit: PAGE_SIZE,
+      }).catch((error) => {
+        console.error('Error loading more products:', error);
+        return null;
       });
+      if (listRef.current !== list) return;
 
-      if (response?.success && Array.isArray(response.items) && response.items.length > 0) {
-        setProducts((prev) => {
-          const uniqueNew = response.items.filter((p) => {
-            const id = String(p._id || p.id || p.slug);
-            if (seenIdsRef.current.has(id)) return false;
-            seenIdsRef.current.add(id);
-            return true;
-          });
-          return [...prev, ...uniqueNew];
+      const items = response?.success ? response.items : [];
+      // In small steps in the background, so a batch of new cards never interrupts scrolling.
+      startTransition(() => {
+        setProducts((current) => {
+          const shown = new Set(current.map(getProductKey));
+          return [...current, ...items.filter((item) => !shown.has(getProductKey(item)))];
         });
         setPage(nextPage);
-        setHasMore(Boolean(response.hasMore));
-      } else {
-        setHasMore(false);
-      }
-    } catch (error) {
-      console.error('Error loading more products:', error);
-      setHasMore(false);
-    } finally {
-      setIsLoading(false);
-      loadingLockRef.current = false;
+        setHasMore(items.length > 0 && response.hasMore);
+        setIsLoading(false);
+      });
     }
-  }, [category, hasMore, inStockOnly, isLoading, page, price, search, sort]);
 
-  // IntersectionObserver to auto-trigger when near bottom
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel || !hasMore) return;
-
+    // Starts well before the end is on screen, so scrolling rarely has to wait.
     const observer = new IntersectionObserver(
-      (entries) => {
-        const [entry] = entries;
-        if (entry.isIntersecting && !loadingLockRef.current) {
-          loadNextBatch();
-        }
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        loadNextPage();
       },
-      {
-        root: null,
-        rootMargin: '80px 0px',
-        threshold: 0,
-      }
+      { rootMargin: '800px 0px' }
     );
-
     observer.observe(sentinel);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [hasMore, loadNextBatch]);
+    return () => observer.disconnect();
+  }, [category, hasMore, inStockOnly, isLoading, page, price, search, sort]);
 
   // Grid layout class based on toolbar layout toggle
   let gridClassName;
@@ -169,12 +155,12 @@ export default function ProductsInfiniteGrid({
       <div className={gridClassName}>
         {products.map((product, index) => {
           // Newly loaded batches get staggered reveal delay
-          const isInitialBatch = index < 20;
-          const staggerDelay = `${(index % 20) * 35}ms`;
+          const isInitialBatch = index < PAGE_SIZE;
+          const staggerDelay = `${(index % PAGE_SIZE) * 35}ms`;
 
           return (
             <div
-              key={`${product.slug || product._id || product.id}-${index}`}
+              key={getProductKey(product)}
               className={cn(
                 'products-grid-card w-full min-w-0',
                 !isInitialBatch && 'products-card-reveal'

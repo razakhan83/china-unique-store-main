@@ -5,6 +5,7 @@ import { cva } from "class-variance-authority";
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Tabs({
   className,
   orientation = "horizontal",
@@ -34,6 +35,7 @@ const tabsListVariants = cva(
   }
 )
 
+/** @param {Record<string, any>} props */
 function TabsList({
   className,
   variant = "default",
@@ -48,6 +50,7 @@ function TabsList({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TabsTrigger({
   className,
   ...props
@@ -66,6 +69,7 @@ function TabsTrigger({
   );
 }
 
+/** @param {Record<string, any>} props */
 function TabsContent({
   className,
   ...props

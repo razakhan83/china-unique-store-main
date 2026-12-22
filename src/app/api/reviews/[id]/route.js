@@ -22,9 +22,9 @@ export async function DELETE(req, { params }) {
       return NextResponse.json({ success: false, error: 'Review not found' }, { status: 404 });
     }
 
-    revalidateTag(`reviews-${review.productId?.toString?.() || review.productId}`);
-    revalidateTag('all-reviews');
-    revalidateTag('storefront-testimonials');
+    revalidateTag(`reviews-${review.productId?.toString?.() || review.productId}`, { expire: 0 });
+    revalidateTag('all-reviews', { expire: 0 });
+    revalidateTag('storefront-testimonials', { expire: 0 });
 
     return NextResponse.json({ success: true, message: 'Review deleted successfully' });
   } catch (error) {

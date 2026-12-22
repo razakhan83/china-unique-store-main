@@ -136,10 +136,10 @@ export async function PATCH(req, { params }) {
     }
 
     await existingCategory.save();
-    revalidateTag('categories');
-        revalidateTag('home-page-v3');
-revalidateTag('home-page');
-    revalidateTag('products');
+    revalidateTag('categories', { expire: 0 });
+        revalidateTag('home-page-v3', { expire: 0 });
+revalidateTag('home-page', { expire: 0 });
+    revalidateTag('products', { expire: 0 });
 
     const productCount = await Product.countDocuments({ Category: existingCategory._id });
 

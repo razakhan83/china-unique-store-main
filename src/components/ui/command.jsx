@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/input-group"
 import { SearchIcon, CheckIcon } from "lucide-react"
 
+/** @param {Record<string, any>} props */
 function Command({
   className,
   ...props
@@ -33,6 +34,7 @@ function Command({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandDialog({
   title = "Command Palette",
   description = "Search for a command to run...",
@@ -56,6 +58,7 @@ function CommandDialog({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandInput({
   className,
   ...props
@@ -79,6 +82,7 @@ function CommandInput({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandList({
   className,
   ...props
@@ -94,6 +98,7 @@ function CommandList({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandEmpty({
   className,
   ...props
@@ -106,6 +111,7 @@ function CommandEmpty({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandGroup({
   className,
   ...props
@@ -121,6 +127,7 @@ function CommandGroup({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandSeparator({
   className,
   ...props
@@ -133,6 +140,7 @@ function CommandSeparator({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandItem({
   className,
   children,
@@ -153,6 +161,7 @@ function CommandItem({
   );
 }
 
+/** @param {Record<string, any>} props */
 function CommandShortcut({
   className,
   ...props

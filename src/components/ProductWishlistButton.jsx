@@ -4,23 +4,19 @@ import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { useWishlist } from '@/context/WishlistContext';
+import { useIsWishlisted, useWishlistToggle } from '@/context/WishlistContext';
 import { cn } from '@/lib/utils';
 
 export default function ProductWishlistButton({ product, mode = 'grid', className = '' }) {
-  const { isWishlisted, toggleWishlist } = useWishlist() || {};
+  const toggleWishlist = useWishlistToggle();
+  const active = useIsWishlisted(product);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const productId = String(product?._id || product?.id || product?.slug || '').trim();
-  const active = typeof isWishlisted === 'function' ? isWishlisted(productId) : false;
   const productName = product?.Name || product?.name || 'Item';
 
   async function handleToggle(event) {
-    if (event) {
-      event.preventDefault();
-      event.stopPropagation();
-    }
-
-    if (!productId || typeof toggleWishlist !== 'function' || isSubmitting) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (isSubmitting) return;
 
     setIsSubmitting(true);
     try {
@@ -71,11 +67,7 @@ export default function ProductWishlistButton({ product, mode = 'grid', classNam
       data-slot="checkbox"
       data-state={active ? 'checked' : 'unchecked'}
       value="on"
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        handleToggle(e);
-      }}
+      onClick={handleToggle}
       disabled={isSubmitting}
       className={cn(
         "group/wishlist absolute right-2.5 top-2.5 z-20 pointer-events-auto flex size-8 md:size-9 items-center justify-center rounded-full border border-border/60 bg-background/95 p-0 text-foreground shadow-xs outline-none transition-[background-color,color,border-color,opacity,transform] duration-200 ease-out focus-visible:ring-2 focus-visible:ring-ring/50 hover:scale-105 active:scale-95 md:hover:border-red-500 md:hover:bg-red-50 md:hover:text-red-500 cursor-pointer",

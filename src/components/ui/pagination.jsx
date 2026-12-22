@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from "lucide-react"
 
+/** @param {Record<string, any>} props */
 function Pagination({
   className,
   ...props
@@ -19,6 +20,7 @@ function Pagination({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PaginationContent({
   className,
   ...props
@@ -31,12 +33,14 @@ function PaginationContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PaginationItem({
   ...props
 }) {
   return <li data-slot="pagination-item" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function PaginationLink({
   className,
   isActive,
@@ -68,6 +72,7 @@ function PaginationLink({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PaginationPrevious({
   className,
   text = "Previous",
@@ -90,6 +95,7 @@ function PaginationPrevious({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PaginationNext({
   className,
   text = "Next",
@@ -112,6 +118,7 @@ function PaginationNext({
   );
 }
 
+/** @param {Record<string, any>} props */
 function PaginationEllipsis({
   className,
   ...props

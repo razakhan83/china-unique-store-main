@@ -10,8 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProductWishlistButton from '@/components/ProductWishlistButton';
 import { cn } from '@/lib/utils';
-import { BellRing, ShoppingCart, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, Banknote, RotateCcw } from 'lucide-react';
-import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
+import { BellRing, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, Banknote, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { SITE_NAME } from '@/lib/siteSeo';
@@ -66,38 +65,6 @@ export function ProductSocialActions({ product, className = '' }) {
     );
 }
 
-export function ProductWhatsAppOrderButton({ product, whatsappNumber = '', storeName = SITE_NAME, className = '' }) {
-    const handleWhatsApp = () => {
-        const name = product.Name || product.name || 'this product';
-        const url = typeof window !== 'undefined' ? window.location.href : '';
-        const message = buildProductWhatsAppMessage({
-            productName: name,
-            productUrl: url,
-            storeName,
-        });
-        const whatsappUrl = createWhatsAppUrl(whatsappNumber, message);
-        if (!whatsappUrl) {
-            toast.error('WhatsApp number is not available right now.');
-            return;
-        }
-        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    };
-
-    return (
-        <button
-            type="button"
-            onClick={handleWhatsApp}
-            className={cn(
-                "w-full h-9 flex items-center justify-center gap-2 rounded-lg border border-border bg-card hover:bg-muted/60 text-foreground font-medium text-sm transition duration-200 active:scale-[0.98] cursor-pointer shadow-none",
-                className
-            )}
-        >
-            <WhatsAppIcon className="size-4.5 text-[#25D366] shrink-0" />
-            <span className="font-medium text-[13px] text-foreground">Order on WhatsApp</span>
-        </button>
-    );
-}
-
 export function ProductWhatsAppTextLink({ product, whatsappNumber = '', storeName = SITE_NAME, className = '' }) {
     const handleWhatsApp = (e) => {
         e.preventDefault();
@@ -147,7 +114,6 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         whatsappNumber: '',
         email: '',
     });
-    const [isBottomNavHidden, setIsBottomNavHidden] = useState(false);
     const mainActionsRef = useRef(null);
     const [showStickyBar, setShowStickyBar] = useState(false);
 
@@ -169,46 +135,6 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
     useEffect(() => {
         router.prefetch('/checkout');
     }, [router]);
-
-    useEffect(() => {
-        const updateFromAttr = () => {
-            const isHidden = document.documentElement.getAttribute('data-nav-hidden') === 'true';
-            setIsBottomNavHidden(prev => prev !== isHidden ? isHidden : prev);
-        };
-
-        const observer = new MutationObserver(updateFromAttr);
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-nav-hidden'] });
-
-        let frameId = null;
-        let lastScrollY = window.scrollY;
-        const handleScroll = () => {
-            if (frameId !== null) return;
-            frameId = window.requestAnimationFrame(() => {
-                frameId = null;
-                const currentScrollY = window.scrollY;
-                let nextHidden = false;
-                if (currentScrollY <= 16) {
-                    nextHidden = false;
-                } else if (currentScrollY > lastScrollY + 30 && currentScrollY > 80) {
-                    nextHidden = true;
-                } else if (currentScrollY < lastScrollY - 12) {
-                    nextHidden = false;
-                } else {
-                    lastScrollY = currentScrollY;
-                    return;
-                }
-                lastScrollY = currentScrollY;
-                setIsBottomNavHidden(prev => prev !== nextHidden ? nextHidden : prev);
-            });
-        };
-
-        window.addEventListener('scroll', handleScroll, { passive: true });
-        return () => {
-            observer.disconnect();
-            window.removeEventListener('scroll', handleScroll);
-            if (frameId !== null) window.cancelAnimationFrame(frameId);
-        };
-    }, []);
 
     const increment = () => setQuantity(q => q + 1);
     const decrement = () => setQuantity(q => (q > 1 ? q - 1 : 1));
@@ -292,25 +218,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         }
     });
 
-    const handleWhatsApp = () => {
-        const name = product.Name || product.name || 'this product';
-        const url = typeof window !== 'undefined' ? window.location.href : '';
-        const message = buildProductWhatsAppMessage({
-            productName: name,
-            productUrl: url,
-            storeName,
-        });
-        const whatsappUrl = createWhatsAppUrl(whatsappNumber, message);
-        if (!whatsappUrl) {
-            toast.error('WhatsApp number is not available right now.');
-            return;
-        }
-        window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
-    };
-
     const isOutOfStock = product.StockStatus === "Out of Stock" || product.showOnStore === false;
-    const secondaryActionClass =
-        "h-11 shrink-0 rounded-xl border-[color:color-mix(in_oklab,var(--color-primary)_16%,var(--color-border))] bg-[color:color-mix(in_oklab,var(--color-input)_92%,white)] text-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--color-background)_65%,white)] transition-[border-color,background-color,box-shadow,color,transform] duration-200 hover:bg-[color:color-mix(in_oklab,var(--color-muted)_74%,white)] hover:text-foreground active:scale-[0.96]";
 
     const handleNotifyFieldChange = (field) => (event) => {
         setNotifyForm((previous) => ({ ...previous, [field]: event.target.value }));
@@ -646,12 +554,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         {/* Sticky Mobile Bottom CTA Bar */}
         {!isOutOfStock && showStickyBar && (
             <div
-                className={cn(
-                    "fixed left-0 right-0 z-40 border-t border-border bg-background/95 px-3.5 py-2.5 shadow-lg md:hidden transition duration-300 ease-out",
-                    isBottomNavHidden
-                        ? "bottom-0 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]"
-                        : "bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset,3.5rem))]"
-                )}
+                className="fixed bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset,3.5rem))] left-0 right-0 z-40 border-t border-border bg-background/95 px-3.5 py-2.5 shadow-lg transition duration-300 ease-out in-data-[nav-hidden=true]:bottom-0 in-data-[nav-hidden=true]:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
             >
                 <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
                     <div className="min-w-0 flex-1">

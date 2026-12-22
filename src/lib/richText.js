@@ -1,5 +1,7 @@
 import sanitizeHtml from 'sanitize-html';
 
+export { stripHtmlTags } from '@/lib/stripHtmlTags';
+
 const HTML_TAG_PATTERN = /<\/?[a-z][\s\S]*>/i;
 
 const RICH_TEXT_SANITIZER_OPTIONS = {
@@ -64,19 +66,6 @@ export function looksLikeHtml(value = "") {
 
 export function sanitizeRichTextHtml(value = "") {
   return sanitizeHtml(String(value || ''), RICH_TEXT_SANITIZER_OPTIONS).trim();
-}
-
-export function stripHtmlTags(value = "") {
-  return String(value)
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 export function formatRichTextDescriptionHtml(value = "") {

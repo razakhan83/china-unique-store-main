@@ -2,7 +2,8 @@
 
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { Star, MessageSquare, Loader2, Package, X, AlertCircle } from 'lucide-react';
+import { useOnChange } from '@/hooks/useClientState';
+import { Star, Loader2, Package, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
@@ -19,16 +20,39 @@ import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/fie
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
+function buildInitialReviews(order) {
+  const initialReviews = {};
+  (order?.items || []).forEach((item) => {
+    if (item.isReviewed) return;
+    initialReviews[item.productId] = {
+      productId: item.productId,
+      name: item.name,
+      image: item.image,
+      rating: 5,
+      comment: '',
+    };
+  });
+  return initialReviews;
+}
+
 export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, onAction }) {
-  const [reviews, setReviews] = useState({});
+  const [reviews, setReviews] = useState(() => buildInitialReviews(order));
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [actionTaken, setActionTaken] = useState(null);
 
-  // Reset actionTaken and lock background scroll when modal opens
+  useOnChange(isOpen, (nextOpen) => {
+    if (nextOpen) setActionTaken(null);
+  });
+
+  // Start over when a different order is shown
+  useOnChange(order, (nextOrder) => {
+    if (nextOrder?.items) setReviews(buildInitialReviews(nextOrder));
+  });
+
+  // Lock background scroll while the modal is open
   useEffect(() => {
     if (isOpen) {
-      setActionTaken(null);
       const originalBodyOverflow = document.body.style.overflow;
       const originalHtmlOverflow = document.documentElement.style.overflow;
       document.body.style.overflow = 'hidden';
@@ -46,25 +70,6 @@ export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, o
     }
     onOpenChange(open);
   };
-
-  // Initialize reviews for items that haven't been reviewed
-  useEffect(() => {
-    if (order && order.items) {
-      const initialReviews = {};
-      order.items.forEach(item => {
-        if (!item.isReviewed) {
-          initialReviews[item.productId] = {
-            productId: item.productId,
-            name: item.name,
-            image: item.image,
-            rating: 5,
-            comment: ''
-          };
-        }
-      });
-      setReviews(initialReviews);
-    }
-  }, [order]);
 
   const handleRatingChange = (productId, rating) => {
     setReviews(prev => ({

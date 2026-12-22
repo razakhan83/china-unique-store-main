@@ -69,8 +69,8 @@ export async function POST(req, { params }) {
       adminEmail: session?.user?.email || '',
     });
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    revalidateTag('orders', { expire: 0 });
+    revalidateTag('admin-dashboard', { expire: 0 });
 
     return NextResponse.json({
       success: true,

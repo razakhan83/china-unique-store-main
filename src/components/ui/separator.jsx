@@ -3,6 +3,7 @@
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Separator({
   className,
   orientation = "horizontal",

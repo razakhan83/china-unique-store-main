@@ -3,7 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, Box, CircleDollarSign, ExternalLink, Images, Inbox, LayoutGrid, Settings, ShoppingBag, Store, Users, Plus, Trophy, Star, MessageSquare, FileText, CheckCircle2, Package, Truck } from 'lucide-react';
 
-import dynamic from 'next/dynamic';
+import DashboardChart from '@/components/admin/DashboardChartLazy';
 import { AdminDashboardSkeleton } from '@/components/AdminDashboardSkeleton';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -14,10 +14,6 @@ import { hasPermission } from '@/lib/permissions';
 import { normalizeOrderStatus } from '@/lib/order-status';
 import { requireAdmin } from '@/lib/requireAdmin';
 import { cn } from '@/lib/utils';
-
-const DashboardChart = dynamic(() => import('@/components/admin/DashboardChart'), {
-  loading: () => <div className="h-[320px] w-full animate-pulse rounded-lg bg-muted/40" />,
-});
 
 const statsConfig = [
   { title: 'Total Orders', icon: ShoppingBag, key: 'totalOrders' },

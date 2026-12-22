@@ -49,7 +49,7 @@ async function safeReadJson(response) {
 }
 
 export default function SettingsClient() {
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   const router = useRouter();
   
   const [loading, setLoading] = useState(true);
@@ -70,32 +70,32 @@ export default function SettingsClient() {
       return;
     }
 
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch('/api/user/settings');
+        if (!response.ok) throw new Error('Failed to fetch settings');
+        const data = await safeReadJson(response);
+        if (!data) throw new Error('Empty settings response');
+        setFormData({
+          name: data.name || '',
+          email: data.email || '',
+          phone: data.phone || '',
+          city: data.city || '',
+          address: data.address || '',
+          landmark: data.landmark || '',
+        });
+      } catch (error) {
+        console.error(error);
+        toast.error('Could not load your settings');
+      } finally {
+        setLoading(false);
+      }
+    };
+
     if (status === 'authenticated') {
       fetchSettings();
     }
   }, [status, router]);
-
-  const fetchSettings = async () => {
-    try {
-      const response = await fetch('/api/user/settings');
-      if (!response.ok) throw new Error('Failed to fetch settings');
-      const data = await safeReadJson(response);
-      if (!data) throw new Error('Empty settings response');
-      setFormData({
-        name: data.name || '',
-        email: data.email || '',
-        phone: data.phone || '',
-        city: data.city || '',
-        address: data.address || '',
-        landmark: data.landmark || '',
-      });
-    } catch (error) {
-      console.error(error);
-      toast.error('Could not load your settings');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleSave = async (e) => {
     e.preventDefault();

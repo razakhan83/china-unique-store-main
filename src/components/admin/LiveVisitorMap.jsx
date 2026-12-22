@@ -8,7 +8,6 @@ import {
   Marker,
   ZoomableGroup
 } from 'react-simple-maps';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Plus, Minus, RotateCcw, MapPin, Sun, Moon } from 'lucide-react';
@@ -196,11 +195,8 @@ export default function LiveVisitorMap({ visitors = [] }) {
                       fill={styles.landFill}
                       stroke={styles.landStroke}
                       strokeWidth={0.75}
-                      style={{
-                        default: { outline: 'none', transition: 'fill 300ms' },
-                        hover: { fill: styles.landHover, outline: 'none' },
-                        pressed: { outline: 'none' },
-                      }}
+                      className="hover:[fill:var(--land-hover)]"
+                      style={{ outline: 'none', transition: 'fill 300ms', '--land-hover': styles.landHover }}
                     />
                   ))
                 }

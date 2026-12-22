@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
-import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import SectionDoodleBackground from '@/components/home/SectionDoodleBackground';
 
 function ScrollableBannerCard({ banner, index }) {
@@ -22,7 +21,6 @@ function ScrollableBannerCard({ banner, index }) {
         sizes="(max-width: 768px) 88vw, (max-width: 1280px) 58vw, 42vw"
         loading="lazy"
         className="object-cover transition-transform duration-500 hover:scale-[1.02]"
-        {...getBlurPlaceholderProps(banner.image.blurDataURL)}
       />
     </div>
   );

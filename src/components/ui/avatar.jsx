@@ -6,6 +6,7 @@ import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Avatar({
   className,
   size = "default",
@@ -23,6 +24,7 @@ function Avatar({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AvatarImage({
   className,
   ...props
@@ -35,6 +37,7 @@ function AvatarImage({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AvatarFallback({
   className,
   ...props
@@ -50,6 +53,7 @@ function AvatarFallback({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AvatarBadge({
   className,
   ...props
@@ -68,6 +72,7 @@ function AvatarBadge({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AvatarGroup({
   className,
   ...props
@@ -83,6 +88,7 @@ function AvatarGroup({
   );
 }
 
+/** @param {Record<string, any>} props */
 function AvatarGroupCount({
   className,
   ...props

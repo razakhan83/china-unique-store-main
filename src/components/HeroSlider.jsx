@@ -1,7 +1,7 @@
 'use client';
 
 import SliderDots from '@/components/SliderDots';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { optimizeCloudinaryUrl, CLOUDINARY_IMAGE_PRESETS } from '@/lib/cloudinaryImage';
@@ -33,9 +33,7 @@ function extractSlideImages(slide) {
 
   return {
     desktopSrc,
-    desktopBlur: desktopAsset?.blurDataURL || slide?.blurDataURL || '',
     mobileSrc,
-    mobileBlur: mobileAsset?.blurDataURL || desktopAsset?.blurDataURL || slide?.blurDataURL || '',
   };
 }
 

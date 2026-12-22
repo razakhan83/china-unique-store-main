@@ -33,9 +33,9 @@ export async function PATCH(req) {
       await Category.bulkWrite(bulkOps);
     }
 
-    revalidateTag('home-page-v3');
-    revalidateTag('categories');
-    revalidateTag('products');
+    revalidateTag('home-page-v3', { expire: 0 });
+    revalidateTag('categories', { expire: 0 });
+    revalidateTag('products', { expire: 0 });
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {

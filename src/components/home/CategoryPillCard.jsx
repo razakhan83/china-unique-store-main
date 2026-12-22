@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import {
   Armchair,
   Beef,
@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import { getCategoryColorByIndex } from '@/lib/categoryColors';
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
-import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import { cn } from '@/lib/utils';
 
 const CATEGORY_ICONS = {
@@ -88,7 +87,7 @@ export default function CategoryPillCard({ category, index = 0, href }) {
               
               {/* Center Image (Elevated slightly for 3D depth) */}
               <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[56%] z-20 w-[74%] h-[74%] transition-transform duration-300 ease-out group-hover:-translate-y-[70%] group-hover:scale-110 pointer-events-none">
-                <Image src={img1} alt={category.name || 'Category'} fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-md" priority={index < 2} />
+                <Image src={img1} alt={category.name || 'Category'} fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-md" loading={index < 2 ? 'eager' : 'lazy'} />
               </div>
 
               {/* Right Image (Spreads right with clean separation) */}
@@ -100,7 +99,7 @@ export default function CategoryPillCard({ category, index = 0, href }) {
             <>
               {/* Left Image */}
               <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 z-10 w-[60%] h-[60%] -rotate-6 transition-transform duration-300 ease-out group-hover:-translate-x-2 group-hover:-rotate-15 group-hover:scale-105 pointer-events-none">
-                <Image src={img1 || images[0]} alt={category.name || 'Category'} fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-sm" priority={index < 2} />
+                <Image src={img1 || images[0]} alt={category.name || 'Category'} fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-sm" loading={index < 2 ? 'eager' : 'lazy'} />
               </div>
               {/* Right Image */}
               <div className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-10 w-[60%] h-[60%] rotate-6 transition-transform duration-300 ease-out group-hover:translate-x-2 group-hover:rotate-15 group-hover:scale-105 pointer-events-none">
@@ -115,7 +114,7 @@ export default function CategoryPillCard({ category, index = 0, href }) {
                 fill
                 sizes="(max-width: 768px) 20vw, 120px"
                 className="object-contain drop-shadow-md"
-                priority={index < 2}
+                loading={index < 2 ? 'eager' : 'lazy'}
               />
             </div>
           ) : (

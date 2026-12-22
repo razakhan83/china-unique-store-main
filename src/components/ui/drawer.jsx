@@ -5,30 +5,35 @@ import { Drawer as DrawerPrimitive } from "vaul"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Drawer({
   ...props
 }) {
   return <DrawerPrimitive.Root data-slot="drawer" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DrawerTrigger({
   ...props
 }) {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DrawerPortal({
   ...props
 }) {
   return <DrawerPrimitive.Portal data-slot="drawer-portal" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DrawerClose({
   ...props
 }) {
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DrawerOverlay({
   className,
   ...props
@@ -44,6 +49,7 @@ function DrawerOverlay({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DrawerContent({
   className,
   children,
@@ -69,6 +75,7 @@ function DrawerContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DrawerHeader({
   className,
   ...props
@@ -84,6 +91,7 @@ function DrawerHeader({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DrawerFooter({
   className,
   ...props
@@ -96,6 +104,7 @@ function DrawerFooter({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DrawerTitle({
   className,
   ...props
@@ -108,6 +117,7 @@ function DrawerTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DrawerDescription({
   className,
   ...props

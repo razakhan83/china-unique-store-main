@@ -26,6 +26,7 @@ function renderWithProps(render, props, children) {
   }, children)
 }
 
+/** @param {Record<string, any>} props */
 function Sidebar({
   className,
   ...props
@@ -43,6 +44,7 @@ function Sidebar({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarHeader({
   className,
   ...props
@@ -57,6 +59,7 @@ function SidebarHeader({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarFooter({
   className,
   ...props
@@ -71,6 +74,7 @@ function SidebarFooter({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarSeparator({
   className,
   ...props
@@ -85,6 +89,7 @@ function SidebarSeparator({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarContent({
   className,
   ...props
@@ -99,6 +104,7 @@ function SidebarContent({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarGroup({
   className,
   ...props
@@ -113,6 +119,7 @@ function SidebarGroup({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarGroupLabel({
   className,
   ...props
@@ -130,6 +137,7 @@ function SidebarGroupLabel({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarGroupContent({
   className,
   ...props
@@ -144,6 +152,7 @@ function SidebarGroupContent({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarMenu({
   className,
   ...props
@@ -158,6 +167,7 @@ function SidebarMenu({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarMenuItem({
   className,
   ...props
@@ -172,6 +182,7 @@ function SidebarMenuItem({
   )
 }
 
+/** @param {Record<string, any>} props */
 function SidebarMenuButton({
   className,
   isActive = false,

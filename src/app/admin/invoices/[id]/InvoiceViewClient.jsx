@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -53,13 +54,14 @@ export default function InvoiceViewClient({ invoice }) {
   const [invoicesList, setInvoicesList] = useState([]);
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [sidebarStatus, setSidebarStatus] = useState('ALL');
-  const [isListLoading, setIsListLoading] = useState(false);
+  const [isListLoading, setIsListLoading] = useState(true);
   const [selectedIds, setSelectedIds] = useState({});
   const [isBulkSidebarProcessing, setIsBulkSidebarProcessing] = useState(false);
 
-  const fetchInvoicesList = useCallback(async (status = sidebarStatus) => {
+  useOnChange(sidebarStatus, () => setIsListLoading(true));
+
+  const loadInvoicesList = useCallback(async (status) => {
     try {
-      setIsListLoading(true);
       const res = await fetch(`/api/admin/invoices?limit=100&status=${status}`);
       const data = await res.json();
       if (data?.invoices) {
@@ -70,7 +72,12 @@ export default function InvoiceViewClient({ invoice }) {
     } finally {
       setIsListLoading(false);
     }
-  }, [sidebarStatus]);
+  }, []);
+
+  const fetchInvoicesList = (status = sidebarStatus) => {
+    setIsListLoading(true);
+    return loadInvoicesList(status);
+  };
 
   const handleStatusChange = async (newStatus) => {
     try {
@@ -91,14 +98,15 @@ export default function InvoiceViewClient({ invoice }) {
   };
 
   useEffect(() => {
-    fetchInvoicesList(sidebarStatus);
-  }, [fetchInvoicesList, sidebarStatus]);
-
-  useEffect(() => {
-    if (invoice) {
-      setCurrentInvoice(invoice);
+    async function loadForStatus() {
+      await loadInvoicesList(sidebarStatus);
     }
-  }, [invoice]);
+    loadForStatus();
+  }, [loadInvoicesList, sidebarStatus]);
+
+  useOnChange(invoice, (nextInvoice) => {
+    if (nextInvoice) setCurrentInvoice(nextInvoice);
+  });
 
   const handleSidebarStatusSelect = (statusKey) => {
     setSidebarStatus(statusKey);

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Calendar,
@@ -13,6 +14,7 @@ import {
   Phone,
   Search,
   ShieldAlert,
+  User,
   UserCheck,
   UserX,
   Users as UsersIcon,
@@ -29,7 +31,7 @@ import AppPagination from '@/components/AppPagination';
 import AdminEmptyState from '@/components/admin/AdminEmptyState';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   DropdownMenu,
@@ -96,33 +98,23 @@ export default function AdminUsersClient({
   const [statusFilter, setStatusFilter] = useState(initialStatusFilter);
   const [typeFilter, setTypeFilter] = useState(initialTypeFilter);
   const [loadingId, setLoadingId] = useState(null);
-  const [highlightedId, setHighlightedId] = useState(null);
+  const highlightParam = searchParams.get('id');
+  const [highlightedId, setHighlightedId] = useState(highlightParam);
   const [selectedCustomerForHistory, setSelectedCustomerForHistory] = useState(null);
   const [customerOrders, setCustomerOrders] = useState([]);
   const [isLoadingOrders, setIsLoadingOrders] = useState(false);
   const isCustomersView = typeFilter === 'customers';
 
-  useEffect(() => {
-    setUsers(initialUsers);
-  }, [initialUsers]);
+  useOnChange(initialUsers, setUsers);
+  useOnChange(initialSearchQuery, setSearchQuery);
+  useOnChange(initialStatusFilter, setStatusFilter);
+  useOnChange(initialTypeFilter, setTypeFilter);
+
+  useOnChange(highlightParam, setHighlightedId);
 
   useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-  }, [initialSearchQuery]);
-
-  useEffect(() => {
-    setStatusFilter(initialStatusFilter);
-  }, [initialStatusFilter]);
-
-  useEffect(() => {
-    setTypeFilter(initialTypeFilter);
-  }, [initialTypeFilter]);
-
-  useEffect(() => {
-    const id = searchParams.get('id');
+    const id = highlightParam;
     if (!id) return undefined;
-
-    setHighlightedId(id);
 
     const scrollTimer = setTimeout(() => {
       const element = document.getElementById(`user-${id}`);
@@ -137,7 +129,7 @@ export default function AdminUsersClient({
       clearTimeout(scrollTimer);
       clearTimeout(clearTimer);
     };
-  }, [searchParams]);
+  }, [highlightParam]);
 
   function navigate(updates) {
     const href = buildHref(pathname, searchParams, updates);

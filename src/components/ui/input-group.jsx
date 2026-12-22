@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
+/** @param {Record<string, any>} props */
 function InputGroup({
   className,
   ...props
@@ -46,6 +47,7 @@ const inputGroupAddonVariants = cva(
   }
 )
 
+/** @param {Record<string, any>} props */
 function InputGroupAddon({
   className,
   align = "inline-start",
@@ -82,6 +84,7 @@ const inputGroupButtonVariants = cva("flex items-center gap-2 text-sm shadow-non
   },
 })
 
+/** @param {Record<string, any>} props */
 function InputGroupButton({
   className,
   type = "button",
@@ -99,6 +102,7 @@ function InputGroupButton({
   );
 }
 
+/** @param {Record<string, any>} props */
 function InputGroupText({
   className,
   ...props
@@ -113,6 +117,7 @@ function InputGroupText({
   );
 }
 
+/** @param {Record<string, any>} props */
 function InputGroupInput({
   className,
   ...props
@@ -128,6 +133,7 @@ function InputGroupInput({
   );
 }
 
+/** @param {Record<string, any>} props */
 function InputGroupTextarea({
   className,
   ...props

@@ -49,9 +49,13 @@ const LiveVisitorMap = dynamic(() => import('@/components/admin/LiveVisitorMap')
   ),
 });
 
+const HAS_PUSHER_CONFIG = Boolean(
+  process.env.NEXT_PUBLIC_PUSHER_KEY && process.env.NEXT_PUBLIC_PUSHER_CLUSTER
+);
+
 export default function LiveTrafficPage() {
   const [visitors, setVisitors] = useState([]);
-  const [connectionStatus, setConnectionStatus] = useState('connecting');
+  const [connectionStatus, setConnectionStatus] = useState(HAS_PUSHER_CONFIG ? 'connecting' : 'disconnected');
   const [historyData, setHistoryData] = useState({
     todayVisits: 0,
     last7DaysTotal: 0,
@@ -79,17 +83,17 @@ export default function LiveTrafficPage() {
   }, []);
 
   useEffect(() => {
-    fetchTrafficHistory();
+    async function loadOnMount() {
+      await fetchTrafficHistory();
+    }
+    loadOnMount();
   }, [fetchTrafficHistory]);
 
   useEffect(() => {
     const pusherKey = process.env.NEXT_PUBLIC_PUSHER_KEY;
     const cluster = process.env.NEXT_PUBLIC_PUSHER_CLUSTER;
 
-    if (!pusherKey || !cluster) {
-      setConnectionStatus('disconnected');
-      return;
-    }
+    if (!pusherKey || !cluster) return;
 
     let client = null;
     let channel = null;

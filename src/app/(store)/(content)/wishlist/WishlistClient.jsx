@@ -2,28 +2,31 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Heart } from 'lucide-react';
 
 import ProductCard from '@/components/ProductCard';
+import ProductCardSkeleton from '@/components/ProductCardSkeleton';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
-import { useWishlist } from '@/context/WishlistContext';
+import { useMounted } from '@/hooks/useClientState';
+import { useIsWishlistLoading, useWishlistItems } from '@/context/WishlistContext';
 
 export default function WishlistClient() {
-  const { items = [], isLoading } = useWishlist() || {};
+  const mounted = useMounted();
+  const items = useWishlistItems();
+  const isLoading = useIsWishlistLoading();
 
-  if (isLoading) {
+  // The saved list is only known in the browser, so the server sends the placeholder.
+  if (!mounted || isLoading) {
     return (
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
-          <div key={index} className="aspect-[0.8] animate-pulse rounded-xl bg-muted/50" />
+          <ProductCardSkeleton key={index} />
         ))}
       </div>
     );
@@ -40,7 +43,7 @@ export default function WishlistClient() {
               width={200}
               height={160}
               className="h-auto w-[180px] sm:w-[200px] select-none object-contain drop-shadow-xs"
-              priority
+              preload
             />
           </div>
           <EmptyTitle className="text-xl sm:text-2xl font-bold text-foreground">Your wishlist is empty</EmptyTitle>

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, useTransition } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Calendar, ChevronLeft, ChevronRight, MessageSquare, Package, Search, Star, Trash2, Check, Eye, X, Image as ImageIcon, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
@@ -55,22 +56,18 @@ export default function AdminReviewsClient({
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [loadingId, setLoadingId] = useState(null);
   const [togglingHomeId, setTogglingHomeId] = useState(null);
-  const [highlightedId, setHighlightedId] = useState(null);
+  const highlightParam = searchParams.get('id');
+  const [highlightedId, setHighlightedId] = useState(highlightParam);
   const [viewReview, setViewReview] = useState(null);
 
-  useEffect(() => {
-    setReviews(initialReviews);
-  }, [initialReviews]);
+  useOnChange(initialReviews, setReviews);
+  useOnChange(initialSearchQuery, setSearchQuery);
+
+  useOnChange(highlightParam, setHighlightedId);
 
   useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-  }, [initialSearchQuery]);
-
-  useEffect(() => {
-    const id = searchParams.get('id');
+    const id = highlightParam;
     if (!id) return undefined;
-
-    setHighlightedId(id);
 
     const scrollTimer = setTimeout(() => {
       const element = document.getElementById(`review-${id}`);
@@ -85,7 +82,7 @@ export default function AdminReviewsClient({
       clearTimeout(scrollTimer);
       clearTimeout(clearTimer);
     };
-  }, [searchParams]);
+  }, [highlightParam]);
 
   function navigate(updates) {
     const href = buildHref(pathname, searchParams, updates);

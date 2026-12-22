@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import Image from 'next/image';
 import {
   DndContext,
@@ -142,7 +143,7 @@ export default function CategoryShowcaseDialog({
   onClose,
   onSaved,
 }) {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(isOpen && category?._id));
   const [saving, setSaving] = useState(false);
   const [allProducts, setAllProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -161,16 +162,19 @@ export default function CategoryShowcaseDialog({
     })
   );
 
+  useOnChange(isOpen && category?._id ? category : null, (openedCategory) => {
+    if (!openedCategory) return;
+    setLimit(openedCategory.storefrontProductLimit || 8);
+    setSelectionMode(openedCategory.showcaseSelectionMode || 'pinned_first');
+    setPinnedProductIds(openedCategory.featuredProductIds || []);
+    setSearchQuery('');
+    setLoading(true);
+  });
+
   useEffect(() => {
     if (!isOpen || !category?._id) return;
 
-    setLimit(category.storefrontProductLimit || 8);
-    setSelectionMode(category.showcaseSelectionMode || 'pinned_first');
-    setPinnedProductIds(category.featuredProductIds || []);
-    setSearchQuery('');
-
     async function loadCategoryProducts() {
-      setLoading(true);
       try {
         const res = await fetch(`/api/categories/${category._id}/products`);
         const json = await res.json();
@@ -432,7 +436,7 @@ export default function CategoryShowcaseDialog({
                       </div>
                       <p className="text-sm font-bold text-foreground">No Products Pinned Yet</p>
                       <p className="text-xs text-muted-foreground mt-1 max-w-[240px]">
-                        Click <strong>"+ Pin"</strong> on products from the right list to show them at the front of this category.
+                        Click <strong>&quot;+ Pin&quot;</strong> on products from the right list to show them at the front of this category.
                       </p>
                     </div>
                   ) : (
@@ -472,7 +476,7 @@ export default function CategoryShowcaseDialog({
                     Available to Pick ({unpinnedProducts.length})
                   </h4>
                   <span className="text-[11px] text-muted-foreground">
-                    Click "+ Pin" to add
+                    Click &quot;+ Pin&quot; to add
                   </span>
                 </div>
 

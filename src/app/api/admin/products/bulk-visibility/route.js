@@ -24,8 +24,8 @@ export async function PATCH(req) {
 
         if (action === 'delete') {
             const result = await Product.deleteMany(filter);
-            revalidateTag('products');
-            revalidateTag('admin-dashboard');
+            revalidateTag('products', { expire: 0 });
+            revalidateTag('admin-dashboard', { expire: 0 });
             return NextResponse.json({
                 success: true,
                 message: `Successfully deleted ${result.deletedCount} product(s).`,
@@ -40,10 +40,10 @@ export async function PATCH(req) {
 
         const result = await Product.updateMany(filter, { $set: update });
 
-        revalidateTag('products');
-        revalidateTag('admin-dashboard');
-                revalidateTag('home-page-v3');
-revalidateTag('home-sections');
+        revalidateTag('products', { expire: 0 });
+        revalidateTag('admin-dashboard', { expire: 0 });
+                revalidateTag('home-page-v3', { expire: 0 });
+revalidateTag('home-sections', { expire: 0 });
 
         return NextResponse.json({
             success: true,

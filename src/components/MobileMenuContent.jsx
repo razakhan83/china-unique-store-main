@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/IntentLink';
 import { useSession, signOut } from 'next-auth/react';
 import {
   LayoutGrid,
@@ -20,11 +20,7 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import {
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@/components/ui/sidebar';
+import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -33,6 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { useIntentPrefetch } from '@/hooks/useIntentPrefetch';
 import { normalizeSocialUrl } from '@/lib/social';
 import { createWhatsAppUrl } from '@/lib/whatsapp';
 import dynamic from 'next/dynamic';
@@ -46,14 +43,13 @@ export default function MobileMenuContent({
   activeCategory,
   handleCategoryClick,
   setIsSidebarOpen,
-  setIsAuthModalOpen,
-  mobileMenuButtonClass,
   facebookPageUrl = '',
   instagramUrl = '',
   whatsappNumber = '',
   tiktokPageUrl = '',
 }) {
   const { data: session } = useSession();
+  const intentProps = useIntentPrefetch();
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const cleanFacebook = normalizeSocialUrl(facebookPageUrl);
@@ -173,6 +169,7 @@ export default function MobileMenuContent({
             {categories.map((category) => (
               <SidebarMenuItem key={category.id}>
                 <button
+                  {...intentProps(`/products?category=${category.id}`)}
                   onClick={() => handleCategoryClick(category.id)}
                   className={`flex w-full items-center gap-3.5 rounded-none border-b border-border/50 px-2 py-3.5 h-auto transition duration-200 active:scale-[0.98] ${
                     activeCategory === category.id

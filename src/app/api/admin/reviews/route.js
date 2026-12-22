@@ -74,11 +74,11 @@ export async function PATCH(req) {
         return NextResponse.json({ success: false, error: 'Review not found' }, { status: 404 });
       }
 
-      revalidateTag(`reviews-${result.productId?.toString?.() || result.productId}`);
-      revalidateTag('all-reviews');
-      revalidateTag('storefront-testimonials');
-            revalidateTag('home-page-v3');
-revalidateTag('home-page');
+      revalidateTag(`reviews-${result.productId?.toString?.() || result.productId}`, { expire: 0 });
+      revalidateTag('all-reviews', { expire: 0 });
+      revalidateTag('storefront-testimonials', { expire: 0 });
+            revalidateTag('home-page-v3', { expire: 0 });
+revalidateTag('home-page', { expire: 0 });
 
       return NextResponse.json({
         success: true,
@@ -107,10 +107,10 @@ revalidateTag('home-page');
         return NextResponse.json({ success: false, error: 'Review not found' }, { status: 404 });
       }
 
-      revalidateTag(`reviews-${result.productId?.toString?.() || result.productId}`);
-      revalidateTag('all-reviews');
-      revalidateTag('storefront-testimonials');
-      revalidateTag('home-page');
+      revalidateTag(`reviews-${result.productId?.toString?.() || result.productId}`, { expire: 0 });
+      revalidateTag('all-reviews', { expire: 0 });
+      revalidateTag('storefront-testimonials', { expire: 0 });
+      revalidateTag('home-page', { expire: 0 });
 
       return NextResponse.json({ success: true, message: `Review ${status.toLowerCase()} successfully` });
     }
@@ -146,10 +146,10 @@ export async function DELETE(req) {
     const deleted = await Review.deleteMany({});
     await Product.updateMany({}, { $set: { averageRating: 0, reviewCount: 0 } });
 
-    revalidateTag('all-reviews');
-    revalidateTag('storefront-testimonials');
-    revalidateTag('products');
-    revalidateTag('home-page');
+    revalidateTag('all-reviews', { expire: 0 });
+    revalidateTag('storefront-testimonials', { expire: 0 });
+    revalidateTag('products', { expire: 0 });
+    revalidateTag('home-page', { expire: 0 });
 
     return NextResponse.json({
       success: true,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
@@ -11,25 +11,16 @@ import {
   DialogDescription,
 } from '@/components/ui/dialog';
 import { Check, Leaf, X, Copy } from 'lucide-react';
-import GoogleSignInButton from '@/components/GoogleSignInButton';
-import Link from 'next/link';
 
 export default function OrderSuccessModal({ isOpen, onClose, orderId, paymentMethod = 'cod', whatsappUrl = '' }) {
   const isBankDeposit = paymentMethod === 'bank';
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { status } = useSession();
   
   // Checking if the user is authenticated
   const isSignedIn = status === 'authenticated';
   
   const [copied, setCopied] = useState(false);
-  const [showConfetti, setShowConfetti] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setShowConfetti(true);
-    }
-  }, [isOpen]);
 
   const handleCopy = () => {
     const textToCopy = orderId || '#123456789-054';
@@ -62,7 +53,7 @@ export default function OrderSuccessModal({ isOpen, onClose, orderId, paymentMet
         <div className="relative p-6 sm:p-8 pt-12 pb-8 sm:py-8 flex flex-col items-center justify-center my-auto min-h-0 overflow-hidden w-full max-w-md mx-auto">
           
           {/* Party Boom / Confetti Effect SVG */}
-          {showConfetti && (
+          {isOpen && (
             <div className="absolute inset-0 pointer-events-none overflow-hidden flex items-center justify-center top-[-60px] z-0">
                {/* Leaf Particles */}
                <div className="absolute opacity-80 success-particle" style={{ '--tx': '-120px', '--ty': '-100px' }}><Leaf className="text-primary size-6 rotate-45" strokeWidth={1.5} /></div>

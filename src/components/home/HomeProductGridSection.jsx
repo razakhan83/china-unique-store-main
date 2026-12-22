@@ -25,7 +25,7 @@ export default function HomeProductGridSection({
   const sectionBg = isGeneral ? '#f4f4f5' : (category?.bgColor || getCategoryColor(sectionLabel).hex);
 
   return (
-    <section className="relative bg-transparent py-8 md:py-11 even:bg-card/50">
+    <section className="home-product-section relative bg-transparent py-8 md:py-11 even:bg-card/50">
       <SectionDoodleBackground categoryLabel={sectionLabel} />
       <div className="relative z-10 mx-auto w-full max-w-[1500px] px-4">
         <CategoryProductSlider

@@ -1,94 +1,88 @@
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 
+/** Same columns, spacing and text sizes as the product page. */
 export default function ProductDetailLoading() {
   return (
     <div className="product-detail-shell min-h-[100dvh] bg-background">
-      {/* Top Header / Breadcrumb */}
       <div className="container mx-auto max-w-7xl px-4 pb-0 pt-1 md:pt-7">
-        <div className="flex items-center justify-between md:hidden">
-          <Skeleton className="h-8 w-20 rounded-xl" />
-          <Skeleton className="h-6 w-16 rounded-md" />
-        </div>
-        <div className="hidden md:flex items-center gap-2 pb-1">
-          <Skeleton className="h-4 w-12 rounded" />
-          <span className="text-muted-foreground/30">/</span>
-          <Skeleton className="h-4 w-16 rounded" />
-          <span className="text-muted-foreground/30">/</span>
-          <Skeleton className="h-4 w-28 rounded" />
-          <span className="text-muted-foreground/30">/</span>
-          <Skeleton className="h-4 w-40 rounded" />
-        </div>
+        <SkeletonLines className="hidden pb-1 text-sm md:block" widths={['33rem']} />
       </div>
 
       <div className="container mx-auto max-w-7xl px-4 pb-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset)+3.5rem)] pt-0 md:pb-8 md:pt-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-8 lg:gap-10">
-          
-          {/* Gallery Column */}
-          <div className="w-full md:w-[45%] lg:w-[42%] space-y-3">
-            <Skeleton className="aspect-square w-full rounded-2xl" />
-            <div className="flex gap-2.5 overflow-hidden">
-              {Array.from({ length: 4 }).map((_, index) => (
-                <Skeleton key={index} className="aspect-square w-18 md:w-20 rounded-xl shrink-0" />
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:gap-8 lg:gap-12">
+          <div className="flex w-full flex-col gap-3 md:w-[50%] lg:w-[55%]">
+            <Skeleton className="aspect-square w-full rounded-xl" />
+            <div className="-ml-4 hidden md:flex">
+              {[0, 1, 2].map((index) => (
+                <div key={index} className="basis-[33.33%] pl-4">
+                  <Skeleton className="aspect-square w-full rounded-lg" />
+                </div>
               ))}
             </div>
           </div>
 
-          {/* Details Column */}
-          <div className="w-full md:w-[55%] lg:w-[58%]">
-            <div className="flex flex-col gap-4 md:gap-5">
-              <div className="space-y-2">
-                <Skeleton className="h-7 sm:h-9 w-11/12 rounded-lg" />
-                <Skeleton className="h-7 sm:h-9 w-3/4 rounded-lg" />
-              </div>
+          <div className="flex w-full flex-col gap-4 md:w-[50%] md:gap-6 lg:w-[45%]">
+            <div className="mt-2 flex items-start justify-between gap-4">
+              <SkeletonLines className="w-full text-2xl leading-tight md:hidden" widths={['92%', '55%']} />
+              <SkeletonLines className="hidden w-full text-3xl leading-tight md:block" widths={['95%']} />
+              <Skeleton className="mt-0.5 size-11 shrink-0 rounded-xl md:hidden" />
+            </div>
 
-              {/* Rating */}
-              <div className="flex items-center gap-2">
-                <div className="flex gap-1">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Skeleton key={i} className="size-4 rounded-sm" />
+            <div className="mt-2 border-t border-border">
+              <SkeletonLines className="border border-transparent py-3 text-sm" widths={['6.5rem']} />
+            </div>
+
+            <div className="pt-2">
+              <div className="flex flex-col gap-6 md:gap-8">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <SkeletonLines className="text-lg sm:text-xl" widths={['4em']} />
+                  <SkeletonLines className="text-[15px]" widths={['9.75rem']} />
+                  <SkeletonLines className="ml-1 text-[13px]" widths={['6.75rem']} />
+                </div>
+                <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border">
+                  {[0, 1, 2, 3].map((index) => (
+                    <div key={index} className="flex items-start gap-2 bg-background px-2.5 py-3">
+                      <Skeleton className="mt-px size-[18px] shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <SkeletonLines className="text-xs leading-tight" widths={['6rem']} />
+                        <SkeletonLines className="mt-0.5 text-[11px] leading-snug" widths={['6.5rem']} />
+                      </div>
+                    </div>
                   ))}
                 </div>
-                <Skeleton className="h-4 w-20 rounded" />
               </div>
 
-              {/* Price */}
-              <div className="flex items-baseline gap-3 py-1">
-                <Skeleton className="h-8 w-28 rounded-lg" />
-                <Skeleton className="h-5 w-20 rounded-md" />
-              </div>
-
-              <div className="h-px w-full bg-border/60" />
-
-              {/* Pack Options */}
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-24 rounded" />
-                <div className="flex gap-2">
-                  <Skeleton className="h-10 w-28 rounded-xl" />
-                  <Skeleton className="h-10 w-28 rounded-xl" />
+              <div className="space-y-4 pt-2">
+                <div className="space-y-1.5">
+                  <SkeletonLines className="text-sm" widths={['3.75rem']} />
+                  <Skeleton className="h-11 w-32 rounded-lg" />
+                </div>
+                <div className="flex flex-col gap-3">
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                  <Skeleton className="h-12 w-full rounded-xl" />
                 </div>
               </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col gap-3 pt-2">
-                <div className="flex items-center gap-3">
-                  <Skeleton className="h-12 w-28 rounded-xl" />
-                  <Skeleton className="h-12 flex-1 rounded-xl" />
-                  <Skeleton className="h-12 flex-1 rounded-xl" />
-                </div>
-                <Skeleton className="h-12 w-full rounded-xl" />
               </div>
-
-              {/* Description Preview */}
-              <div className="mt-4 pt-4 border-t border-border/60 space-y-2">
-                <Skeleton className="h-4 w-full rounded" />
-                <Skeleton className="h-4 w-5/6 rounded" />
-                <Skeleton className="h-4 w-4/6 rounded" />
+              <div className="mt-5 flex justify-center">
+                <SkeletonLines className="text-sm" widths={['13rem']} />
               </div>
+            </div>
+
+            <div className="border-y border-border">
+              <SkeletonLines className="border border-transparent py-3 text-sm" widths={['7.5rem']} />
             </div>
           </div>
         </div>
-      </div>
 
+        <div className="mx-auto mt-6 w-full max-w-4xl px-4 md:mt-16 md:px-0">
+          <div className="border-t border-border/60">
+            {['6rem', '5.5rem'].map((width) => (
+              <SkeletonLines key={width} className="border-b border-border/60 py-3 text-base md:py-5 md:text-lg" widths={[width]} />
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

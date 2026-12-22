@@ -28,7 +28,7 @@ export async function fetchMoreProductsAction({
 
     return {
       success: true,
-      items: JSON.parse(JSON.stringify(result.items || [])),
+      items: result.items,
       total: result.total || 0,
       hasMore: Boolean(result.hasMore),
       page: result.page || page,

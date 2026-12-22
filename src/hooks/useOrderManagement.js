@@ -1,4 +1,5 @@
-import { useState, useCallback, useEffect, useTransition } from 'react';
+import { useState, useCallback, useTransition } from 'react';
+import { useOnChange } from '@/hooks/useClientState';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { DEFAULT_ADMIN_FILTER_STATUS } from '@/lib/order-status';
@@ -41,18 +42,15 @@ export function useOrderManagement({
   const [startDate, setStartDate] = useState(initialStartDate);
   const [endDate, setEndDate] = useState(initialEndDate);
 
-  useEffect(() => {
-    setOrders(initialOrders);
+  useOnChange(initialOrders, (nextOrders) => {
+    setOrders(nextOrders);
     setSelectedOrders([]);
-  }, [initialOrders]);
-
-  useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-    setStatusFilter(initialStatusFilter);
-    setPaymentFilter(initialPaymentFilter);
-    setStartDate(initialStartDate);
-    setEndDate(initialEndDate);
-  }, [initialSearchQuery, initialStatusFilter, initialPaymentFilter, initialStartDate, initialEndDate]);
+  });
+  useOnChange(initialSearchQuery, setSearchQuery);
+  useOnChange(initialStatusFilter, setStatusFilter);
+  useOnChange(initialPaymentFilter, setPaymentFilter);
+  useOnChange(initialStartDate, setStartDate);
+  useOnChange(initialEndDate, setEndDate);
 
   const updateURL = useCallback(
     (updates) => {

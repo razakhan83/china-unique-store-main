@@ -16,22 +16,22 @@ import { buildProductVendorSnapshots, normalizeVendorSnapshot } from '@/lib/vend
 import { normalizeDiscountInput } from '@/lib/discount';
 
 function triggerProductRevalidations(product, previousSlug = null) {
-    revalidateTag('products');
+    revalidateTag('products', { expire: 0 });
     if (previousSlug) {
-        revalidateTag(`product-${previousSlug}`);
+        revalidateTag(`product-${previousSlug}`, { expire: 0 });
         revalidatePath(`/products/${previousSlug}`);
     }
     if (product?.slug) {
-        revalidateTag(`product-${product.slug}`);
+        revalidateTag(`product-${product.slug}`, { expire: 0 });
         revalidatePath(`/products/${product.slug}`);
     }
     if (product?._id) {
-        revalidateTag(`product-${product._id.toString()}`);
+        revalidateTag(`product-${product._id.toString()}`, { expire: 0 });
         revalidatePath(`/products/${product._id.toString()}`);
     }
-    revalidateTag('admin-dashboard');
-        revalidateTag('home-page-v3');
-revalidateTag('home-sections');
+    revalidateTag('admin-dashboard', { expire: 0 });
+        revalidateTag('home-page-v3', { expire: 0 });
+revalidateTag('home-sections', { expire: 0 });
     
     // Also revalidate generic paths just in case
     revalidatePath('/admin/products');
@@ -301,15 +301,15 @@ export async function PATCH(request, { params }) {
                 return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 });
             }
 
-            revalidateTag('products');
+            revalidateTag('products', { expire: 0 });
             if (updatedProduct.slug) {
-                revalidateTag(`product-${updatedProduct.slug}`);
+                revalidateTag(`product-${updatedProduct.slug}`, { expire: 0 });
                 revalidatePath(`/products/${updatedProduct.slug}`);
             }
-            revalidateTag(`product-${updatedProduct._id.toString()}`);
+            revalidateTag(`product-${updatedProduct._id.toString()}`, { expire: 0 });
             revalidatePath(`/products/${updatedProduct._id.toString()}`);
-            revalidateTag('admin-dashboard');
-            revalidateTag('home-sections');
+            revalidateTag('admin-dashboard', { expire: 0 });
+            revalidateTag('home-sections', { expire: 0 });
             revalidatePath('/admin/products');
             revalidatePath('/products');
             revalidatePath('/');

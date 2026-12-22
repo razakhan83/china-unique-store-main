@@ -27,16 +27,17 @@ export default async function AboutUsPage() {
   cacheLife('foreverish');
   cacheTag('custom-pages', 'settings');
 
+  let page = null;
+  let settings = null;
   try {
-    const [page, settings] = await Promise.all([
+    [page, settings] = await Promise.all([
       getStoreCustomPageBySlug('about-us'),
       getStoreSettings(),
     ]);
-
-    const finalPage = page || getCustomPageBySlug(DEFAULT_CUSTOM_PAGES, 'about-us');
-    return <StoreCustomPage page={finalPage} storeName={settings?.storeName || 'China Unique Store'} />;
   } catch {
-    const fallbackPage = getCustomPageBySlug(DEFAULT_CUSTOM_PAGES, 'about-us');
-    return <StoreCustomPage page={fallbackPage} storeName="China Unique Store" />;
+    // Fall through to the built-in page below.
   }
+
+  const finalPage = page || getCustomPageBySlug(DEFAULT_CUSTOM_PAGES, 'about-us');
+  return <StoreCustomPage page={finalPage} storeName={settings?.storeName || 'China Unique Store'} />;
 }

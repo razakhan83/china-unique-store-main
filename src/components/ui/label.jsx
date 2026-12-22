@@ -5,6 +5,7 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Label({
   className,
   ...props

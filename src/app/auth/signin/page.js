@@ -124,7 +124,7 @@ export default async function SignInPage() {
                     width={280}
                     height={220}
                     className="w-full max-w-[220px] h-auto object-contain opacity-90 mix-blend-multiply dark:mix-blend-normal"
-                    priority
+                    preload
                   />
               </div>
           </div>
@@ -175,7 +175,7 @@ export default async function SignInPage() {
                   alt="Sign In Illustration"
                   fill
                   className="object-contain drop-shadow-sm select-none mix-blend-multiply dark:mix-blend-normal transition-transform duration-700 hover:scale-105"
-                  priority
+                  preload
                 />
               </div>
 

@@ -85,8 +85,8 @@ export async function POST(req, { params }) {
 
         const clonedProduct = await Product.create(clonedProductData);
 
-        revalidateTag('products');
-        revalidateTag('admin-dashboard');
+        revalidateTag('products', { expire: 0 });
+        revalidateTag('admin-dashboard', { expire: 0 });
 
         return NextResponse.json({
             success: true,

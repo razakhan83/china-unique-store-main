@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useMemo, useEffect, startTransition, useTransition } from "react";
+import { useOnChange } from "@/hooks/useClientState";
 import dynamic from 'next/dynamic';
 import {
   ArrowDownWideNarrow,
@@ -43,7 +44,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import ProductQuickViewDialog from "./ProductQuickViewDialog";
@@ -65,7 +65,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { getBlurPlaceholderProps } from "@/lib/imagePlaceholder";
@@ -359,27 +358,20 @@ export default function AdminProductsClient({
   const [vendorsModal, setVendorsModal] = useState({ open: false, product: null });
   const [optimisticToggles, setOptimisticToggles] = useState({});
 
-  useEffect(() => {
-    setProducts(initialProducts);
+  useOnChange(initialProducts, (nextProducts) => {
+    setProducts(nextProducts);
     setSelectedProducts([]);
-  }, [initialProducts]);
-
-  useEffect(() => {
-    setSearchQuery(initialSearchQuery);
-  }, [initialSearchQuery]);
-
-  useEffect(() => {
-    setSortOption(initialSortOption);
-    setStatusFilter(initialStatusFilter);
-    setStockFilter(initialStockFilter);
-    setCategoryFilter(initialCategoryFilter);
-  }, [initialSortOption, initialStatusFilter, initialStockFilter, initialCategoryFilter]);
-
-  useEffect(() => {
-    if (stockModal.open && stockModal.product) {
-      setStockQuantityInput(String(Math.max(0, Number(stockModal.product.stockQuantity) || 0)));
+  });
+  useOnChange(initialSearchQuery, setSearchQuery);
+  useOnChange(initialSortOption, setSortOption);
+  useOnChange(initialStatusFilter, setStatusFilter);
+  useOnChange(initialStockFilter, setStockFilter);
+  useOnChange(initialCategoryFilter, setCategoryFilter);
+  useOnChange(stockModal, (modal) => {
+    if (modal.open && modal.product) {
+      setStockQuantityInput(String(Math.max(0, Number(modal.product.stockQuantity) || 0)));
     }
-  }, [stockModal]);
+  });
 
   function navigate(updates) {
     const href = buildHref(pathname, searchParams, updates);
@@ -1001,15 +993,15 @@ export default function AdminProductsClient({
                     <AdminEmptyState
                       icon={Package}
                       title="No products found"
-                      description={searchTerm ? `No products matching "${searchTerm}". Try another keyword or filter.` : "Get started by adding your first product to the store catalog."}
+                      description={initialSearchQuery ? `No products matching "${initialSearchQuery}". Try another keyword or filter.` : "Get started by adding your first product to the store catalog."}
                       action={{
                         label: "Add Product",
                         icon: Plus,
                         href: "/admin/products/add",
                       }}
-                      secondaryAction={searchTerm ? {
+                      secondaryAction={initialSearchQuery ? {
                         label: "Clear Search",
-                        onClick: () => handleSearchSubmit(""),
+                        onClick: () => navigate({ search: null, page: null }),
                       } : undefined}
                     />
                   </td>
@@ -1242,7 +1234,7 @@ export default function AdminProductsClient({
           <AdminEmptyState
             icon={Package}
             title="No products found"
-            description={searchTerm ? `No products matching "${searchTerm}".` : "Get started by adding your first product."}
+            description={initialSearchQuery ? `No products matching "${initialSearchQuery}".` : "Get started by adding your first product."}
             action={{
               label: "Add Product",
               icon: Plus,

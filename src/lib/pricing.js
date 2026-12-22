@@ -103,32 +103,5 @@ export function getComparePrice(product, now = null) {
   return null;
 }
 
-/**
- * Single source of truth for discount percentage (integer).
- *
- * @param {object} product
- * @param {Date|number|null} [now=null]
- * @returns {number} e.g. 20 (for 20% off)
- */
-export function getDiscountPercent(product, now = null) {
-  if (!product || typeof product !== 'object') return 0;
-
-  const selling = getSellingPrice(product, now);
-  const compare = getComparePrice(product, now);
-
-  if (compare && compare > selling) {
-    return Math.round(((compare - selling) / compare) * 100);
-  }
-
-  if (product.isDiscounted === true && Number(product.discountPercentage) > 0) {
-    return Math.round(Number(product.discountPercentage));
-  }
-
-  return 0;
-}
-
-// Backward-compatible alias for existing callers
-export const getVisibleCompareAtPrice = getComparePrice;
-
 // Checkout order & shipping pricing calculation
 export { calculateCheckoutPricing, normalizeCheckoutCity } from './checkoutPricing';

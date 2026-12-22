@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -25,18 +26,23 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import ProductRichTextEditor from "@/components/admin/ProductRichTextEditor";
 import VendorAssignmentsEditor from "@/components/admin/VendorAssignmentsEditor";
 import { uploadImageDataUrl } from "@/lib/cloudinaryUpload";
 import { moveProductImageToFront } from "@/lib/productImages";
 import { getBlurPlaceholderProps } from "@/lib/imagePlaceholder";
-import { sanitizeRichTextHtml, stripHtmlTags } from "@/lib/richText";
+import { stripHtmlTags } from "@/lib/stripHtmlTags";
 import { formatSeoKeywords } from "@/lib/seoKeywords";
 import { cn } from "@/lib/utils";
 import { PRODUCT_TAGS } from "@/lib/productTags";
 import { getSiteUrl } from "@/lib/siteUrl";
 import { getProductSocialShareImage } from "@/lib/cloudinaryImage";
 import { SITE_NAME } from "@/lib/siteSeo";
+
+// Loaded on demand: the editor brings in sanitize-html and its parsers.
+const ProductRichTextEditor = dynamic(() => import("@/components/admin/ProductRichTextEditor"), {
+  ssr: false,
+  loading: () => <div className="h-[380px] w-full animate-pulse rounded-2xl border border-border bg-muted/40" />,
+});
 
 const selectionChipClass = (selected) =>
   cn(
@@ -96,9 +102,13 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
   
   const [isGeneratingSeo, setIsGeneratingSeo] = useState(false);
   const seoGenerationLockRef = useRef(false);
+  const [seoOgImageRatio, setSeoOgImageRatio] = useState('1.91:1');
+  const [ogPreviewFit, setOgPreviewFit] = useState('cover'); // 'cover' | 'contain'
 
-  useEffect(() => {
-    if (initialData) {
+  // Fill the form during render, on first load and whenever a different product comes in
+  const [loadedData, setLoadedData] = useState(null);
+  if (initialData && initialData !== loadedData) {
+      setLoadedData(initialData);
       setName(initialData.Name || '');
       setDescription(initialData.Description || '');
       setBulletPoints(Array.isArray(initialData.bulletPoints) && initialData.bulletPoints.length > 0 ? initialData.bulletPoints : [""]);
@@ -162,13 +172,10 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
       setPrimaryTag(initialData.primaryTag || "");
       setStockQuantity(initialData.stockQuantity ? initialData.stockQuantity.toString() : "1");
       setStockStatus(initialData.StockStatus || "In Stock");
-    }
-  }, [initialData]);
+  }
 
 
   const [isUploadingOgImage, setIsUploadingOgImage] = useState(false);
-  const [seoOgImageRatio, setSeoOgImageRatio] = useState('1.91:1');
-  const [ogPreviewFit, setOgPreviewFit] = useState('cover'); // 'cover' | 'contain'
   const ogImageFileInputRef = useRef(null);
 
   const handleFreeDeliveryToggle = (checked) => {
@@ -181,47 +188,6 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
       setPrimaryTag((prev) => (prev === 'free-shipping' ? '' : prev));
     }
   };
-
-  const resetForm = useCallback(() => {
-    setName("");
-    setDescription("");
-    setBulletPoints([""]);
-    setSpecifications([{ name: "", value: "" }]);
-    setSeoTitle("");
-    setSeoDescription("");
-    setSeoKeywords("");
-    setSeoCanonicalUrl("");
-    setSeoOgTitle("");
-    setSeoOgDescription("");
-    setSeoOgImage("");
-    setSeoOgImageRatio("1.91:1");
-    setPrice("");
-    setCompareAtPrice("");
-    setDiscountPercentage("");
-    setPackOptions([{ label: "1 pcs", price: "" }]);
-    setEnablePackOptions(false);
-    setStockQuantity("1");
-    setStockStatus("In Stock");
-    setCategories([]);
-    setVendorAssignments([]);
-    setImages([]);
-    setIsLive(true);
-    setIsNewArrival(true);
-    setIsBestSelling(false);
-    setIsFeatured(false);
-    setIsFreeDelivery(false);
-    setFeaturedPriority(0);
-    setTags([]);
-    setPrimaryTag("");
-    setEnableVariants(false);
-    setVariants([]);
-  }, []);
-
-  useEffect(() => {
-    if (!initialData) {
-      resetForm();
-    }
-  }, [resetForm, initialData]);
 
   useEffect(() => {
     const fetchDependencies = async () => {
@@ -424,6 +390,7 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
     }
 
     try {
+      const { sanitizeRichTextHtml } = await import("@/lib/richText");
       const sanitizedDescription = sanitizeRichTextHtml(Description);
       const payload = {
         Name: Name.trim(),
@@ -1569,7 +1536,7 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
                     if (!seoOgImage && images?.[0]?.url) {
                       setSeoOgImage(images[0].url);
                     }
-                    showToast('OG preview fields filled from product details!', 'success');
+                    toast.success('OG preview fields filled from product details!');
                   }}
                   className="h-7 text-[11px] font-medium border-emerald-600/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50"
                 >
@@ -1682,7 +1649,7 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
                                 )}
                                 title={isSelected ? "Active Social Image" : `Use Photo #${idx + 1}`}
                               >
-                                <img src={img.url} alt={`Photo ${idx + 1}`} className="size-full object-cover rounded" />
+                                <Image src={img.url} alt={`Photo ${idx + 1}`} width={96} height={96} className="size-full object-cover rounded" />
                                 {isSelected && (
                                   <span className="absolute bottom-0 right-0 bg-emerald-600 text-white rounded-tl-sm p-0.5">
                                     <Check className="size-2.5" />
@@ -1780,9 +1747,11 @@ export default function ProductForm({ initialData = null, onSubmit, isEditing = 
                     style={{ aspectRatio: isSquarePreview ? '1 / 1' : '1.91 / 1' }}
                   >
                     {socialPreviewImage ? (
-                      <img
+                      <Image
                         src={socialPreviewImage}
                         alt={socialPreviewTitle}
+                        width={1200}
+                        height={isSquarePreview ? 1200 : 630}
                         className={cn(
                           "size-full",
                           ogPreviewFit === 'cover' ? "object-cover" : "object-contain max-h-full max-w-full"

@@ -71,13 +71,13 @@ export default function FaqPageClient({ whatsappNumber, storeName, pageTitle, pa
           </div>
 
           <div className="shrink-0 flex items-center justify-center">
-            <div className="relative w-28 sm:w-36 md:w-44 aspect-[4/3]">
+            <div className="relative w-28 sm:w-36 md:w-44 aspect-4/3">
               <Image
                 src="/undraw_questions_52ic.svg"
                 alt="Frequently Asked Questions"
                 fill
                 className="object-contain select-none"
-                priority
+                preload
               />
             </div>
           </div>

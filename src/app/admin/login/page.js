@@ -57,7 +57,7 @@ export default async function AdminLoginPage() {
                 width={500}
                 height={500}
                 className="mx-auto w-full object-contain mix-blend-multiply dark:mix-blend-normal transition-transform duration-700 hover:scale-105"
-                priority
+                preload
               />
             </div>
           </div>

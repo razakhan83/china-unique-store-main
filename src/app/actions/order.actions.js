@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { after } from 'next/server';
 
@@ -356,11 +356,11 @@ export async function submitOrderAction(input) {
       }
 
       try {
-        revalidateTag('orders');
-        revalidateTag('admin-dashboard');
+        updateTag('orders');
+        updateTag('admin-dashboard');
         for (const item of normalizedItems) {
           if (item.slug) {
-            revalidateTag(`product-${item.slug}`);
+            updateTag(`product-${item.slug}`);
           }
         }
       } catch (revalidateError) {
@@ -798,8 +798,8 @@ export async function createDraftOrderAction(input = {}) {
       adminEmail: session?.user?.email,
     });
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
 
     return { success: true, data: JSON.parse(JSON.stringify(order)) };
@@ -963,8 +963,8 @@ export async function updateOrderAction(id, updates) {
       });
     }
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
 
     return { success: true, data: JSON.parse(JSON.stringify(order)) };
@@ -1110,8 +1110,8 @@ export async function bulkUpdateOrderStatusAction({
       });
     }
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
 
     return {
@@ -1169,8 +1169,8 @@ export async function deleteOrderAction(id) {
       adminEmail: session?.user?.email,
     });
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
     return { success: true };
   } catch (error) {
@@ -1252,8 +1252,8 @@ export async function bulkDeleteOrdersAction(orderIds) {
     }));
     await OrderLog.insertMany(logDocs, { ordered: false }).catch(() => {});
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
 
     return {
@@ -1310,8 +1310,8 @@ export async function restoreOrderAction(id) {
       adminEmail: session?.user?.email,
     });
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
     return { success: true };
   } catch (error) {
@@ -1333,8 +1333,8 @@ export async function hardDeleteOrderAction(id) {
     await syncOrderStock(order._id);
     await Order.deleteOne({ _id: id });
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
     return { success: true };
   } catch (error) {
@@ -1353,8 +1353,8 @@ export async function emptyTrashAction() {
       await syncOrderStock(trashed._id);
     }
     const result = await Order.deleteMany({ isDeleted: true });
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
     return { success: true, deletedCount: result.deletedCount || 0 };
   } catch (error) {
@@ -1407,8 +1407,8 @@ export async function markBankPaymentReceivedAction(id) {
       console.error('Payment saved, but the linked invoice could not be updated:', invoiceError);
     }
 
-    revalidateTag('orders');
-    revalidateTag('admin-dashboard');
+    updateTag('orders');
+    updateTag('admin-dashboard');
     revalidatePath('/admin/orders');
     revalidatePath(`/admin/orders/${order._id}`);
 

@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
-import { getBlurPlaceholderProps } from '@/lib/imagePlaceholder';
 import SectionDoodleBackground from '@/components/home/SectionDoodleBackground';
 
 function BannerFrame({ item, className = '', sizes }) {
@@ -17,7 +16,6 @@ function BannerFrame({ item, className = '', sizes }) {
         sizes={sizes}
         loading="lazy"
         className="object-cover transition-transform duration-500 hover:scale-[1.02]"
-        {...getBlurPlaceholderProps(item.image.blurDataURL)}
       />
     </div>
   );

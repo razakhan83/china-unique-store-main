@@ -16,7 +16,7 @@ import {
   Type,
   Wand2,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
@@ -78,12 +78,7 @@ export default function AdminCustomPagesClient({ initialPages }) {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    if (!pages.some((page) => page.slug === selectedSlug)) {
-      setSelectedSlug(pages[0]?.slug || '');
-    }
-  }, [pages, selectedSlug]);
-
+  // Falls back to the first page when the selected one was removed or renamed
   const selectedIndex = Math.max(0, pages.findIndex((page) => page.slug === selectedSlug));
   const selectedPage = pages[selectedIndex] || null;
   const livePageCount = useMemo(() => pages.filter((page) => page.isEnabled !== false).length, [pages]);
@@ -251,7 +246,7 @@ export default function AdminCustomPagesClient({ initialPages }) {
             width={160}
             height={130}
             className="h-auto w-[130px] sm:w-[150px] object-contain select-none opacity-95"
-            priority
+            preload
           />
         </div>
       </div>

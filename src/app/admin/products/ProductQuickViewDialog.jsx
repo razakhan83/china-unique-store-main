@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useOnChange } from "@/hooks/useClientState";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -30,12 +31,16 @@ import { getProductDetailsAction } from "@/app/actions";
 
 export function ProductQuickViewDialog({ open, onOpenChange, product: rowProduct, categoryOptions }) {
   const [product, setProduct] = useState(rowProduct);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(Boolean(open && rowProduct));
+
+  useOnChange(open ? rowProduct : null, (openedProduct) => {
+    if (!openedProduct) return;
+    setProduct(openedProduct);
+    setIsLoading(true);
+  });
 
   useEffect(() => {
     if (open && rowProduct) {
-      setProduct(rowProduct);
-      setIsLoading(true);
       getProductDetailsAction(rowProduct._id)
         .then((fullProduct) => setProduct(fullProduct))
         .catch(console.error)

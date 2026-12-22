@@ -3,7 +3,7 @@
 import { scrollBehavior } from '@/lib/motion';
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Loader2, Search, Clock, Tag, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader2, Search, Tag, X } from "lucide-react";
 
 import {
   Breadcrumb,
@@ -14,6 +14,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { useProductsNavigationFeedback } from "@/components/ProductsNavigationFeedback";
+import { useIntentPrefetch } from "@/hooks/useIntentPrefetch";
 import { cn } from "@/lib/utils";
 
 const categoryPillClassName =
@@ -68,23 +69,20 @@ export default function ProductsPageHeader({
   price = "all",
 }) {
   const router = useRouter();
+  const intentProps = useIntentPrefetch();
   const categoryNavRef = useRef(null);
   const { setCategoryPending } = useProductsNavigationFeedback();
   const [isPending, startTransition] = useTransition();
   const [pendingCategoryId, setPendingCategoryId] = useState(null);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
-  const [isProductsBarHidden, setIsProductsBarHidden] = useState(false);
-  const isProductsBarHiddenRef = useRef(false);
-  const lastScrollYRef = useRef(0);
-  const scrollAnchorYRef = useRef(0);
   const categoryButtons = [
     { id: "all", label: "All Items", icon: Search },
     ...categories
       .filter(c => c.id !== 'special-offers' && c.id !== 'new-arrivals' && c.slug !== 'special-offers' && c.slug !== 'new-arrivals' && c.id !== 'featured' && c.id !== 'best-sellers')
       .map(c => ({ ...c, icon: Tag })),
   ];
-  const effectiveActiveCategory = pendingCategoryId ?? activeCategory;
+  const effectiveActiveCategory = (isPending ? pendingCategoryId : null) ?? activeCategory;
   const pageTitle = buildTitle(activeCategory, categories, searchTerm, price);
 
   useEffect(() => {
@@ -139,67 +137,7 @@ export default function ProductsPageHeader({
   }, [activeCategory]);
 
   useEffect(() => {
-    lastScrollYRef.current = window.scrollY;
-    scrollAnchorYRef.current = window.scrollY;
-
-    let frameId = null;
-
-    const updateBarVisibility = () => {
-      const currentScrollY = window.scrollY;
-      const delta = currentScrollY - lastScrollYRef.current;
-
-      if (Math.abs(delta) < 3) {
-        lastScrollYRef.current = currentScrollY;
-        frameId = null;
-        return;
-      }
-
-      const distanceFromAnchor = currentScrollY - scrollAnchorYRef.current;
-
-      if (currentScrollY <= 16) {
-        if (isProductsBarHiddenRef.current) {
-          isProductsBarHiddenRef.current = false;
-          setIsProductsBarHidden(false);
-        }
-        scrollAnchorYRef.current = currentScrollY;
-      } else {
-        if (!isProductsBarHiddenRef.current && distanceFromAnchor > 56 && delta > 0 && currentScrollY > 80) {
-          isProductsBarHiddenRef.current = true;
-          setIsProductsBarHidden(true);
-          scrollAnchorYRef.current = currentScrollY;
-        } else if (isProductsBarHiddenRef.current && distanceFromAnchor < -12 && delta < 0) {
-          isProductsBarHiddenRef.current = false;
-          setIsProductsBarHidden(false);
-          scrollAnchorYRef.current = currentScrollY;
-        } else if (Math.sign(delta) !== Math.sign(distanceFromAnchor) && Math.abs(distanceFromAnchor) > 6) {
-          scrollAnchorYRef.current = lastScrollYRef.current;
-        }
-      }
-
-      lastScrollYRef.current = currentScrollY;
-      frameId = null;
-    };
-
-    const handleScroll = () => {
-      if (frameId === null) {
-        frameId = window.requestAnimationFrame(updateBarVisibility);
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-
-      if (frameId !== null) {
-        window.cancelAnimationFrame(frameId);
-      }
-    };
-  }, []);
-
-  useEffect(() => {
     if (!isPending) {
-      setPendingCategoryId(null);
       setCategoryPending(null, false);
     }
   }, [isPending, setCategoryPending]);
@@ -238,10 +176,7 @@ export default function ProductsPageHeader({
   return (
     <div>
       <div
-        className={cn(
-          "products-page-bar fixed inset-x-0 top-[56px] z-30 border-b border-border/50 bg-background/95 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform md:hidden",
-          isProductsBarHidden ? "-translate-y-[56px]" : "translate-y-0"
-        )}
+        className="products-page-bar fixed inset-x-0 top-[56px] z-30 translate-y-0 border-b border-border/50 bg-background/95 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform in-data-[nav-hidden=true]:-translate-y-[56px] md:hidden"
       >
         <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-14">
           <div className="pointer-events-none absolute inset-y-0 left-4 z-10 hidden items-center md:flex">
@@ -271,7 +206,6 @@ export default function ProductsPageHeader({
             className="relative flex gap-1.5 overflow-x-auto py-3 hide-scrollbar md:px-8"
           >
             {categoryButtons.map((category) => {
-              const Icon = category.icon;
               const isActive = effectiveActiveCategory === category.id;
               const isLoading = isPending && pendingCategoryId === category.id;
               const href = buildCategoryHref(category.id, searchTerm, sort);
@@ -282,6 +216,7 @@ export default function ProductsPageHeader({
                   data-active={isActive}
                   aria-pressed={isActive}
                   disabled={isLoading}
+                  {...intentProps(href)}
                   onClick={(event) => handleCategoryClick(category.id, href, event)}
                   className={cn(
                     getCategoryPillClassName(isActive),

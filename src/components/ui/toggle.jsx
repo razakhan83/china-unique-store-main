@@ -26,6 +26,7 @@ const toggleVariants = cva(
   }
 )
 
+/** @param {Record<string, any>} props */
 function Toggle({
   className,
   variant = "default",

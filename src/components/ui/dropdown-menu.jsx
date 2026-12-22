@@ -8,18 +8,21 @@ import { Slot } from "@radix-ui/react-slot"
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
+/** @param {Record<string, any>} props */
 function DropdownMenu({
   ...props
 }) {
   return <MenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuPortal({
   ...props
 }) {
   return <MenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuTrigger({
   asChild = false,
   ...props
@@ -64,12 +67,14 @@ function DropdownMenuContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuGroup({
   ...props
 }) {
   return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuLabel({
   className,
   inset,
@@ -111,12 +116,14 @@ function DropdownMenuItem({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuSub({
   ...props
 }) {
   return <MenuPrimitive.SubmenuRoot data-slot="dropdown-menu-sub" {...props} />;
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuSubTrigger({
   className,
   inset,
@@ -144,6 +151,7 @@ function DropdownMenuSubTrigger({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuSubContent({
   align = "start",
   alignOffset = -3,
@@ -167,6 +175,7 @@ function DropdownMenuSubContent({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuCheckboxItem({
   className,
   children,
@@ -198,12 +207,14 @@ function DropdownMenuCheckboxItem({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuRadioGroup({
   ...props
 }) {
   return (<MenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />);
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuRadioItem({
   className,
   children,
@@ -233,6 +244,7 @@ function DropdownMenuRadioItem({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuSeparator({
   className,
   ...props
@@ -245,6 +257,7 @@ function DropdownMenuSeparator({
   );
 }
 
+/** @param {Record<string, any>} props */
 function DropdownMenuShortcut({
   className,
   ...props

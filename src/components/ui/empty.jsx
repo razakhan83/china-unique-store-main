@@ -2,6 +2,7 @@ import { cva } from "class-variance-authority";
 
 import { cn } from "@/lib/utils"
 
+/** @param {Record<string, any>} props */
 function Empty({
   className,
   ...props
@@ -17,6 +18,7 @@ function Empty({
   );
 }
 
+/** @param {Record<string, any>} props */
 function EmptyHeader({
   className,
   ...props
@@ -44,6 +46,7 @@ const emptyMediaVariants = cva(
   }
 )
 
+/** @param {Record<string, any>} props */
 function EmptyMedia({
   className,
   variant = "default",
@@ -58,6 +61,7 @@ function EmptyMedia({
   );
 }
 
+/** @param {Record<string, any>} props */
 function EmptyTitle({
   className,
   ...props
@@ -70,6 +74,7 @@ function EmptyTitle({
   );
 }
 
+/** @param {Record<string, any>} props */
 function EmptyDescription({
   className,
   ...props
@@ -85,6 +90,7 @@ function EmptyDescription({
   );
 }
 
+/** @param {Record<string, any>} props */
 function EmptyContent({
   className,
   ...props
