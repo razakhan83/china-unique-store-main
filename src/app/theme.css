@@ -505,6 +505,14 @@ body:has(#checkout-root) #store-footer {
   }
 }
 
+/* Shared silhouette for the mobile navigation and product actions. */
+@layer components {
+  .mobile-floating-bar {
+    border-radius: 9999px;
+    box-shadow: 0 2px 12px rgb(0 0 0 / 14%), 0 0 0 1px rgb(0 0 0 / 4%);
+  }
+}
+
 /* Store footer responsive bottom padding */
 #store-footer {
   padding-bottom: 3rem !important;
@@ -512,6 +520,9 @@ body:has(#checkout-root) #store-footer {
 @media (max-width: 767px) {
   #store-footer {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--mobile-bottom-nav-offset) + 1.75rem) !important;
+  }
+  body:has([data-slot="product-purchase-bar"]) #store-footer {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--mobile-bottom-nav-offset) + 4.5rem) !important;
   }
 }
 

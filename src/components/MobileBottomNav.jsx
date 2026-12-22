@@ -134,7 +134,7 @@ export default function MobileBottomNav({
             aria-label="Mobile navigation"
             inert={isCoveredByPanel}
             className={cn(
-              'pointer-events-auto flex rounded-full bg-white px-2 py-1.5 text-black shadow-[0_2px_12px_rgba(0,0,0,0.14),0_0_0_1px_rgba(0,0,0,0.04)]',
+              'mobile-floating-bar pointer-events-auto flex bg-white px-2 py-1.5 text-black',
               hidesOnScroll && 'in-data-[nav-hidden=true]:pointer-events-none'
             )}
           >

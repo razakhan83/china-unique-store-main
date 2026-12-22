@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import ProductWishlistButton from '@/components/ProductWishlistButton';
 import { cn } from '@/lib/utils';
-import { BellRing, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, Banknote, RotateCcw } from 'lucide-react';
+import { BellRing, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, Banknote, RotateCcw, ShoppingCart, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { SITE_NAME } from '@/lib/siteSeo';
@@ -554,39 +554,43 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         {/* Sticky Mobile Bottom CTA Bar */}
         {!isOutOfStock && showStickyBar && (
             <div
-                className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset))] z-40 border-t border-border bg-card px-3.5 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] motion-safe:transition-[bottom,padding-bottom] duration-300 ease-out in-data-[nav-hidden=true]:bottom-0 in-data-[nav-hidden=true]:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
+                data-slot="product-purchase-bar"
+                className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-background via-background/90 to-transparent px-4 pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+var(--mobile-bottom-nav-offset))] motion-safe:transition-transform duration-300 ease-out in-data-[nav-hidden=true]:translate-y-[calc(var(--mobile-bottom-nav-offset)-1rem)] md:hidden"
             >
-                <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
-                    <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-foreground leading-tight">{product.Name}</p>
-                        <p className="text-sm font-bold text-primary tabular-nums leading-tight">{formatPrice(displayPrice)}</p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                        <button
+                <div
+                    role="group"
+                    aria-label={product.Name}
+                    className="mobile-floating-bar pointer-events-auto mx-auto flex max-w-md items-center gap-1.5 bg-card p-1.5 pl-4 min-[375px]:gap-2 min-[375px]:pl-5"
+                >
+                    <p className="shrink-0 text-sm leading-tight font-bold whitespace-nowrap text-primary tabular-nums min-[375px]:text-base">
+                        {formatPrice(displayPrice)}
+                    </p>
+                    <div className="flex flex-1 items-center justify-end gap-1.5 min-[375px]:gap-2">
+                        <Button
                             type="button"
+                            variant="secondary"
                             onClick={handleAddToCart}
                             disabled={addLock.isPending}
-                            className="h-10 px-3.5 rounded-xl text-xs font-bold border border-border bg-background hover:bg-muted text-foreground transition active:scale-[0.97] cursor-pointer inline-flex items-center justify-center gap-1.5"
+                            aria-label={didJustAdd ? "Added to cart" : "Add to Cart"}
+                            className="h-11 flex-[1.2] gap-1.5 rounded-full bg-primary/10 px-2 text-xs font-semibold text-primary hover:bg-primary/15 has-data-[icon=inline-start]:pl-2 min-[375px]:text-[13px]"
                         >
                             {addLock.isPending ? (
-                                <Spinner className="size-3.5" />
+                                <Spinner />
                             ) : didJustAdd ? (
-                                "Added"
+                                <><Check data-icon="inline-start" />Added</>
                             ) : (
-                                "Add to Cart"
+                                <><ShoppingCart data-icon="inline-start" className="max-[375px]:hidden" />Add to Cart</>
                             )}
-                        </button>
+                        </Button>
                         <Button
                             type="button"
                             onClick={handleBuyNow}
                             disabled={buyLock.isPending}
-                            className="h-10 px-4 rounded-xl bg-primary text-primary-foreground text-xs font-bold transition active:scale-[0.97] inline-flex items-center justify-center gap-1.5"
+                            aria-label="Buy Now"
+                            className="h-11 flex-1 rounded-full px-2 text-xs font-semibold min-[375px]:text-[13px]"
                         >
                             {buyLock.isPending ? (
-                                <>
-                                    <Spinner className="size-3.5 animate-spin text-white" />
-                                    <span>Opening...</span>
-                                </>
+                                <Spinner />
                             ) : (
                                 "Buy Now"
                             )}
