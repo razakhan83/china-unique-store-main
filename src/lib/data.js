@@ -1666,7 +1666,8 @@ function buildCatalogFeedItem(product, siteUrl, storeName) {
     id: String(product._id),
     title: product.Name,
     description: stripHtml(product.shortDescription || `Buy ${product.Name} from ${storeName}.`),
-    availability: isInStock ? 'in_stock' : 'out_of_stock',
+    // Meta's spelling, used as is by the Facebook feeds. The Google feed converts it.
+    availability: isInStock ? 'in stock' : 'out of stock',
     condition: 'new',
     price: formatFeedPrice(basePrice),
     salePrice: salePrice != null ? formatFeedPrice(salePrice) : null,

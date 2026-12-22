@@ -14,6 +14,7 @@ import Order from '@/models/Order';
 import Product from '@/models/Product';
 import ManualCustomer from '@/models/ManualCustomer';
 import { normalizePhone } from '@/lib/admin';
+import { takeNextInvoiceNumber } from '@/lib/invoiceNumber';
 import { loadInvoiceById, loadInvoices } from '@/lib/invoiceQueries';
 
 async function assertAdmin(isMutation = true, requireRealAdmin = false) {
@@ -33,28 +34,7 @@ function makeOrderId() {
 
 export async function getNextInvoiceNumberAction() {
   await assertAdmin(true);
-  await mongooseConnect();
-  
-  // Atomic increment for unique sequential INV-00001
-  const counter = await Counter.findOneAndUpdate(
-    { _id: 'invoice_number' },
-    { $inc: { seq: 1 } },
-    { new: true, upsert: true }
-  );
-
-  // If new counter, start from 485 to match existing series or start clean
-  let num = counter.seq;
-  if (num < 485) {
-    const updated = await Counter.findOneAndUpdate(
-      { _id: 'invoice_number' },
-      { $set: { seq: 485 } },
-      { new: true }
-    );
-    num = updated.seq;
-  }
-
-  const formatted = `INV-${String(num).padStart(5, '0')}`;
-  return formatted;
+  return takeNextInvoiceNumber();
 }
 
 export async function getNextPaymentNumberAction() {

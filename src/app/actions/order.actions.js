@@ -10,6 +10,7 @@ import mongooseConnect from '@/lib/mongooseConnect';
 import { submitOrderSchema, draftOrderSchema, updateOrderSchema, trackGuestOrderSchema, linkOrdersSchema } from '@/lib/validation';
 import { buildOrderItemsWithSourcing, calculateOrderTotal, CheckoutError } from '@/lib/orderFulfillment';
 import { releaseOrderStock, releaseReservedItems, reserveStockForCheckout, syncOrderStock } from '@/lib/inventory';
+import { takeNextInvoiceNumber } from '@/lib/invoiceNumber';
 import { hasPermission } from '@/lib/permissions';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { getResendClient } from '@/lib/email';
@@ -51,6 +52,34 @@ function makeOrderId() {
 
 function normalizeSourceTag(value) {
   return String(value || '').trim();
+}
+
+/** The checkout result for an order that was already placed, for example after a double tap or a retry. */
+async function describeExistingOrder(existing) {
+  // The WhatsApp link always uses the store's own number from settings,
+  // never a number sent by the browser.
+  const storeSettings = await getStoreSettings();
+  return {
+    success: true,
+    orderId: existing.orderId,
+    orderRecordId: String(existing._id),
+    secureToken: existing.secureToken || '',
+    totalAmount: existing.totalAmount,
+    paymentMethod: resolvePaymentMethod(existing),
+    whatsappUrl: createWhatsAppUrl(storeSettings?.whatsappNumber, [
+      `*New Order from ${SITE_NAME}*`,
+      '',
+      '*Customer Details*',
+      `Name: ${existing.customerName}`,
+      `Phone: ${existing.customerPhone}`,
+      `Address: ${existing.customerAddress}`,
+      '',
+      `*Total:* Rs. ${(existing.totalAmount || 0).toLocaleString('en-PK')}`,
+      `*Payment:* ${getPaymentMethodLabel(existing)}`,
+      `*Order ID:* ${existing.orderId}`,
+    ].join('\n')),
+    duplicate: true,
+  };
 }
 
 async function sendOrderEmails({ order, customerName, userEmail }) {
@@ -145,30 +174,7 @@ export async function submitOrderAction(input) {
     if (idempotencyKey) {
       const existing = await Order.findOne({ idempotencyKey }).lean();
       if (existing) {
-        // The WhatsApp link always uses the store's own number from settings,
-        // never a number sent by the browser.
-        const storeSettings = await getStoreSettings();
-        return {
-          success: true,
-          orderId: existing.orderId,
-          orderRecordId: String(existing._id),
-          secureToken: existing.secureToken || '',
-          totalAmount: existing.totalAmount,
-          paymentMethod: resolvePaymentMethod(existing),
-          whatsappUrl: createWhatsAppUrl(storeSettings?.whatsappNumber, [
-            `*New Order from ${SITE_NAME}*`,
-            '',
-            '*Customer Details*',
-            `Name: ${existing.customerName}`,
-            `Phone: ${existing.customerPhone}`,
-            `Address: ${existing.customerAddress}`,
-            '',
-            `*Total:* Rs. ${(existing.totalAmount || 0).toLocaleString('en-PK')}`,
-            `*Payment:* ${getPaymentMethodLabel(existing)}`,
-            `*Order ID:* ${existing.orderId}`,
-          ].join('\n')),
-          duplicate: true,
-        };
+        return describeExistingOrder(existing);
       }
     }
     
@@ -293,15 +299,7 @@ export async function submitOrderAction(input) {
       if (createErr?.code === 11000 && idempotencyKey) {
         const existing = await Order.findOne({ idempotencyKey }).lean();
         if (existing) {
-          return {
-            success: true,
-            orderId: existing.orderId,
-            orderRecordId: String(existing._id),
-            secureToken: existing.secureToken || '',
-            totalAmount: existing.totalAmount,
-            paymentMethod: resolvePaymentMethod(existing),
-            duplicate: true,
-          };
+          return describeExistingOrder(existing);
         }
       }
       throw createErr;
@@ -314,8 +312,7 @@ export async function submitOrderAction(input) {
     after(async () => {
       try {
         const Invoice = (await import('@/models/Invoice')).default;
-        const { getNextInvoiceNumberAction } = await import('@/app/actions/invoice.actions');
-        const invoiceNumber = await getNextInvoiceNumberAction();
+        const invoiceNumber = await takeNextInvoiceNumber();
 
         const invoiceItems = normalizedItems.map((it) => ({
           productId: String(it.productId || ''),
@@ -727,8 +724,7 @@ export async function createDraftOrderAction(input = {}) {
     if (validatedData.createLinkedInvoice !== false) {
       try {
         const Invoice = (await import('@/models/Invoice')).default;
-        const { getNextInvoiceNumberAction } = await import('@/app/actions/invoice.actions');
-        const invoiceNumber = await getNextInvoiceNumberAction();
+        const invoiceNumber = await takeNextInvoiceNumber();
 
         const invoiceItems = normalizedItems.map((it) => ({
           productId: String(it.productId || ''),
