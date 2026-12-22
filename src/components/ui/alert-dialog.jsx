@@ -1,8 +1,11 @@
 // @ts-nocheck
 "use client"
 
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog"
+
+export const AlertDialog = AlertDialogPrimitive.Root
+
 export {
-  Dialog as AlertDialog,
   DialogTrigger as AlertDialogTrigger,
   DialogContent as AlertDialogContent,
   DialogHeader as AlertDialogHeader,

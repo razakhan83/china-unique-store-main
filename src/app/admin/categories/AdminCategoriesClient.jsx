@@ -37,6 +37,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -223,16 +224,18 @@ function CategoryCard({ category, onEdit, onDelete, onToggleEnabled, onManageSho
         </div>
 
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="shrink-0 rounded-xl"
-              aria-label="Category actions"
-            >
-              <MoreVertical className="size-4" />
-            </Button>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="shrink-0 rounded-xl"
+                aria-label="Category actions"
+              />
+            }
+          >
+            <MoreVertical className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuGroup>
@@ -680,14 +683,14 @@ export default function AdminCategoriesClient({ initialCategories = null }) {
         </div>
       </div>
 
-      <AlertDialog open={addModalOpen} onOpenChange={setAddModalOpen}>
-        <AlertDialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl md:max-w-4xl lg:max-w-5xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Add New Category</AlertDialogTitle>
-            <AlertDialogDescription>
+      <Dialog open={addModalOpen} onOpenChange={setAddModalOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl md:max-w-4xl lg:max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Add New Category</DialogTitle>
+            <DialogDescription>
               Create a new category, select colors, and upload up to 3 images for the petal bloom layout.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+            </DialogDescription>
+          </DialogHeader>
 
           <form onSubmit={(e) => {
             handleAddCategory(e);
@@ -882,17 +885,17 @@ export default function AdminCategoriesClient({ initialCategories = null }) {
             </div>
 
             <div className="mt-8 flex justify-end gap-3">
-              <AlertDialogCancel type="button" onClick={() => setAddModalOpen(false)}>
+              <DialogClose type="button" onClick={() => setAddModalOpen(false)}>
                 Cancel
-              </AlertDialogCancel>
+              </DialogClose>
               <Button type="submit" disabled={adding || !newName.trim()} className="admin-cta-button w-full md:w-auto">
                 {adding ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Plus data-icon="inline-start" />}
                 Add Category
               </Button>
             </div>
           </form>
-        </AlertDialogContent>
-      </AlertDialog>
+        </DialogContent>
+      </Dialog>
 
       <div className="surface-card mb-6 rounded-2xl border border-border/70 p-4">
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
@@ -968,7 +971,7 @@ export default function AdminCategoriesClient({ initialCategories = null }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog
+      <Dialog
         open={editModal.open}
         onOpenChange={(open) => {
           setEditModal((current) => ({ ...current, open }));
@@ -982,13 +985,13 @@ export default function AdminCategoriesClient({ initialCategories = null }) {
           }
         }}
       >
-        <AlertDialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl md:max-w-4xl lg:max-w-5xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Edit Category</AlertDialogTitle>
-            <AlertDialogDescription>
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl md:max-w-4xl lg:max-w-5xl">
+          <DialogHeader>
+            <DialogTitle>Edit Category</DialogTitle>
+            <DialogDescription>
               Update name, upload up to 3 images (Flower Petal Bloom), clean images, or adjust visibility.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
+            </DialogDescription>
+          </DialogHeader>
 
           <div className="py-2">
             <div className="grid gap-6 lg:grid-cols-[1fr_auto]">
@@ -1203,26 +1206,26 @@ export default function AdminCategoriesClient({ initialCategories = null }) {
                     <Label className="text-sm font-semibold">Enable Category</Label>
                     <p className="text-xs text-muted-foreground">Make this category visible on the storefront.</p>
                   </div>
-                  <Switch checked={editIsEnabled} onCheckedChange={setEditIsEnabled} className="data-[state=checked]:bg-emerald-500" />
+                  <Switch checked={editIsEnabled} onCheckedChange={setEditIsEnabled} className="data-checked:bg-emerald-500" />
                 </div>
               </div>
             </div>
           </div>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel
+          <DialogFooter>
+            <DialogClose
               className={cn(buttonVariants({ variant: "outline" }))}
               onClick={() => setEditModal({ open: false, category: null })}
             >
               Cancel
-            </AlertDialogCancel>
+            </DialogClose>
             <Button onClick={handleEditCategory} disabled={editing || !editName.trim()} className="admin-cta-button">
               {editing ? <Loader2 className="animate-spin" data-icon="inline-start" /> : null}
               Save Changes
             </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <CategoryShowcaseDialog
         category={showcaseModal.category}
