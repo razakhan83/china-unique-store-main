@@ -1,6 +1,7 @@
 // @ts-nocheck
 "use client"
 
+import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
 import { cn } from "@/lib/utils"
 
 /** @param {Record<string, any>} props */
@@ -10,10 +11,9 @@ function Separator({
   ...props
 }) {
   return (
-    <div
+    <SeparatorPrimitive
       data-slot="separator"
-      role="separator"
-      aria-orientation={orientation}
+      orientation={orientation}
       className={cn(
         "shrink-0 bg-border",
         orientation === "horizontal" ? "h-px w-full" : "w-px self-stretch",
