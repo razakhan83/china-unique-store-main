@@ -123,7 +123,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                 )}
               />
               {secondaryImageSrc && !isUnavailable && (
-                <div className="hidden md:block">
+                <div className="absolute inset-0 hidden md:block">
                   <Image
                     src={secondaryImageSrc}
                     alt={`${productName} alternate view`}
