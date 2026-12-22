@@ -47,10 +47,10 @@ export default function MobileAccountDrawer({ session, open, onOpenChange, onNav
 
   return (
     <>
-      <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground={false}>
+      <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent
           overlayClassName="z-[60] md:hidden"
-          className="pointer-events-none z-[60] border-0 bg-transparent shadow-none md:hidden data-[vaul-drawer-direction=bottom]:bottom-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:rounded-none"
+          className="pointer-events-none max-h-none rounded-none border-0 bg-transparent shadow-none md:hidden"
           overlayStyle={{ bottom: 'calc(env(safe-area-inset-bottom) + var(--mobile-bottom-nav-offset))' }}
         >
           <div className="pointer-events-none mx-auto flex w-full max-w-xl flex-col justify-end">
