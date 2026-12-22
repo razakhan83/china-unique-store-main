@@ -4,14 +4,7 @@ import Link from 'next/link';
 import { Check, ChevronsUpDown, Store, X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from '@/components/ui/command';
+import { InlineCombobox, InlineComboboxItem } from '@/components/ui/inline-combobox';
 import { Input } from '@/components/ui/input';
 import {
   Popover,
@@ -99,34 +92,33 @@ export default function VendorAssignmentsEditor({
               Pick the shops that currently stock this product.
             </PopoverDescription>
           </PopoverHeader>
-          <Command>
-            <CommandInput placeholder="Search vendors..." />
-            <CommandList>
-              <CommandEmpty>No vendors found.</CommandEmpty>
-              <CommandGroup>
-                {vendors.map((vendor) => {
-                  const checked = selectedAssignments.some((entry) => entry.vendorId === vendor._id);
+          <InlineCombobox
+            items={vendors}
+            placeholder="Search vendors..."
+            empty="No vendors found."
+            itemToStringLabel={vendor => `${vendor.name} ${vendor.shopNumber || ''}`}
+            onChoose={vendor => upsertVendor(vendor._id)}
+          >
+            {vendor => {
+              const checked = selectedAssignments.some((entry) => entry.vendorId === vendor._id);
 
-                  return (
-                    <CommandItem
-                      key={vendor._id}
-                      value={`${vendor.name} ${vendor.shopNumber || ''}`}
-                      data-checked={checked}
-                      onSelect={() => upsertVendor(vendor._id)}
-                    >
-                      <Check className={cn('size-4', checked ? 'opacity-100' : 'opacity-0')} />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-medium">{vendor.name}</span>
-                        <span className="truncate text-xs text-muted-foreground">
-                          {vendor.shopNumber ? `Shop ${vendor.shopNumber}` : 'Shop number not added'}
-                        </span>
-                      </div>
-                    </CommandItem>
-                  );
-                })}
-              </CommandGroup>
-            </CommandList>
-          </Command>
+              return (
+                <InlineComboboxItem
+                  key={vendor._id}
+                  value={vendor}
+                  data-checked={checked}
+                >
+                  <Check className={cn('size-4', checked ? 'opacity-100' : 'opacity-0')} />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate font-medium">{vendor.name}</span>
+                    <span className="truncate text-xs text-muted-foreground">
+                      {vendor.shopNumber ? `Shop ${vendor.shopNumber}` : 'Shop number not added'}
+                    </span>
+                  </div>
+                </InlineComboboxItem>
+              );
+            }}
+          </InlineCombobox>
         </PopoverContent>
       </Popover>
 

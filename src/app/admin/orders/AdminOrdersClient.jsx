@@ -19,7 +19,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { InlineCombobox, InlineComboboxItem } from '@/components/ui/inline-combobox';
 import { Textarea } from '@/components/ui/textarea';
 import NocTrackingModal from '@/components/NocTrackingModal';
 import SyncNocSheetModal from '@/components/admin/SyncNocSheetModal';
@@ -2232,7 +2232,7 @@ export default function AdminOrdersClient({
                       </Field>
                       <Field>
                         <FieldLabel className="flex items-center gap-1.5 text-[12px]">Source Tag</FieldLabel>
-                        <Select value={draftForm.sourceTag || undefined} onValueChange={(value) => updateDraftField('sourceTag', value)}>
+                        <Select value={draftForm.sourceTag || null} onValueChange={(value) => updateDraftField('sourceTag', value)}>
                           <SelectTrigger className="h-9 rounded-xl px-3 text-[13px]">
                             <SelectValue placeholder="Pick source..." />
                           </SelectTrigger>
@@ -2276,17 +2276,20 @@ export default function AdminOrdersClient({
                   <Field className="mb-3">
                     <FieldLabel className="flex items-center gap-1.5 text-[12px]">Search & Add Items <span className="text-destructive">*</span></FieldLabel>
                       <Popover open={productPickerOpen} onOpenChange={setProductPickerOpen}>
-                        <PopoverTrigger asChild>
-                          <Button variant="outline" className="h-9 w-full justify-between rounded-xl px-3 text-[13px] font-normal">
-                            <span className="truncate text-muted-foreground">Search products, categories, or tags</span>
-                            <Plus data-icon="inline-end" />
-                          </Button>
+                        <PopoverTrigger render={<Button variant="outline" className="h-9 w-full justify-between rounded-xl px-3 text-[13px] font-normal" />}>
+                          <span className="truncate text-muted-foreground">Search products, categories, or tags</span>
+                          <Plus data-icon="inline-end" />
                         </PopoverTrigger>
                         <PopoverContent className="z-[300] w-[min(24rem,calc(100vw-2rem))] overflow-hidden p-0" align="start">
-                          <Command shouldFilter={false}>
-                            <CommandInput
+                          <InlineCombobox
+                              items={availableDraftProducts}
+                              filter={null}
+                              itemToStringLabel={item => item.searchValue}
+                              onChoose={item => addDraftProduct(item.product)}
+                              empty="No matching product found."
+                              listClassName="max-h-80"
                               placeholder="Search product..."
-                              onValueChange={(value) => {
+                              onInputValueChange={(value) => {
                                 catalogQueryRef.current = value;
                                 window.clearTimeout(catalogSearchTimerRef.current);
                                 catalogSearchTimerRef.current = window.setTimeout(() => {
@@ -2302,55 +2305,50 @@ export default function AdminOrdersClient({
                                     .catch((err) => console.error(err));
                                 }, 250);
                               }}
-                            />
-                          <CommandList>
-                            <CommandEmpty>No matching product found.</CommandEmpty>
-                            <CommandGroup className="max-h-80 overflow-y-auto">
-                              {availableDraftProducts.map(({ product, primaryImage, categorySummary, searchValue }) => {
-                                  return (
-                                    <CommandItem
-                                      key={product._id}
-                                      value={searchValue}
-                                      onSelect={() => addDraftProduct(product)}
-                                      className="px-3 py-3"
-                                    >
-                                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                                        <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border/80 bg-muted">
-                                          {primaryImage?.url ? (
-                                            <Image
-                                              src={primaryImage.url}
-                                              alt={product.Name}
-                                              fill
-                                              sizes="48px"
-                                              className="object-cover"
-                                              {...getBlurPlaceholderProps(primaryImage.blurDataURL)}
-                                            />
-                                          ) : null}
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                          <p className="truncate text-sm font-semibold text-foreground">{product.Name}</p>
-                                          <div className="mt-1 flex flex-wrap gap-1.5">
-                                            {categorySummary.length > 0 ? categorySummary.map((category) => (
-                                              <span key={category} className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                                                {category}
-                                              </span>
-                                            )) : (
-                                              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                                                Uncategorized
-                                              </span>
-                                            )}
-                                          </div>
-                                        </div>
-                                        <span className="shrink-0 text-[11px] font-semibold text-foreground">
-                                          {formatPrice(product.discountedPrice ?? product.Price ?? 0)}
-                                        </span>
+                          >
+                            {item => {
+                                const { product, primaryImage, categorySummary } = item;
+                                return (
+                                  <InlineComboboxItem
+                                    key={product._id}
+                                    value={item}
+                                    className="px-3 py-3"
+                                  >
+                                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                                      <div className="relative size-12 shrink-0 overflow-hidden rounded-xl border border-border/80 bg-muted">
+                                        {primaryImage?.url ? (
+                                          <Image
+                                            src={primaryImage.url}
+                                            alt={product.Name}
+                                            fill
+                                            sizes="48px"
+                                            className="object-cover"
+                                            {...getBlurPlaceholderProps(primaryImage.blurDataURL)}
+                                          />
+                                        ) : null}
                                       </div>
-                                    </CommandItem>
-                                  );
-                                })}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
+                                      <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-foreground">{product.Name}</p>
+                                        <div className="mt-1 flex flex-wrap gap-1.5">
+                                          {categorySummary.length > 0 ? categorySummary.map((category) => (
+                                            <span key={category} className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                              {category}
+                                            </span>
+                                          )) : (
+                                            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                              Uncategorized
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+                                      <span className="shrink-0 text-[11px] font-semibold text-foreground">
+                                        {formatPrice(product.discountedPrice ?? product.Price ?? 0)}
+                                      </span>
+                                    </div>
+                                  </InlineComboboxItem>
+                                );
+                              }}
+                          </InlineCombobox>
                       </PopoverContent>
                     </Popover>
                   </Field>
@@ -2554,46 +2552,42 @@ export default function AdminOrdersClient({
                 <Field className="space-y-1">
                   <FieldLabel className="text-[12px] font-semibold text-foreground">City</FieldLabel>
                   <Popover open={cityOpen} onOpenChange={setCityOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={cityOpen}
-                        className="h-9 w-full justify-between text-[13px] font-normal rounded-lg"
-                      >
-                        <span className="truncate">{editingOrder.customerCity || editingOrder.city || "Select city..."}</span>
-                        <ChevronsUpDown className="size-3.5 opacity-50 ml-1 shrink-0" />
-                      </Button>
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          role="combobox"
+                          aria-expanded={cityOpen}
+                          className="h-9 w-full justify-between text-[13px] font-normal rounded-lg"
+                        />
+                      }
+                    >
+                      <span className="truncate">{editingOrder.customerCity || editingOrder.city || "Select city..."}</span>
+                      <ChevronsUpDown className="size-3.5 opacity-50 ml-1 shrink-0" />
                     </PopoverTrigger>
                     <PopoverContent className="w-full p-0" align="start">
-                      <Command>
-                        <CommandInput placeholder="Search city..." />
-                        <CommandList>
-                          <CommandEmpty>No city found.</CommandEmpty>
-                          <CommandGroup className="max-h-52 overflow-y-auto">
-                            {PAKISTAN_CITIES.map((city) => (
-                              <CommandItem
-                                key={city}
-                                value={city}
-                                onSelect={(currentValue) => {
-                                  if (editingOrder) {
-                                    setEditingOrder({ ...editingOrder, customerCity: currentValue });
-                                  }
-                                  setCityOpen(false);
-                                }}
-                              >
-                                <Check
-                                  className={cn(
-                                    (editingOrder.customerCity || editingOrder.city) === city ? "opacity-100" : "opacity-0",
-                                    "size-3.5 mr-2"
-                                  )}
-                                />
-                                {city}
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
+                      <InlineCombobox
+                        items={PAKISTAN_CITIES}
+                        placeholder="Search city..."
+                        empty="No city found."
+                        listClassName="max-h-52"
+                        onChoose={city => {
+                          if (editingOrder) setEditingOrder({ ...editingOrder, customerCity: city });
+                          setCityOpen(false);
+                        }}
+                      >
+                        {city => (
+                          <InlineComboboxItem key={city} value={city}>
+                            <Check
+                              className={cn(
+                                (editingOrder.customerCity || editingOrder.city) === city ? "opacity-100" : "opacity-0",
+                                "size-3.5 mr-2"
+                              )}
+                            />
+                            {city}
+                          </InlineComboboxItem>
+                        )}
+                      </InlineCombobox>
                     </PopoverContent>
                   </Popover>
                 </Field>
