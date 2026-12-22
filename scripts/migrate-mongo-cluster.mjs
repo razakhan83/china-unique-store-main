@@ -8,13 +8,12 @@ try {
   // Ignore if unable to set custom DNS
 }
 
-const SOURCE_URI =
-  process.env.SOURCE_MONGODB_URI ||
-  'mongodb://123raza83:raza123@ac-dssmdy5-shard-00-00.wffnskl.mongodb.net:27017,ac-dssmdy5-shard-00-01.wffnskl.mongodb.net:27017,ac-dssmdy5-shard-00-02.wffnskl.mongodb.net:27017/kifayatly?ssl=true&authSource=admin&retryWrites=true&w=majority&appName=Kifayatly-Shop';
+const SOURCE_URI = process.env.SOURCE_MONGODB_URI?.trim();
+const TARGET_URI = process.env.TARGET_MONGODB_URI?.trim();
 
-const TARGET_URI =
-  process.env.TARGET_MONGODB_URI ||
-  'mongodb://raza83:raza123@ac-yryy6cg-shard-00-00.vpkvo05.mongodb.net:27017,ac-yryy6cg-shard-00-01.vpkvo05.mongodb.net:27017,ac-yryy6cg-shard-00-02.vpkvo05.mongodb.net:27017/kifayatly?ssl=true&authSource=admin&retryWrites=true&w=majority&appName=Cluster0';
+if (!SOURCE_URI || !TARGET_URI) {
+  throw new Error('Set both SOURCE_MONGODB_URI and TARGET_MONGODB_URI before running this script.');
+}
 
 const DB_NAME = 'kifayatly';
 const BATCH_SIZE = 500;
