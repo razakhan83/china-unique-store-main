@@ -63,10 +63,10 @@ export default function MobileMenuContent({
       {/* Header Tabs */}
       <div className="flex w-full shrink-0 items-center p-3.5 pb-2">
         <TabsList className="grid h-10 w-full grid-cols-2 rounded-xl bg-muted/70 p-1">
-          <TabsTrigger value="menu" className="text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:shadow-xs">
+          <TabsTrigger value="menu" className="text-xs sm:text-sm font-semibold rounded-lg data-active:shadow-xs">
             Menu
           </TabsTrigger>
-          <TabsTrigger value="categories" className="text-xs sm:text-sm font-semibold rounded-lg data-[state=active]:shadow-xs">
+          <TabsTrigger value="categories" className="text-xs sm:text-sm font-semibold rounded-lg data-active:shadow-xs">
             Categories
           </TabsTrigger>
         </TabsList>
@@ -77,7 +77,7 @@ export default function MobileMenuContent({
         {/* Menu Tab */}
         <TabsContent
           value="menu"
-          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-50 data-[state=active]:slide-in-from-left-4 duration-200 ease-out"
+          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 not-data-hidden:slide-in-from-left-4 duration-200 ease-out"
         >
           <SidebarMenu className="gap-1.5">
             <SidebarMenuItem>
@@ -163,7 +163,7 @@ export default function MobileMenuContent({
         {/* Categories Tab */}
         <TabsContent
           value="categories"
-          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in-50 data-[state=active]:slide-in-from-right-4 duration-200 ease-out"
+          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 not-data-hidden:slide-in-from-right-4 duration-200 ease-out"
         >
           <SidebarMenu className="gap-1.5">
             {categories.map((category) => (

@@ -32,7 +32,7 @@ export default function HomeFaqSection({ whatsappUrl = '' }) {
                 value={faq.id}
                 className="border-none px-2 sm:px-4 py-1"
               >
-                <AccordionTrigger className="w-full py-3.5 hover:no-underline text-left text-sm sm:text-base font-semibold text-foreground transition-colors hover:text-primary data-[state=open]:text-primary [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:transition-transform [&>svg]:duration-300 data-[state=open]:[&>svg]:text-primary">
+                <AccordionTrigger className="w-full py-3.5 hover:no-underline text-left text-sm sm:text-base font-semibold text-foreground transition-colors hover:text-primary data-panel-open:text-primary [&>svg]:size-4 [&>svg]:text-muted-foreground [&>svg]:transition-transform [&>svg]:duration-300 data-panel-open:[&>svg]:text-primary">
                   <span className="pr-3 leading-snug">{faq.question}</span>
                 </AccordionTrigger>
                 <AccordionContent className="pt-0 pb-4 text-xs sm:text-sm text-muted-foreground leading-relaxed">
