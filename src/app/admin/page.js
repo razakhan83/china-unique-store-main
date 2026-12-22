@@ -121,6 +121,13 @@ export default async function AdminDashboardPage() {
 }
 
 async function DashboardContent({ session }) {
+  const [dashboard, todo] = await Promise.all([
+    loadDashboardDataSafely(),
+    getAdminTodo().catch((error) => {
+      console.error('[admin/dashboard] failed to load the to-do list', error);
+      return null;
+    }),
+  ]);
   const {
     summary,
     recentOrders,
@@ -131,12 +138,7 @@ async function DashboardContent({ session }) {
     lowStockProducts = [],
     lowStockThreshold = 5,
     hasError = false,
-  } = await loadDashboardDataSafely();
-
-  const todo = await getAdminTodo().catch((error) => {
-    console.error('[admin/dashboard] failed to load the to-do list', error);
-    return null;
-  });
+  } = dashboard;
 
   const stats = [
     { value: `${summary.totalOrders}`, change: `${summary.pendingOrders} order confirmed` },

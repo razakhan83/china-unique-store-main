@@ -3,7 +3,6 @@
 import { hasPermission } from '@/lib/permissions';
 import { syncOrderStock } from '@/lib/inventory';
 import { revalidatePath } from 'next/cache';
-import { connection } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import mongoose from 'mongoose';
@@ -15,6 +14,7 @@ import Order from '@/models/Order';
 import Product from '@/models/Product';
 import ManualCustomer from '@/models/ManualCustomer';
 import { normalizePhone } from '@/lib/admin';
+import { loadInvoiceById, loadInvoices } from '@/lib/invoiceQueries';
 
 async function assertAdmin(isMutation = true, requireRealAdmin = false) {
   const session = await getServerSession(authOptions);
@@ -643,158 +643,12 @@ export async function updateInvoiceStatusAction(invoiceId, newStatus) {
   return { success: true, status: invoice.status };
 }
 
-export async function getInvoicesAction({ page = 1, limit = 20, search = '', status = 'ALL' }) {
+export async function getInvoicesAction(options) {
   await assertAdmin(false);
-  await connection();
-  await mongooseConnect();
-
-  const isTrash = status === 'TRASH';
-  const query = { isDeleted: isTrash };
-
-  if (!isTrash && status && status !== 'ALL') {
-    query.status = status;
-  }
-  if (search && search.trim()) {
-    const s = search.trim();
-    query.$or = [
-      { invoiceNumber: { $regex: s, $options: 'i' } },
-      { orderId: { $regex: s, $options: 'i' } },
-      { customerName: { $regex: s, $options: 'i' } },
-      { customerPhone: { $regex: s, $options: 'i' } },
-    ];
-  }
-
-  const skip = (Math.max(1, page) - 1) * limit;
-
-  // Lightweight query using lean and select for server performance
-  const [invoices, totalCount, aggregateStats, trashCount] = await Promise.all([
-    Invoice.find(query)
-      .select('invoiceNumber orderId customerName invoiceDate dueDate totalAmount balanceDue paidAmount status createdAt isDeleted deletedAt')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-    Invoice.countDocuments(query),
-    Invoice.aggregate([
-      { $match: { isDeleted: false } },
-      {
-        $group: {
-          _id: null,
-          totalUnpaid: { $sum: '$balanceDue' },
-          draftCount: {
-            $sum: {
-              $cond: [{ $eq: ['$status', 'DRAFT'] }, 1, 0],
-            },
-          },
-          sentCount: {
-            $sum: {
-              $cond: [{ $eq: ['$status', 'SENT'] }, 1, 0],
-            },
-          },
-        },
-      },
-    ]),
-    Invoice.countDocuments({ isDeleted: true }),
-  ]);
-
-  const stats = aggregateStats[0] || { totalUnpaid: 0, draftCount: 0, sentCount: 0 };
-  stats.trashCount = trashCount;
-
-  return {
-    invoices: invoices.map((inv) => ({
-      ...inv,
-      _id: inv._id.toString(),
-      invoiceDate: inv.invoiceDate?.toISOString() || null,
-      dueDate: inv.dueDate?.toISOString() || null,
-      createdAt: inv.createdAt?.toISOString() || null,
-      deletedAt: inv.deletedAt?.toISOString() || null,
-    })),
-    totalCount,
-    totalPages: Math.ceil(totalCount / limit),
-    stats,
-  };
+  return loadInvoices(options);
 }
 
 export async function getInvoiceByIdAction(id) {
   await assertAdmin(false);
-  await connection();
-  await mongooseConnect();
-
-  if (!id) return null;
-  const mongoose = (await import('mongoose')).default;
-  const query = mongoose.Types.ObjectId.isValid(id)
-    ? { $or: [{ _id: id }, { invoiceNumber: id }] }
-    : { invoiceNumber: id };
-
-  const invoice = await Invoice.findOne(query).lean();
-  if (!invoice) return null;
-
-  const payments = await Payment.find({ invoiceId: invoice._id }).sort({ paymentDate: -1 }).lean();
-
-  const Settings = (await import('@/models/Settings')).default;
-  const settingsDoc = await Settings.findOne({ key: 'site-settings' }).lean().catch(() => null);
-  const logoUrl = settingsDoc?.branding?.darkLogoUrl || settingsDoc?.branding?.lightLogoUrl || '/Chaina-Store-Logo1.png';
-
-  // Populate missing item images from Product collection (safe for ObjectId and slug)
-  const rawItemProductIds = (invoice.items || [])
-    .map((it) => it.productId)
-    .filter(Boolean);
-
-  let productImgMap = {};
-  if (rawItemProductIds.length > 0) {
-    const validObjectIds = rawItemProductIds.filter(
-      (id) => mongoose.Types.ObjectId.isValid(id) && String(new mongoose.Types.ObjectId(id)) === String(id)
-    );
-    const stringIds = rawItemProductIds.map(String);
-
-    const orClauses = [];
-    if (validObjectIds.length > 0) {
-      orClauses.push({ _id: { $in: validObjectIds } });
-    }
-    if (stringIds.length > 0) {
-      orClauses.push({ slug: { $in: stringIds } });
-    }
-
-    if (orClauses.length > 0) {
-      const products = await Product.find({ $or: orClauses })
-        .select('Images images slug _id')
-        .lean()
-        .catch(() => []);
-
-      products.forEach((p) => {
-        const imgUrl = p.Images?.[0]?.url || p.images?.[0]?.url || (typeof p.images?.[0] === 'string' ? p.images[0] : '');
-        if (imgUrl) {
-          if (p._id) productImgMap[p._id.toString()] = imgUrl;
-          if (p.slug) productImgMap[p.slug] = imgUrl;
-        }
-      });
-    }
-  }
-
-  return {
-    ...invoice,
-    _id: invoice._id.toString(),
-    storeLogoUrl: logoUrl,
-    orderRef: invoice.orderRef ? invoice.orderRef.toString() : null,
-    invoiceDate: invoice.invoiceDate ? invoice.invoiceDate.toISOString() : null,
-    dueDate: invoice.dueDate ? invoice.dueDate.toISOString() : null,
-    createdAt: invoice.createdAt ? invoice.createdAt.toISOString() : null,
-    updatedAt: invoice.updatedAt ? invoice.updatedAt.toISOString() : null,
-    deletedAt: invoice.deletedAt ? invoice.deletedAt.toISOString() : null,
-    items: (invoice.items || []).map((it) => {
-      const fallbackImg = it.productId ? productImgMap[it.productId.toString()] : '';
-      return {
-        ...it,
-        _id: it._id ? it._id.toString() : undefined,
-        image: it.image || fallbackImg || '',
-      };
-    }),
-    payments: payments.map((p) => ({
-      ...p,
-      _id: p._id.toString(),
-      invoiceId: p.invoiceId.toString(),
-      paymentDate: p.paymentDate ? p.paymentDate.toISOString() : null,
-      createdAt: p.createdAt ? p.createdAt.toISOString() : null,
-    })),
-  };
+  return loadInvoiceById(id);
 }

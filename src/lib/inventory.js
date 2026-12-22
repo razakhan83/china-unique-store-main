@@ -33,10 +33,11 @@ function toLine(item) {
 
 // Product lists, the homepage and product pages are cached for a long time, so they must
 // be told when something sells out or comes back.
-async function expireProductCaches() {
+async function refreshProductPages(productIds) {
   try {
-    const { revalidateTag } = await import('next/cache');
-    revalidateTag('products', { expire: 0 });
+    const { refreshProduct } = await import('@/lib/productCache');
+    const products = await Product.find({ _id: { $in: productIds } }).select('slug').lean();
+    products.forEach((product) => refreshProduct(product));
   } catch (error) {
     // Outside a Next.js request (scripts, tests) there is no cache to expire.
     console.warn('[inventory] Product cache not refreshed:', error.message);
@@ -51,7 +52,7 @@ async function refreshStockStatus(productIds) {
     { updatePipeline: true },
   );
   // Only real In Stock <-> Out of Stock changes count as modified.
-  if (result?.modifiedCount > 0) await expireProductCaches();
+  if (result?.modifiedCount > 0) await refreshProductPages(productIds);
 }
 
 async function addStock(line, quantity) {

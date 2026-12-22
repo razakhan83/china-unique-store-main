@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireApiAdmin } from '@/lib/requireAdmin';
-import { getInvoiceByIdAction, updateInvoiceAction, deleteInvoiceAction } from '@/app/actions/invoice.actions';
+import { updateInvoiceAction, deleteInvoiceAction } from '@/app/actions/invoice.actions';
+import { loadInvoiceById } from '@/lib/invoiceQueries';
 
 export async function GET(request, { params }) {
   try {
@@ -8,7 +9,7 @@ export async function GET(request, { params }) {
     if (auth.error) return auth.error;
 
     const { id } = await params;
-    const invoice = await getInvoiceByIdAction(id);
+    const invoice = await loadInvoiceById(id);
     if (!invoice) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
     }

@@ -48,7 +48,10 @@ export async function GET(req) {
       query.status = normalizeOrderStatus(status);
     }
 
-    const orders = await Order.find(query).sort({ createdAt: -1 }).lean();
+    const orders = await Order.find(query)
+      .select('orderId createdAt customerName customerPhone customerCity status items.quantity totalAmount refundedAmount shippingAmount discountAmount taxAmount paymentStatus courierName nocParcelNo trackingNumber nocThirdPartyNo')
+      .sort({ createdAt: -1 })
+      .lean();
 
     let totalOrders = orders.length;
     let totalUnits = 0;

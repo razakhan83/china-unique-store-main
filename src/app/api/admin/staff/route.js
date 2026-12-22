@@ -15,7 +15,7 @@ export async function GET() {
     if (authError) return authError;
 
     await mongooseConnect();
-    const settings = await Settings.findOne({ singletonKey: SETTINGS_KEY }).lean();
+    const settings = await Settings.findOne({ singletonKey: SETTINGS_KEY }).select('staffMembers').lean();
 
     return NextResponse.json({
       success: true,

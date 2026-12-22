@@ -11,10 +11,35 @@ import User from '@/models/User';
 import { normalizeEmail } from '@/lib/admin';
 import { getAccountOrderFilter } from '@/lib/orderOwnership';
 
+const MAX_GUEST_ORDERS = 50;
+
+async function findProduct(productId) {
+  await mongooseConnect();
+  const fields = '_id slug Name';
+  const byId = mongoose.Types.ObjectId.isValid(productId)
+    ? await Product.findById(productId).select(fields).lean()
+    : null;
+  return byId || Product.findOne({ slug: productId }).select(fields).lean();
+}
+
+async function hasReviewed(email, productId) {
+  const user = await User.findOne({ email }).select('_id').lean();
+  return Boolean(user && (await Review.exists({ productId, userId: user._id })));
+}
+
+/** Orders this browser says it placed. Values become text, so they can never act as query operators. */
+function parseGuestOrders(value) {
+  try {
+    const parsed = JSON.parse(value || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function GET(req) {
   await connection();
   try {
-    const session = await getServerSession(authOptions);
     const { searchParams } = new URL(req.url);
     const productId = searchParams.get('productId');
     const orderId = searchParams.get('orderId');
@@ -25,16 +50,8 @@ export async function GET(req) {
       return NextResponse.json({ success: false, error: 'Product ID is required' }, { status: 400 });
     }
 
-    await mongooseConnect();
-
     // 1. Resolve product
-    let product = null;
-    if (mongoose.Types.ObjectId.isValid(productId)) {
-      product = await Product.findById(productId).select('_id slug Name').lean();
-    }
-    if (!product) {
-      product = await Product.findOne({ slug: productId }).select('_id slug Name').lean();
-    }
+    const [session, product] = await Promise.all([getServerSession(authOptions), findProduct(productId)]);
     if (!product) {
       return NextResponse.json({ success: true, canReview: false });
     }
@@ -46,30 +63,23 @@ export async function GET(req) {
     // 2. If user is logged in
     if (session?.user?.email) {
       const email = normalizeEmail(session.user.email);
-      const user = await User.findOne({ email }).select('_id').lean();
+      const [alreadyReviewed, eligibleOrder] = await Promise.all([
+        hasReviewed(email, product._id),
+        Order.findOne({
+          status: { $in: ['Delivered', 'delivered'] },
+          items: {
+            $elemMatch: {
+              productId: { $in: productIdentifiers },
+              isReviewed: { $ne: true }
+            }
+          },
+          ...getAccountOrderFilter(email)
+        }).select('_id orderId customerName').lean(),
+      ]);
 
-      // Check if user already reviewed this product
-      if (user?._id) {
-        const existingReview = await Review.findOne({
-          productId: product._id,
-          userId: user._id
-        }).select('_id').lean();
-
-        if (existingReview) {
-          return NextResponse.json({ success: true, canReview: false, alreadyReviewed: true });
-        }
+      if (alreadyReviewed) {
+        return NextResponse.json({ success: true, canReview: false, alreadyReviewed: true });
       }
-
-      const eligibleOrder = await Order.findOne({
-        status: { $in: ['Delivered', 'delivered'] },
-        items: {
-          $elemMatch: {
-            productId: { $in: productIdentifiers },
-            isReviewed: { $ne: true }
-          }
-        },
-        ...getAccountOrderFilter(email)
-      }).select('_id orderId customerName').lean();
 
       return NextResponse.json({ 
         success: true, 
@@ -80,47 +90,37 @@ export async function GET(req) {
     }
 
     // 3. If guest / non-signed in user (Check via orderId & token or guestOrders list)
-    let candidateGuestOrders = [];
-    if (orderId && secureToken) {
-      candidateGuestOrders.push({ orderId, secureToken });
-    }
-    if (guestOrdersParam) {
-      try {
-        const parsed = JSON.parse(guestOrdersParam);
-        if (Array.isArray(parsed)) {
-          candidateGuestOrders.push(...parsed);
-        }
-      } catch (e) {
-        // ignore parse error
-      }
-    }
+    const candidates = [{ orderId, secureToken }, ...parseGuestOrders(guestOrdersParam)]
+      .filter((entry) => entry?.orderId && entry?.secureToken)
+      .slice(0, MAX_GUEST_ORDERS)
+      .map((entry) => ({ orderId: String(entry.orderId), secureToken: String(entry.secureToken) }));
 
-    if (candidateGuestOrders.length > 0) {
-      for (const cand of candidateGuestOrders) {
-        if (!cand.orderId || !cand.secureToken) continue;
-
-        const deliveredOrder = await Order.findOne({
-          orderId: cand.orderId,
-          secureToken: cand.secureToken,
-          status: { $in: ['Delivered', 'delivered'] },
-          items: {
-            $elemMatch: {
-              productId: { $in: productIdentifiers },
-              isReviewed: { $ne: true }
-            }
+    if (candidates.length > 0) {
+      const deliveredOrders = await Order.find({
+        $or: candidates,
+        status: { $in: ['Delivered', 'delivered'] },
+        items: {
+          $elemMatch: {
+            productId: { $in: productIdentifiers },
+            isReviewed: { $ne: true }
           }
-        }).select('_id orderId secureToken customerName items').lean();
-
-        if (deliveredOrder) {
-          return NextResponse.json({
-            success: true,
-            canReview: true,
-            isGuest: true,
-            orderId: deliveredOrder.orderId,
-            secureToken: deliveredOrder.secureToken,
-            customerName: deliveredOrder.customerName
-          });
         }
+      }).select('_id orderId secureToken customerName').lean();
+
+      // Keep the order the browser listed them in.
+      const deliveredOrder = candidates
+        .map((entry) => deliveredOrders.find((order) => order.orderId === entry.orderId))
+        .find(Boolean);
+
+      if (deliveredOrder) {
+        return NextResponse.json({
+          success: true,
+          canReview: true,
+          isGuest: true,
+          orderId: deliveredOrder.orderId,
+          secureToken: deliveredOrder.secureToken,
+          customerName: deliveredOrder.customerName
+        });
       }
     }
 

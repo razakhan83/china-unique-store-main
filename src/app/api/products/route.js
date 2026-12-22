@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 
 import mongooseConnect from '@/lib/mongooseConnect';
+import { refreshProduct } from '@/lib/productCache';
 import Category from '@/models/Category';
 import Product from '@/models/Product';
 import { getProductCategories } from '@/lib/productCategories';
@@ -69,16 +70,17 @@ export async function GET(req) {
         }
 
         // Omit heavy markdown 'Description' to avoid massive payload transfer; shortDescription is preserved
-        const [products, total] = await Promise.all([
+        const [products, total, categories] = await Promise.all([
             Product.find(filter)
                 .select('Name shortDescription seoTitle seoDescription seoKeywords seoCanonicalUrl seoOgTitle seoOgDescription seoOgImage seoOgImageRatio seoOgImageFit Price compareAtPrice Images Category StockStatus slug showOnStore createdAt updatedAt stockQuantity discountPercentage isDiscounted discountedPrice isNewArrival isBestSelling packOptions tags primaryTag')
-                .populate({ path: 'Category', select: 'name slug bgColor' })
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)
                 .lean(),
             Product.countDocuments(filter),
+            Category.find({}, 'name slug bgColor').lean(),
         ]);
+        const categoryById = new Map(categories.map((category) => [String(category._id), category]));
 
         // Format objectId to string securely
         const safeProducts = products.map((p) => {
@@ -88,7 +90,9 @@ export async function GET(req) {
                 ...safeProduct,
                 _id: safeProduct._id.toString(),
                 id: safeProduct.slug || safeProduct._id.toString(),
-                Category: getProductCategories(safeProduct),
+                Category: getProductCategories({
+                    Category: [safeProduct.Category].flat().map((id) => categoryById.get(String(id))).filter(Boolean),
+                }),
                 Images: normalizeProductImages(safeProduct.Images),
             };
         });
@@ -252,12 +256,10 @@ export async function POST(req) {
             specifications: Array.isArray(specifications) ? specifications : [],
         });
 
-        revalidateTag('products', { expire: 0 });
-        revalidateTag(`product-${uniqueSlug}`, { expire: 0 });
-        revalidateTag(`product-${product._id.toString()}`, { expire: 0 });
+        refreshProduct(product);
         revalidateTag('admin-dashboard', { expire: 0 });
-                revalidateTag('home-page-v3', { expire: 0 });
-revalidateTag('home-sections', { expire: 0 });
+        revalidateTag('home-page-v3', { expire: 0 });
+        revalidateTag('home-sections', { expire: 0 });
         return NextResponse.json({
             success: true,
             data: {

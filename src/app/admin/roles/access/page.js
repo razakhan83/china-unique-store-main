@@ -14,7 +14,7 @@ export default async function AccessSettingsPage() {
   if (isConfiguredAdmin) {
     try {
       await mongooseConnect();
-      const settings = await Settings.findOne({ singletonKey: 'site-settings' }).sort({ updatedAt: -1 }).lean();
+      const settings = await Settings.findOne({ singletonKey: 'site-settings' }).sort({ updatedAt: -1 }).select('adminEmails').lean();
       configuredAdmins = getConfiguredAdminEmails();
       dynamicAdmins = (settings?.adminEmails || []).map(normalizeEmail).filter(Boolean);
     } catch (err) {

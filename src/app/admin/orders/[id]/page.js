@@ -13,6 +13,19 @@ export async function generateMetadata({ params }) {
   };
 }
 
+/** Live courier events. The courier's server can take seconds, so the page does not wait for this. */
+async function loadCourierEvents(order) {
+  const trackingNumber = (order.nocParcelNo || order.trackingNumber || order.nocThirdPartyNo || '').trim();
+  if (!trackingNumber) return [];
+
+  try {
+    const result = await trackNocParcel(trackingNumber, order.nocAccountId || 'portal_1');
+    return result?.Response === 'success' && Array.isArray(result?.detail) ? result.detail : [];
+  } catch {
+    return []; // The timeline falls back to the last saved courier status.
+  }
+}
+
 export default async function AdminOrderDetailPage({ params }) {
   await connection();
   await requireAdmin({ permission: 'viewOrders' });
@@ -28,29 +41,17 @@ export default async function AdminOrderDetailPage({ params }) {
     notFound();
   }
 
+  const courierEventsPromise = loadCourierEvents(order);
+
   // Fetch other orders by this customer phone number
   const customerOtherOrders = await getCustomerOtherOrders(order.customerPhone, order._id);
-
-  // Fetch live NOC tracking timeline
-  let nocTrackingDetail = [];
-  const trackingNumber = (order.nocParcelNo || order.trackingNumber || order.nocThirdPartyNo || '').trim();
-  if (trackingNumber) {
-    try {
-      const trackingRes = await trackNocParcel(trackingNumber, order.nocAccountId || 'portal_1');
-      if (trackingRes?.Response === 'success' && Array.isArray(trackingRes?.detail)) {
-        nocTrackingDetail = trackingRes.detail;
-      }
-    } catch {
-      // Non-blocking fallback
-    }
-  }
 
   return (
     <OrderDetailView
       order={order}
       logs={logs}
       customerOtherOrders={customerOtherOrders}
-      nocTrackingDetail={nocTrackingDetail}
+      courierEventsPromise={courierEventsPromise}
       enableSecondaryNoc={settings?.enableSecondaryNoc === true}
     />
   );

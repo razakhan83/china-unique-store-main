@@ -20,8 +20,9 @@ export const metadata = {
 
 export default async function HomePage() {
   'use cache';
-  cacheLife('foreverish');
-  cacheTag('home-page-v3', 'settings', 'products');
+  // Rebuilt in the background once a day so the order and review counts stay current.
+  cacheLife({ stale: 60 * 60 * 24 * 30, revalidate: 60 * 60 * 24, expire: 60 * 60 * 24 * 365 * 2 });
+  cacheTag('home-page-v3', 'settings', 'products', 'product-lists');
 
   const homeData = await getStorefrontHomePage().catch(() => ({ sections: [] }));
   const sections = homeData?.sections || [];

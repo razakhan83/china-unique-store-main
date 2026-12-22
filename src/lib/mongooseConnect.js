@@ -23,6 +23,8 @@ if (!cached) {
 const connectionOptions = {
   bufferCommands: false,
   autoIndex: false,
+  // Otherwise every new connection sends one createCollection command per model.
+  autoCreate: false,
   maxPoolSize: isBuildPhase ? 30 : (isServerlessLike ? 10 : 25),
   minPoolSize: isDev ? 2 : 0,
   maxConnecting: isBuildPhase ? 10 : 4,

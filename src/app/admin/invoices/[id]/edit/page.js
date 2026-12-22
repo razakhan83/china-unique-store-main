@@ -1,4 +1,4 @@
-import { getInvoiceByIdAction } from '@/app/actions/invoice.actions';
+import { loadInvoiceById } from '@/lib/invoiceQueries';
 import InvoiceFormClient from '../../InvoiceFormClient';
 import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/lib/requireAdmin';
@@ -10,7 +10,7 @@ export const metadata = {
 export default async function EditInvoicePage({ params }) {
   await requireAdmin({ permission: 'viewOrders' });
   const { id } = await params;
-  const invoice = await getInvoiceByIdAction(id);
+  const invoice = await loadInvoiceById(id);
   if (!invoice) notFound();
 
   return <InvoiceFormClient initialInvoice={invoice} isEdit={true} />;

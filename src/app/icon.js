@@ -15,7 +15,7 @@ export default async function Icon() {
   return new Response(bytes, {
     headers: {
       'Content-Type': 'image/png',
-      'Cache-Control': 'public, max-age=86400, must-revalidate',
+      'Cache-Control': 'public, max-age=86400, s-maxage=31536000, must-revalidate',
     },
   });
 }

@@ -33,7 +33,7 @@ export async function GET() {
     }
 
     await mongooseConnect();
-    const settings = await Settings.findOne({ singletonKey: SETTINGS_KEY }).lean();
+    const settings = await Settings.findOne({ singletonKey: SETTINGS_KEY }).select('adminEmails').lean();
     const configuredAdmins = getConfiguredAdminEmails();
     const dynamicAdmins = (settings?.adminEmails || []).map(normalizeEmail).filter(Boolean);
 

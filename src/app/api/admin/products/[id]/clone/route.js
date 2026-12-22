@@ -85,7 +85,7 @@ export async function POST(req, { params }) {
 
         const clonedProduct = await Product.create(clonedProductData);
 
-        revalidateTag('products', { expire: 0 });
+        // The copy is a hidden draft, so the store itself has nothing to refresh.
         revalidateTag('admin-dashboard', { expire: 0 });
 
         return NextResponse.json({

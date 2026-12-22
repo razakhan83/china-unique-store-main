@@ -1,5 +1,6 @@
 'use server';
 
+import { refreshProduct } from '@/lib/productCache';
 import { hasPermission } from '@/lib/permissions';
 import { updateTag } from 'next/cache';
 
@@ -128,13 +129,7 @@ export async function setProductDiscountAction(productId, discountPercentage) {
   
   await product.save();
 
-  // Use revalidateTag (hard/immediate flush) not updateTag (lazy background)
-  // so the admin page re-render after this action gets fresh data from MongoDB
-  updateTag('products');
-  if (product.slug) {
-    updateTag(`product-${product.slug}`);
-  }
-  updateTag(`product-${product._id.toString()}`);
+  refreshProduct(product);
   updateTag('admin-dashboard');
   updateTag('home-sections');
 

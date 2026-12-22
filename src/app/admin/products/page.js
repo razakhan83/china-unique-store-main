@@ -14,12 +14,16 @@ export default async function AdminProductsPage({ searchParams }) {
   const category = String(params?.category || 'all').trim() || 'all';
   const sort = String(params?.sort || 'newest').trim() || 'newest';
   const page = Math.max(1, Number(params?.page) || 1);
-  const settings = await getAdminSettings();
-  const lowStockThreshold = Number(settings?.lowStockThreshold ?? 5);
+  const thresholdPromise = getAdminSettings().then((settings) => Number(settings?.lowStockThreshold ?? 5));
 
-  const [result, categoryOptions] = await Promise.all([
-    getAdminProductsPage({ search, status, stock, category, sort, page, limit: 12, lowStockThreshold }),
+  const [result, categoryOptions, lowStockThreshold] = await Promise.all([
+    getAdminProductsPage({
+      search, status, stock, category, sort, page, limit: 12,
+      // Only this filter needs the threshold, so other views do not wait for it.
+      lowStockThreshold: stock === 'low-stock' ? await thresholdPromise : undefined,
+    }),
     getAdminProductCategoryOptions(),
+    thresholdPromise,
   ]);
 
   return (

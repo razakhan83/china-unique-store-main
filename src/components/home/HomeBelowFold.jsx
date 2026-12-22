@@ -26,7 +26,7 @@ const HomeFaqSection = dynamic(() => import('@/components/HomeFaqSection'), {
 export default async function HomeBelowFold() {
   'use cache';
   cacheLife('hours');
-  cacheTag('settings', 'orders');
+  cacheTag('settings');
 
   const [settings, stats] = await Promise.all([
     getStoreSettings(),

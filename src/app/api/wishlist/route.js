@@ -25,11 +25,9 @@ function serializeWishlistProduct(product) {
   };
 }
 
-async function getWishlistPayload(email) {
-  await mongooseConnect();
+const findWishlistUser = (email) => User.findOne({ email: normalizeEmail(email) }).select('wishlist').lean();
 
-  const normalizedEmail = normalizeEmail(email);
-  const user = await User.findOne({ email: normalizedEmail }).select('wishlist').lean();
+async function getWishlistPayload(user) {
   const wishlistIds = Array.isArray(user?.wishlist) ? user.wishlist.map((id) => String(id)) : [];
 
   if (wishlistIds.length === 0) {
@@ -58,7 +56,8 @@ export async function GET() {
     return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
   }
 
-  const data = await getWishlistPayload(session.user.email);
+  await mongooseConnect();
+  const data = await getWishlistPayload(await findWishlistUser(session.user.email));
   return NextResponse.json({ success: true, data });
 }
 
@@ -75,13 +74,13 @@ export async function POST(request) {
   }
 
   await mongooseConnect();
-  await User.findOneAndUpdate(
+  const user = await User.findOneAndUpdate(
     { email: normalizeEmail(session.user.email) },
     { $addToSet: { wishlist: safeProductId } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
-  );
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+  ).select('wishlist').lean();
 
-  const data = await getWishlistPayload(session.user.email);
+  const data = await getWishlistPayload(user);
   return NextResponse.json({ success: true, data });
 }
 
@@ -97,15 +96,15 @@ export async function PUT(request) {
     : [];
 
   await mongooseConnect();
-  if (safeIds.length > 0) {
-    await User.findOneAndUpdate(
+  const user = safeIds.length > 0
+    ? await User.findOneAndUpdate(
       { email: normalizeEmail(session.user.email) },
       { $addToSet: { wishlist: { $each: safeIds } } },
-      { upsert: true, new: true, setDefaultsOnInsert: true },
-    );
-  }
+      { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+    ).select('wishlist').lean()
+    : await findWishlistUser(session.user.email);
 
-  const data = await getWishlistPayload(session.user.email);
+  const data = await getWishlistPayload(user);
   return NextResponse.json({ success: true, data });
 }
 
@@ -122,12 +121,12 @@ export async function DELETE(request) {
   }
 
   await mongooseConnect();
-  await User.findOneAndUpdate(
+  const user = await User.findOneAndUpdate(
     { email: normalizeEmail(session.user.email) },
     { $pull: { wishlist: safeProductId } },
-    { new: true },
-  );
+    { returnDocument: 'after' },
+  ).select('wishlist').lean();
 
-  const data = await getWishlistPayload(session.user.email);
+  const data = await getWishlistPayload(user);
   return NextResponse.json({ success: true, data });
 }

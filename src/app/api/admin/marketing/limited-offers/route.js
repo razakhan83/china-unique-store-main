@@ -44,11 +44,14 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const query = String(searchParams.get('q') || '').trim();
 
-  const settings = await Settings.findOne({ singletonKey: SETTINGS_KEY }).select('limitedOfferProductIds').lean();
-  const ids = Array.isArray(settings?.limitedOfferProductIds) ? settings.limitedOfferProductIds.map(String).slice(0, MAX_OFFERS) : [];
+  const loadOffers = async () => {
+    const settings = await Settings.findOne({ singletonKey: SETTINGS_KEY }).select('limitedOfferProductIds').lean();
+    const productIds = Array.isArray(settings?.limitedOfferProductIds) ? settings.limitedOfferProductIds.map(String).slice(0, MAX_OFFERS) : [];
+    return { productIds, selected: await loadSelected(productIds) };
+  };
 
-  let matches = [];
-  if (query) {
+  const findMatches = async () => {
+    if (!query) return [];
     const found = await Product.find({
       showOnStore: true,
       discountType: 'time-based',
@@ -58,15 +61,11 @@ export async function GET(request) {
       .sort({ discountEndsAt: 1 })
       .limit(12)
       .lean();
-    matches = found.map(serializeOffer);
-  }
+    return found.map(serializeOffer);
+  };
 
-  return NextResponse.json({
-    success: true,
-    productIds: ids,
-    selected: await loadSelected(ids),
-    matches,
-  });
+  const [offers, matches] = await Promise.all([loadOffers(), findMatches()]);
+  return NextResponse.json({ success: true, ...offers, matches });
 }
 
 export async function PUT(request) {

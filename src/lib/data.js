@@ -65,7 +65,6 @@ const HOME_PAGE_PRODUCT_COLLECTION_CONFIG = {
     viewAllHref: '',
   },
 };
-const PRODUCT_CATEGORY_POPULATE = { path: 'Category', select: 'name slug bgColor' };
 const PRODUCT_CARD_PROJECTION = [
   'Name',
   'shortDescription',
@@ -601,8 +600,8 @@ function findCategory(categories, value) {
 }
 
 /** Runs a product query and fills in the categories, in one trip to the database. */
-async function loadProducts(query) {
-  const [found, categories] = await Promise.all([query.lean(), getCategoryIndex()]);
+async function loadProducts(query, categoriesPromise = getCategoryIndex()) {
+  const [found, categories] = await Promise.all([query.lean(), categoriesPromise]);
   const byId = new Map(categories.map((category) => [category._id, category]));
 
   return [found].flat().filter(Boolean).map((product) =>
@@ -620,7 +619,7 @@ const LIVE_PRODUCTS_CAP = 250;
 async function getLiveProductsRaw() {
   'use cache';
   cacheLife('foreverish');
-  cacheTag('products', 'categories');
+  cacheTag('products', 'product-lists', 'categories');
 
   return measureDataAccess('getLiveProductsRaw', async () => {
     await mongooseConnect();
@@ -1141,7 +1140,7 @@ async function getLimitedOfferCards() {
 export async function getStorefrontHomePage() {
   'use cache';
   cacheLife('foreverish');
-  cacheTag('home-page-v3', 'categories', 'products');
+  cacheTag('home-page-v3', 'categories', 'products', 'product-lists');
 
   try {
     const [homePage, categories] = await Promise.all([getHomePageRaw(), getCategoriesRaw()]);
@@ -1382,7 +1381,7 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
   } else {
     cacheLife('foreverish');
   }
-  cacheTag('products', 'categories');
+  cacheTag('products', 'product-lists', 'categories');
 
   await mongooseConnect();
 
@@ -1487,7 +1486,7 @@ export async function getProductsList({ category = 'all', search = '', sort = 'n
 export async function getSearchSuggestions() {
   'use cache';
   cacheLife('foreverish');
-  cacheTag('products', 'categories');
+  cacheTag('products', 'product-lists', 'categories');
 
   await mongooseConnect();
 
@@ -1723,6 +1722,23 @@ export async function getProductBySlug(slug) {
   }
 }
 
+/** The address part of every product customers can open, for the quick check in proxy.js. */
+export async function getStoreProductSlugs() {
+  'use cache';
+  cacheTag('products', 'product-lists');
+
+  try {
+    await mongooseConnect();
+    const products = await Product.find({ showOnStore: { $ne: false } }).select('slug').lean();
+    cacheLife('foreverish');
+    return products.map((product) => product.slug).filter(Boolean);
+  } catch (error) {
+    console.error('[DATA] getStoreProductSlugs failed:', error.message);
+    cacheLife('minutes'); // Try the database again soon.
+    return [];
+  }
+}
+
 export async function getProductPrerenderParams(limit = 1) {
   'use cache';
   cacheLife('foreverish');
@@ -1771,7 +1787,7 @@ export async function getRelatedProducts({ category = '', excludeSlug = '', limi
 export async function getCatalogFeed(siteUrlOverride = '') {
   'use cache';
   cacheLife('foreverish');
-  cacheTag('products', 'settings', 'categories', 'feeds');
+  cacheTag('products', 'product-lists', 'settings', 'categories', 'feeds');
 
   try {
     return await measureDataAccess('getCatalogFeed', async () => {
@@ -1805,13 +1821,19 @@ export async function getCatalogFeed(siteUrlOverride = '') {
   }
 }
 
+/** Categories straight from the database, for admin screens that must show the latest edit. */
+async function findLiveCategories() {
+  await mongooseConnect();
+  return Category.find({}, 'name slug bgColor').sort({ sortOrder: 1, name: 1 }).lean();
+}
+
 export async function getAdminProductCategoryOptions() {
-  const categories = await getCategoriesRaw();
+  const categories = await findLiveCategories();
 
   return categories.map((category) => ({
-    _id: String(category._id || ''),
-    id: String(category.id || ''),
-    label: String(category.label || ''),
+    _id: String(category._id),
+    id: category.slug || normalizeCategoryId(category.name),
+    label: cleanStoreCopy(category.name),
   }));
 }
 
@@ -1836,6 +1858,9 @@ export async function getAdminProductsPage({
   const safeLimit = Math.max(1, Number(limit) || 12);
   const threshold = Math.max(0, Number(lowStockThreshold) || 5);
 
+  const categoriesPromise = findLiveCategories().then((categories) =>
+    categories.map((category) => ({ ...category, _id: String(category._id) })),
+  );
   const query = {};
 
   if (safeStatus === 'live') query.showOnStore = true;
@@ -1848,9 +1873,8 @@ export async function getAdminProductsPage({
   if (safeCategory === 'special-offers') {
     query.isDiscounted = true;
   } else if (safeCategory !== 'all') {
-    const categories = await getCategoriesRaw();
-    const matchedCategory = categories.find(
-      (entry) => entry.id === safeCategory || entry._id === safeCategory,
+    const matchedCategory = (await categoriesPromise).find(
+      (entry) => (entry.slug || normalizeCategoryId(entry.name)) === safeCategory || entry._id === safeCategory,
     );
 
     if (!matchedCategory?._id) {
@@ -1879,14 +1903,9 @@ export async function getAdminProductsPage({
 
   if (safeSearch) {
     const searchRegex = new RegExp(escapeRegex(safeSearch), 'i');
-    const matchingCategories = await Category.find(
-      {
-        $or: [{ name: searchRegex }, { slug: searchRegex }],
-      },
-      '_id',
-    ).lean();
-
-    const matchingCategoryIds = matchingCategories.map((entry) => entry._id);
+    const matchingCategoryIds = (await categoriesPromise)
+      .filter((entry) => searchRegex.test(entry.name || '') || searchRegex.test(entry.slug || ''))
+      .map((entry) => entry._id);
     query.$or = [
       { Name: searchRegex },
       { 'vendors.name': searchRegex },
@@ -1914,14 +1933,10 @@ export async function getAdminProductsPage({
   const skip = (safePage - 1) * safeLimit;
 
   const [items, total, totalProducts, liveProducts] = await Promise.all([
-    Product.find(query)
-      .select(PRODUCT_ADMIN_PROJECTION)
-      .populate(PRODUCT_CATEGORY_POPULATE)
-      .sort(sortQuery)
-      .skip(skip)
-      .limit(safeLimit)
-      .lean()
-      .then((products) => products.map(serializeProduct).map(toAdminProductRow)),
+    loadProducts(
+      Product.find(query).select(PRODUCT_ADMIN_PROJECTION).sort(sortQuery).skip(skip).limit(safeLimit),
+      categoriesPromise,
+    ).then((products) => products.map(toAdminProductRow)),
     Product.countDocuments(query),
     Product.countDocuments(),
     Product.countDocuments({ showOnStore: true }),
@@ -2339,6 +2354,8 @@ export async function getOrderById(id) {
   const productIdentifiers = Array.from(
     new Set(
       (Array.isArray(order.items) ? order.items : [])
+        // Lines that saved their vendors at checkout do not need the product.
+        .filter((item) => !item?.sourcingVendors?.some(normalizeVendorSnapshot))
         .map((item) => String(item?.productId || '').trim())
         .filter(Boolean)
     )
@@ -2492,7 +2509,17 @@ export async function getAdminDashboardData() {
   const startOfTomorrow = new Date(startOfToday);
   startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
 
-  const [orderDashboardAgg, productDashboardAgg, recentReviewsAgg, settingsData] = await Promise.all([
+  const loadLowStock = async () => {
+    const threshold = Number((await getSettingsRaw())?.lowStockThreshold ?? 5);
+    const products = await Product.find({ stockQuantity: { $lte: threshold }, showOnStore: true })
+      .select('Name stockQuantity StockStatus Images Price slug')
+      .sort({ stockQuantity: 1 })
+      .limit(8)
+      .lean();
+    return { threshold, products };
+  };
+
+  const [orderDashboardAgg, productDashboardAgg, recentReviewsAgg, lowStock] = await Promise.all([
     Order.aggregate([
       {
         $facet: {
@@ -2675,7 +2702,7 @@ export async function getAdminDashboardData() {
       },
     ]),
     Review.find().sort({ createdAt: -1 }).limit(5).populate('productId', 'Name images').lean(),
-    getSettingsRaw(),
+    loadLowStock(),
   ]);
 
   const orderDashboard = orderDashboardAgg?.[0] || {};
@@ -2684,16 +2711,7 @@ export async function getAdminDashboardData() {
   const productCounts = productDashboard.counts?.[0] || {};
   const recentOrders = Array.isArray(orderDashboard.recentOrders) ? orderDashboard.recentOrders : [];
   const topVendorsAgg = Array.isArray(productDashboard.topVendors) ? productDashboard.topVendors : [];
-  const lowStockThreshold = Number(settingsData?.lowStockThreshold ?? 5);
-
-  const lowStockProductsAgg = await Product.find({
-    stockQuantity: { $lte: lowStockThreshold },
-    showOnStore: true,
-  })
-    .select('Name stockQuantity StockStatus Images Price slug')
-    .sort({ stockQuantity: 1 })
-    .limit(8)
-    .lean();
+  const { threshold: lowStockThreshold, products: lowStockProductsAgg } = lowStock;
 
   return {
     summary: {
@@ -3000,10 +3018,10 @@ export async function getAdminStockRequests({ page = 1, limit = 20, status = 'al
   };
 }
 
+/** Not tied to orders, because then every order would make the next homepage visitor wait. */
 export async function getStoreStats() {
   'use cache';
   cacheLife('hours');
-  cacheTag('orders');
 
   try {
     await mongooseConnect();

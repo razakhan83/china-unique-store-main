@@ -19,6 +19,7 @@ const RATE_LIMITED_PATHS = [
 const KNOWN_PATH_TTL_MS = 5 * 60 * 1000;
 const MAX_KNOWN_PATHS = 5000;
 const knownPaths = new Map();
+const productList = { slugs: new Set(), freshUntil: 0, loading: null };
 
 function getStorePathLookup(pathname) {
   const segments = pathname.split("/").filter(Boolean);
@@ -31,8 +32,30 @@ function getStorePathLookup(pathname) {
   return null;
 }
 
+async function loadProductList(origin) {
+  try {
+    const response = await fetch(new URL("/api/store-path/products", origin), { signal: AbortSignal.timeout(5000) });
+    if (response.ok) productList.slugs = new Set((await response.json()).slugs);
+  } catch {
+    // Keep the old list. Products not on it are checked one by one below.
+  }
+  productList.freshUntil = Date.now() + KNOWN_PATH_TTL_MS;
+  productList.loading = null;
+}
+
+// One small list answers for every product, instead of one request per product.
+async function isListedProduct(origin, slug) {
+  if (productList.freshUntil <= Date.now()) {
+    productList.loading ??= loadProductList(origin);
+    // Only the very first visit waits. Later the old list is used while a new one loads.
+    if (productList.freshUntil === 0) await productList.loading;
+  }
+  return productList.slugs.has(slug);
+}
+
 async function isMissingStorePath(request, pathname, lookup) {
   if (knownPaths.get(pathname) > Date.now()) return false;
+  if (lookup.type === "product" && (await isListedProduct(request.nextUrl.origin, lookup.slug))) return false;
 
   try {
     const url = new URL("/api/store-path", request.nextUrl.origin);

@@ -9,6 +9,39 @@ import { getSignInClaimFilter, GUEST_ORDERS_COOKIE, parseGuestOrderIds } from "@
 import { ALL_PERMISSIONS, resolveStaffPermissions } from "@/lib/permissions";
 import User from "@/models/User";
 
+/** What a signed-in email may do: env-configured admins first, then staff saved in the database. */
+async function getAdminAccess(email) {
+  if (isAdminEmail(email)) return { isAdmin: true, permissions: ALL_PERMISSIONS };
+
+  try {
+    await mongooseConnect();
+    const Settings = (await import('@/models/Settings')).default;
+    const settings = await Settings.findOne({ singletonKey: 'site-settings' }).select('adminEmails staffMembers').lean();
+    const member = settings?.staffMembers?.find((m) => normalizeEmail(m.email) === email);
+    if (member || settings?.adminEmails?.includes(email)) {
+      const granted = resolveStaffPermissions(member);
+      return { isAdmin: granted !== null, permissions: granted || [] };
+    }
+  } catch (err) {
+    console.error('DB admin check failed:', err);
+  }
+  return { isAdmin: false, permissions: [] };
+}
+
+/** True when the account was disabled, or signed out everywhere after this token was issued. */
+async function isSessionRevoked(email, issuedAt) {
+  try {
+    await mongooseConnect();
+    const dbUser = await User.findOne({ email }).select('disabled forceLogoutAt').lean();
+    if (!dbUser) return false;
+    if (dbUser.disabled) return true;
+    return Boolean(dbUser.forceLogoutAt && issuedAt) && issuedAt * 1000 < new Date(dbUser.forceLogoutAt).getTime();
+  } catch (error) {
+    console.error("Auth DB Check Error:", error);
+    return false;
+  }
+}
+
 // Moves guest orders into the account when this browser placed them with the email
 // Google has just verified. A failure here must never block the sign-in itself.
 async function claimGuestOrdersOnSignIn(email) {
@@ -111,56 +144,16 @@ export const authOptions = {
       if (email) {
         token.email = normalizeEmail(email);
 
-        // Check env-configured admins first
-        let isAdmin = isAdminEmail(email);
-        
-        // Also check dynamically managed admin emails stored in DB
-        let permissions = isAdmin ? ALL_PERMISSIONS : [];
-        if (!isAdmin) {
-          try {
-            await mongooseConnect();
-            const Settings = (await import('@/models/Settings')).default;
-            const settings = await Settings.findOne({ singletonKey: 'site-settings' }).select('adminEmails staffMembers').lean();
-            const member = settings?.staffMembers?.find((m) => normalizeEmail(m.email) === token.email);
-            if (member || settings?.adminEmails?.includes(token.email)) {
-              const granted = resolveStaffPermissions(member);
-              isAdmin = granted !== null;
-              permissions = granted || [];
-            }
-          } catch (err) {
-            console.error('DB admin check failed:', err);
-          }
-        }
+        // Both checks read the database on every request, so they run together.
+        const [access, revoked] = await Promise.all([
+          getAdminAccess(token.email),
+          isSessionRevoked(token.email, token.iat),
+        ]);
+        if (revoked) return null; // This invalidates the JWT
 
-        token.isAdmin = isAdmin;
-        token.permissions = permissions;
+        token.isAdmin = access.isAdmin;
+        token.permissions = access.permissions;
         token.isDemo = false;
-
-        try {
-          // We only need to check DB if it's not the initial sign in (where user is provided)
-          // or if we want to enforce "immediate" logout on every request/refresh
-          await mongooseConnect();
-          const dbUser = await User.findOne({ email: token.email }).select('disabled forceLogoutAt').lean();
-          
-          if (dbUser) {
-            // 1. Check if user is disabled
-            if (dbUser.disabled) {
-              return null; // This invalidates the JWT
-            }
-
-            // 2. Check if session was forced to logout
-            if (dbUser.forceLogoutAt && token.iat) {
-              const forceLogoutTime = new Date(dbUser.forceLogoutAt).getTime();
-              const tokenIssuedAt = token.iat * 1000;
-              
-              if (tokenIssuedAt < forceLogoutTime) {
-                return null;
-              }
-            }
-          }
-        } catch (error) {
-          console.error("Auth DB Check Error:", error);
-        }
       }
       
       return token;

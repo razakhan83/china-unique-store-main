@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -115,10 +115,22 @@ export default function OrderDetailView({
   order,
   logs = [],
   customerOtherOrders = [],
-  nocTrackingDetail = [],
+  courierEventsPromise,
   enableSecondaryNoc = false,
 }) {
   const router = useRouter();
+
+  // Courier events arrive after the page. Until then the timeline shows the last saved status.
+  const [nocTrackingDetail, setNocTrackingDetail] = useState([]);
+  useEffect(() => {
+    let active = true;
+    courierEventsPromise?.then((events) => {
+      if (active) setNocTrackingDetail(events);
+    });
+    return () => {
+      active = false;
+    };
+  }, [courierEventsPromise]);
 
   // Interactive States
   const [copiedField, setCopiedField] = useState(null);

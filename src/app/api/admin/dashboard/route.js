@@ -21,40 +21,59 @@ export async function GET(request) {
 
         await mongooseConnect();
 
-        // --- Summary Stats ---
-        const totalOrders = await Order.countDocuments();
-        const pendingOrders = await Order.countDocuments({ status: getOrderStatusQueryValue(DEFAULT_ORDER_STATUS) });
-
-        const revenueAgg = await Order.aggregate([
-            { $group: { _id: null, total: { $sum: '$totalAmount' } } },
-        ]);
-        const totalRevenue = revenueAgg[0]?.total || 0;
-
-        const customersAgg = await Order.aggregate([
-            { $group: { _id: '$customerName' } },
-            { $count: 'count' },
-        ]);
-        const totalCustomers = customersAgg[0]?.count || 0;
-
         // --- Monthly Orders (last 6 months) ---
         const sixMonthsAgo = new Date();
         sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
         sixMonthsAgo.setDate(1);
         sixMonthsAgo.setHours(0, 0, 0, 0);
 
-        const monthlyOrdersAgg = await Order.aggregate([
-            { $match: { createdAt: { $gte: sixMonthsAgo } } },
-            {
-                $group: {
-                    _id: {
-                        year: { $year: '$createdAt' },
-                        month: { $month: '$createdAt' },
+        const [totalOrders, pendingOrders, revenueAgg, customersAgg, monthlyOrdersAgg, topSellersAgg, recentOrders] = await Promise.all([
+            Order.countDocuments(),
+            Order.countDocuments({ status: getOrderStatusQueryValue(DEFAULT_ORDER_STATUS) }),
+            Order.aggregate([{ $group: { _id: null, total: { $sum: '$totalAmount' } } }]),
+            Order.aggregate([{ $group: { _id: '$customerName' } }, { $count: 'count' }]),
+            Order.aggregate([
+                { $match: { createdAt: { $gte: sixMonthsAgo } } },
+                {
+                    $group: {
+                        _id: {
+                            year: { $year: '$createdAt' },
+                            month: { $month: '$createdAt' },
+                        },
+                        orders: { $sum: 1 },
                     },
-                    orders: { $sum: 1 },
                 },
-            },
-            { $sort: { '_id.year': 1, '_id.month': 1 } },
+                { $sort: { '_id.year': 1, '_id.month': 1 } },
+            ]),
+            Order.aggregate([
+                { $unwind: '$items' },
+                {
+                    $group: {
+                        _id: '$items.name',
+                        totalSold: { $sum: '$items.quantity' },
+                        image: { $first: '$items.image' },
+                        productId: { $first: '$items.productId' },
+                    },
+                },
+                { $sort: { totalSold: -1 } },
+                { $limit: 5 },
+                {
+                    $project: {
+                        _id: 0,
+                        name: '$_id',
+                        totalSold: 1,
+                        image: 1,
+                        productId: 1,
+                    },
+                },
+            ]),
+            Order.find({})
+                .sort({ createdAt: -1 })
+                .limit(5)
+                .lean(),
         ]);
+        const totalRevenue = revenueAgg[0]?.total || 0;
+        const totalCustomers = customersAgg[0]?.count || 0;
 
         const monthNames = [
             '', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -76,36 +95,6 @@ export async function GET(request) {
                 orders: found ? found.orders : 0,
             });
         }
-
-        // --- Top 5 Selling Products ---
-        const topSellersAgg = await Order.aggregate([
-            { $unwind: '$items' },
-            {
-                $group: {
-                    _id: '$items.name',
-                    totalSold: { $sum: '$items.quantity' },
-                    image: { $first: '$items.image' },
-                    productId: { $first: '$items.productId' },
-                },
-            },
-            { $sort: { totalSold: -1 } },
-            { $limit: 5 },
-            {
-                $project: {
-                    _id: 0,
-                    name: '$_id',
-                    totalSold: 1,
-                    image: 1,
-                    productId: 1,
-                },
-            },
-        ]);
-
-        // --- Recent 5 Orders ---
-        const recentOrders = await Order.find({})
-            .sort({ createdAt: -1 })
-            .limit(5)
-            .lean();
 
         const safeRecentOrders = recentOrders.map((o) => ({
             _id: o._id.toString(),

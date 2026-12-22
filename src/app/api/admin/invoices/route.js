@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireApiAdmin } from '@/lib/requireAdmin';
-import { getInvoicesAction, createInvoiceAction } from '@/app/actions/invoice.actions';
+import { createInvoiceAction } from '@/app/actions/invoice.actions';
+import { loadInvoices } from '@/lib/invoiceQueries';
 
 export async function GET(request) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request) {
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || 'ALL';
 
-    const result = await getInvoicesAction({ page, limit, search, status });
+    const result = await loadInvoices({ page, limit, search, status });
     return NextResponse.json(result);
   } catch (error) {
     console.error('Admin invoices GET error:', error);

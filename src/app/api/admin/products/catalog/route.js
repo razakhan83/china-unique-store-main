@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import mongooseConnect from '@/lib/mongooseConnect';
+import { getPrimaryProductImage } from '@/lib/productImages';
 import Product from '@/models/Product';
 import { requireApiAdmin } from '@/lib/requireAdmin';
 
@@ -43,7 +44,8 @@ export async function GET(request) {
         isDiscounted: p.isDiscounted === true,
         discountPercentage: Number(p.discountPercentage || 0),
         StockStatus: p.StockStatus || 'In Stock',
-        Images: p.Images || [],
+        // The pickers show one image, so the rest of the gallery is not sent.
+        Images: [getPrimaryProductImage(p)].filter(Boolean),
         slug: p.slug || '',
         isFeatured: p.isFeatured === true,
         featuredPriority: Number(p.featuredPriority || 0),

@@ -43,10 +43,12 @@ export async function GET() {
   try {
     await mongooseConnect();
 
-    const categories = await Category.find({
-      slug: { $nin: ['special-offers', 'new-arrivals', 'featured', 'best-sellers'] },
-    }).sort({ sortOrder: 1, name: 1 }).lean();
-    const productCountMap = await getCategoryProductCountMap();
+    const [categories, productCountMap] = await Promise.all([
+      Category.find({
+        slug: { $nin: ['special-offers', 'new-arrivals', 'featured', 'best-sellers'] },
+      }).sort({ sortOrder: 1, name: 1 }).lean(),
+      getCategoryProductCountMap(),
+    ]);
     return NextResponse.json({
       success: true,
       count: categories.length,

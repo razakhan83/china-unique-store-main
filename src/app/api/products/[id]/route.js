@@ -14,25 +14,17 @@ import { ensureProductImagesBlur } from '@/lib/serverImageBlur';
 import { formatSeoKeywords } from '@/lib/seoKeywords';
 import { buildProductVendorSnapshots, normalizeVendorSnapshot } from '@/lib/vendors';
 import { normalizeDiscountInput } from '@/lib/discount';
+import { refreshProduct } from '@/lib/productCache';
 
-function triggerProductRevalidations(product, previousSlug = null) {
-    revalidateTag('products', { expire: 0 });
-    if (previousSlug) {
-        revalidateTag(`product-${previousSlug}`, { expire: 0 });
-        revalidatePath(`/products/${previousSlug}`);
-    }
-    if (product?.slug) {
-        revalidateTag(`product-${product.slug}`, { expire: 0 });
-        revalidatePath(`/products/${product.slug}`);
-    }
-    if (product?._id) {
-        revalidateTag(`product-${product._id.toString()}`, { expire: 0 });
-        revalidatePath(`/products/${product._id.toString()}`);
+function triggerProductRevalidations(product, previousSlug = null, { deleted = false } = {}) {
+    refreshProduct(product, { previousSlug, everyPage: deleted || product?.showOnStore === false });
+    for (const key of new Set([previousSlug, product?.slug, product?._id?.toString()])) {
+        if (key) revalidatePath(`/products/${key}`);
     }
     revalidateTag('admin-dashboard', { expire: 0 });
-        revalidateTag('home-page-v3', { expire: 0 });
-revalidateTag('home-sections', { expire: 0 });
-    
+    revalidateTag('home-page-v3', { expire: 0 });
+    revalidateTag('home-sections', { expire: 0 });
+
     // Also revalidate generic paths just in case
     revalidatePath('/admin/products');
     revalidatePath('/products');
@@ -67,22 +59,24 @@ export function resolveProductQuery(id) {
     return { slug: { $in: candidates } };
 }
 
+const PRODUCT_FIELDS = 'Name Description shortDescription bulletPoints specifications seoTitle seoDescription seoKeywords seoCanonicalUrl seoOgTitle seoOgDescription seoOgImage seoOgImageRatio seoOgImageFit Price compareAtPrice Images Category StockStatus slug showOnStore createdAt updatedAt stockQuantity discountPercentage isDiscounted discountedPrice isNewArrival isBestSelling isFeatured isFreeDelivery featuredPriority packOptions variants tags primaryTag';
+
 export async function GET(_request, { params }) {
     try {
         await mongooseConnect();
 
         const { id } = await params;
         const query = resolveProductQuery(id);
-        let product = await Product.findOne(query)
-            .select('Name Description shortDescription bulletPoints specifications seoTitle seoDescription seoKeywords seoCanonicalUrl seoOgTitle seoOgDescription seoOgImage seoOgImageRatio seoOgImageFit Price compareAtPrice Images Category StockStatus slug showOnStore createdAt updatedAt stockQuantity discountPercentage isDiscounted discountedPrice isNewArrival isBestSelling isFeatured isFreeDelivery featuredPriority packOptions variants tags primaryTag')
-            .populate({ path: 'Category', select: 'name slug bgColor' })
-            .lean();
+        const [exactMatch, categories] = await Promise.all([
+            Product.findOne(query).select(PRODUCT_FIELDS).lean(),
+            Category.find({}, 'name slug bgColor').lean(),
+        ]);
+        let product = exactMatch;
 
         if (!product && typeof id === 'string' && id.trim()) {
             const escaped = id.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             product = await Product.findOne({ slug: { $regex: new RegExp(`^${escaped}$`, 'i') } })
-                .select('Name Description shortDescription bulletPoints specifications seoTitle seoDescription seoKeywords seoCanonicalUrl seoOgTitle seoOgDescription seoOgImage seoOgImageRatio seoOgImageFit Price compareAtPrice Images Category StockStatus slug showOnStore createdAt updatedAt stockQuantity discountPercentage isDiscounted discountedPrice isNewArrival isBestSelling isFeatured isFreeDelivery featuredPriority packOptions variants tags primaryTag')
-                .populate({ path: 'Category', select: 'name slug bgColor' })
+                .select(PRODUCT_FIELDS)
                 .lean();
         }
 
@@ -91,6 +85,7 @@ export async function GET(_request, { params }) {
         }
 
         const { Image, ImageURL, vendors, ...safeProduct } = product;
+        const categoryById = new Map(categories.map((category) => [String(category._id), category]));
 
         return NextResponse.json({
             success: true,
@@ -98,7 +93,9 @@ export async function GET(_request, { params }) {
                 ...safeProduct,
                 _id: safeProduct._id.toString(),
                 id: safeProduct.slug || safeProduct._id.toString(),
-                Category: getProductCategories(safeProduct),
+                Category: getProductCategories({
+                    Category: [safeProduct.Category].flat().map((entry) => categoryById.get(String(entry))).filter(Boolean),
+                }),
                 Images: normalizeProductImages(safeProduct.Images),
             },
         });
@@ -301,18 +298,7 @@ export async function PATCH(request, { params }) {
                 return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 });
             }
 
-            revalidateTag('products', { expire: 0 });
-            if (updatedProduct.slug) {
-                revalidateTag(`product-${updatedProduct.slug}`, { expire: 0 });
-                revalidatePath(`/products/${updatedProduct.slug}`);
-            }
-            revalidateTag(`product-${updatedProduct._id.toString()}`, { expire: 0 });
-            revalidatePath(`/products/${updatedProduct._id.toString()}`);
-            revalidateTag('admin-dashboard', { expire: 0 });
-            revalidateTag('home-sections', { expire: 0 });
-            revalidatePath('/admin/products');
-            revalidatePath('/products');
-            revalidatePath('/');
+            triggerProductRevalidations(updatedProduct);
 
             return NextResponse.json({
                 success: true,
@@ -426,7 +412,7 @@ export async function DELETE(_request, { params }) {
             return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 });
         }
 
-        triggerProductRevalidations(deletedProduct);
+        triggerProductRevalidations(deletedProduct, null, { deleted: true });
 
         return NextResponse.json({ success: true, message: 'Product deleted successfully' });
     } catch (error) {
