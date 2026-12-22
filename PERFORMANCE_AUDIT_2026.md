@@ -252,10 +252,10 @@ Verified zero importers:
 - **`src/components/ui/chart.jsx`** — no importers; it pulls `recharts`. Delete the file.
 - **`src/components/animations/PageTransition.jsx`** — no importers. Delete.
 
-### 2.5 — P2 · `@dnd-kit`, `cmdk`, `embla` scoping
+### 2.5 — P2 · `@dnd-kit`, combobox, `embla` scoping
 
 - **`@dnd-kit/*`** is statically imported in `AdminCategoriesClient`, `HomePageBuilderClient`, `CoverPhotosClient`. These are admin drag-and-drop editors — acceptable, but consider adding `@dnd-kit/core`, `@dnd-kit/sortable` to `optimizePackageImports`, or `dynamic()`-loading the builder panels since they're rarely the first thing an admin opens.
-- **`cmdk`** (`ui/command.jsx`) reaches the storefront via `SettingsClient`; **`embla`** (`ui/carousel.jsx`) is used by `ProductGallery` and `CategoryProductSlider`. Both are legitimately on the storefront path. No change needed, but they're the next tier if you chase further bundle cuts.
+- `SettingsClient` uses the Base UI combobox. `ProductGallery` uses Embla; homepage product rows use native scrolling.
 
 ### 2.6 — RSC conversion candidates (P2, correctness-safe)
 

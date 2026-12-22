@@ -26,8 +26,6 @@ const nextConfig = {
     agentUpgrade: 'latest',
     optimizePackageImports: [
       'embla-carousel-react',
-      '@radix-ui/react-dialog',
-      '@radix-ui/react-select',
     ],
   },
 

@@ -29,7 +29,7 @@ Observed from [`package.json`](/Users/razak/China-Unique-Items/package.json):
 - Authentication: `next-auth@4.24.13`
 - Database: MongoDB + `mongoose@9.3.1`
 - Styling: Tailwind CSS v4 + CSS variables in [`globals.css`](/Users/razak/China-Unique-Items/src/app/globals.css)
-- UI primitives: Base UI, Radix, shadcn-style wrappers in [`src/components/ui`](/Users/razak/China-Unique-Items/src/components/ui)
+- UI primitives: shadcn/ui with Base UI in [`src/components/ui`](src/components/ui)
 - Notifications: `sonner`
 - Image/media: Cloudinary
 - Email: Resend

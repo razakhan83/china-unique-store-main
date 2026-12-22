@@ -35,7 +35,7 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 | Detail | Value |
 |---|---|
-| Driver | `mongodb@7.1.0` + `mongoose@9.3.1` |
+| Driver | `mongodb@8.0.0` for scripts; `mongoose@9.13.6` uses its own 7.9.x driver |
 | Connection helper | `src/lib/mongooseConnect.js` |
 | Models folder | `src/models/` |
 
@@ -113,13 +113,11 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 ---
 
-## 5. UI Component Library — Radix UI + shadcn/ui + Lucide
+## 5. UI Component Library — Base UI + shadcn/ui + Lucide
 
 | Package | Version | Used for |
 |---|---|---|
-| `@radix-ui/react-dialog` | ^1.1.15 | Product quick-view, auth modals |
-| `@radix-ui/react-select` | ^2.2.6 | Dropdowns in forms |
-| `@radix-ui/react-slot` | ^1.2.4 | `asChild` prop on Button |
+| `@base-ui/react` | ^1.10.0 | shadcn `base-nova` components and composition via `render` |
 | `@base-ui/react` | ^1.3.0 | Base primitive components |
 | `lucide-react` | ^1.0.1 | All icons throughout the app |
 
@@ -235,14 +233,14 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 ---
 
-## 14. Command Palette — cmdk
+## 14. Searchable lists — Base UI Combobox
 
 | Detail | Value |
 |---|---|
-| Package | `cmdk@^1.1.1` |
-| Used in | `src/components/ui/command.jsx`, `src/components/ui/combobox.jsx` |
+| Package | `@base-ui/react/combobox` |
+| Used in | `src/components/ui/inline-combobox.jsx`, `src/components/ui/combobox.jsx` |
 
-**Why:** Powers the admin product search command palette and combobox inputs.
+**Why:** Supports city, vendor and product lookup with keyboard navigation.
 
 ---
 
@@ -297,11 +295,11 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 ---
 
-## 20. Drawer — Vaul
+## 20. Drawer — Base UI
 
 | Detail | Value |
 |---|---|
-| Package | `vaul@^1.1.2` |
+| Package | `@base-ui/react/drawer` |
 | Used in | `src/components/ui/drawer.jsx` — mobile bottom-sheet drawers |
 
 ---
@@ -318,8 +316,8 @@ Loaded via `next/font/google` in `RootLayout`:
 
 | Tool | Purpose |
 |---|---|
-| `eslint@^9` + `eslint-config-next` | Linting |
-| `typescript@^6.0.2` | Type checking (JS files with `@ts-ignore` annotations) |
+| `eslint@^10` + `@next/eslint-plugin-next` | JS and JSX linting with Next.js Core Web Vitals rules |
+| `typescript@^7` | `npx tsc` runs TypeScript 7 |
 | `babel-plugin-react-compiler@^1.0.0` | React 19 compiler integration |
 | `.npmrc` | Custom npm registry config |
 

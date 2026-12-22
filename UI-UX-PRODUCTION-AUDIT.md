@@ -428,7 +428,7 @@ These are the smaller consistency and craft items. None block launch; together t
        <span className="text-sm">Billing address same as shipping</span>
      </label>
      ```
-  2. **Radios** — there's no RadioGroup primitive yet, so either add one, or make the existing custom group accessible. The lowest-risk path is to add a thin Base UI wrapper (matches your existing primitive stack — do **not** reach for Radix, which you don't use here):
+  2. **Radios** — there's no RadioGroup primitive yet, so either add one, or make the existing custom group accessible. The lowest-risk path is to add a thin Base UI wrapper:
      ```jsx
      // src/components/ui/radio-group.jsx  (new, Base UI to match checkbox.jsx)
      'use client';
@@ -461,7 +461,7 @@ These are the smaller consistency and craft items. None block launch; together t
 - **Severity:** Minor
 - **Micro-Issue:** Destructive confirmations ("Delete this order?") render as a normal `dialog`, not `alertdialog`. The two differ in ARIA: `alertdialog` forces assistive tech to announce immediately and expects a default-focused action. Users also lose the convention that an alert dialog shouldn't be dismissible by casual outside-click.
 - **Why it affects Production:** Screen-reader users may not realize a destructive confirmation appeared; outside-click dismissal on a destructive prompt is an anti-pattern.
-- **Fix:** Your primitives are **Base UI** (`@base-ui/react/*`), not Radix — so back `alert-dialog.jsx` with Base UI's own `AlertDialog` (`@base-ui/react/alert-dialog`), which provides the correct `alertdialog` role and a non-dismissible overlay by default. If you'd rather not touch dependencies before launch, the dependency-free interim fix is to wrap the existing Dialog content with the alert semantics: set `role="alertdialog"`, point `aria-describedby` at the body copy, disable outside-click/escape close for destructive prompts, and move initial focus to the Cancel button.
+- **Updated:** Confirmation prompts use `@base-ui/react/alert-dialog`. Category forms use standard dialogs.
 
 ### P4-4 · Product card hover lift can nudge layout / feels heavy on mobile
 - **Location:** `src/components/ProductCard.jsx:95` — `hover:-translate-y-0.5` with `transition-all duration-200`
