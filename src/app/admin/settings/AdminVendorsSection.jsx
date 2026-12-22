@@ -564,10 +564,8 @@ export default function AdminVendorsSection() {
                     </button>
 
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon-sm">
-                          <MoreHorizontal className="size-4" />
-                        </Button>
+                      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" />}>
+                        <MoreHorizontal className="size-4" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="w-40">
                         <DropdownMenuGroup>
@@ -863,10 +861,8 @@ export default function AdminVendorsSection() {
                       </div>
                       <div className="flex shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button type="button" variant="ghost" size="icon-sm">
-                              <MoreVertical className="size-4" />
-                            </Button>
+                          <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon-sm" />}>
+                            <MoreVertical className="size-4" />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-44">
                             <DropdownMenuGroup>

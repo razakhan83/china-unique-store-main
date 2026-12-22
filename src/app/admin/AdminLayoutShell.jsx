@@ -505,13 +505,11 @@ export default function AdminLayoutShell({ children, sessionUser, settings }) {
                 <AdminNotificationCenter />
 
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative size-8 md:size-10 rounded-full p-0">
-                      <Avatar className="size-7 md:size-9 border border-border">
-                        <AvatarImage src={sessionUser?.image} alt={sessionUser?.name || 'Admin'} />
-                        <AvatarFallback className="bg-muted text-[11px] md:text-sm text-foreground">{(sessionUser?.name || 'A').charAt(0)}</AvatarFallback>
-                      </Avatar>
-                    </Button>
+                  <DropdownMenuTrigger render={<Button variant="ghost" className="relative size-8 md:size-10 rounded-full p-0" />}>
+                    <Avatar className="size-7 md:size-9 border border-border">
+                      <AvatarImage src={sessionUser?.image} alt={sessionUser?.name || 'Admin'} />
+                      <AvatarFallback className="bg-muted text-[11px] md:text-sm text-foreground">{(sessionUser?.name || 'A').charAt(0)}</AvatarFallback>
+                    </Avatar>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-52" align="end" sideOffset={6}>
                     <DropdownMenuGroup>

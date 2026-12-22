@@ -1160,20 +1160,16 @@ export default function AdminProductsClient({
                           </Button>
 
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="size-7 text-muted-foreground cursor-pointer">
-                                <MoreHorizontal className="size-4" />
-                                <span className="sr-only">Product actions</span>
-                              </Button>
+                            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-7 text-muted-foreground cursor-pointer" />}>
+                              <MoreHorizontal className="size-4" />
+                              <span className="sr-only">Product actions</span>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-[160px]">
                               <DropdownMenuGroup>
                                 {/* 1. Edit Product */}
-                                <DropdownMenuItem asChild className="cursor-pointer text-xs">
-                                  <Link href={`/admin/products/edit/${product._id}`} className="flex w-full items-center">
-                                    <Pencil className="mr-2 size-3.5" />
-                                    Edit Product
-                                  </Link>
+                                <DropdownMenuItem className="cursor-pointer text-xs" render={<Link href={`/admin/products/edit/${product._id}`} className="flex w-full items-center" />}>
+                                  <Pencil className="mr-2 size-3.5" />
+                                  Edit Product
                                 </DropdownMenuItem>
 
                                 {/* 2. View Vendor */}
@@ -1300,18 +1296,14 @@ export default function AdminProductsClient({
                   </div>
 
                   <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground outline-none">
-                        <MoreHorizontal className="size-4" />
-                      </Button>
+                    <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-7 text-muted-foreground outline-none" />}>
+                      <MoreHorizontal className="size-4" />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-[160px]">
                       <DropdownMenuGroup>
-                        <DropdownMenuItem asChild className="cursor-pointer text-xs">
-                          <Link href={`/admin/products/edit/${product._id}`} className="flex w-full items-center">
-                            <Pencil className="mr-2 size-3.5" />
-                            Edit Product
-                          </Link>
+                        <DropdownMenuItem className="cursor-pointer text-xs" render={<Link href={`/admin/products/edit/${product._id}`} className="flex w-full items-center" />}>
+                          <Pencil className="mr-2 size-3.5" />
+                          Edit Product
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-xs"

@@ -447,20 +447,16 @@ export default function AdminUsersClient({
                       </div>
                     ) : (
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="size-8">
-                            <MoreVertical className="size-4" />
-                            <span className="sr-only">Open menu</span>
-                          </Button>
+                        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-8" />}>
+                          <MoreVertical className="size-4" />
+                          <span className="sr-only">Open menu</span>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-52">
                           <DropdownMenuGroup>
                             <DropdownMenuLabel>User Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem asChild>
-                              <Link href={`/admin/users/${encodeURIComponent(user._id)}`} className="cursor-pointer flex items-center">
-                                <User className="mr-2 size-4" /> View Customer Detail
-                              </Link>
+                            <DropdownMenuItem render={<Link href={`/admin/users/${encodeURIComponent(user._id)}`} className="cursor-pointer flex items-center" />}>
+                              <User className="mr-2 size-4" /> View Customer Detail
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               className={user.disabled ? 'text-foreground focus:text-foreground' : 'text-destructive focus:text-destructive'}

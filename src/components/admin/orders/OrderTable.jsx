@@ -312,11 +312,9 @@ export function OrderTable(props) {
                                 const isShippedPhase = ['Shipped', 'Out For Delivery', 'Delivered', 'Returned', 'Cancelled'].includes(normalizeOrderStatus(order.status));
                                 return (
                                   <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="size-6.5 text-muted-foreground cursor-pointer">
-                                        <MoreHorizontal className="size-3.5" />
-                                        <span className="sr-only">Order actions</span>
-                                      </Button>
+                                    <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="size-6.5 text-muted-foreground cursor-pointer" />}>
+                                      <MoreHorizontal className="size-3.5" />
+                                      <span className="sr-only">Order actions</span>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end" className="w-38">
                                       <DropdownMenuGroup>
@@ -452,10 +450,8 @@ export function OrderTable(props) {
                         const isShippedPhase = ['Shipped', 'Out For Delivery', 'Delivered', 'Returned', 'Cancelled'].includes(normalizeOrderStatus(order.status));
                         return (
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-5 w-5 rounded text-muted-foreground -mr-1 -mt-1 shrink-0 cursor-pointer">
-                                <MoreHorizontal className="size-3.5" />
-                              </Button>
+                            <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="h-5 w-5 rounded text-muted-foreground -mr-1 -mt-1 shrink-0 cursor-pointer" />}>
+                              <MoreHorizontal className="size-3.5" />
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-38">
                               <DropdownMenuGroup>

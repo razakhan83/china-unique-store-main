@@ -2,7 +2,6 @@
 "use client"
 
 import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 
 import { cn } from "@/lib/utils"
@@ -42,10 +41,9 @@ function Popover({
 
 /** @param {Record<string, any>} props */
 function PopoverTrigger({
-  asChild = false,
   ...props
 }) {
-  return <PopoverPrimitive.Trigger data-slot="popover-trigger" render={asChild ? <Slot /> : undefined} {...props} />;
+  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
 /** @param {Record<string, any>} props */
@@ -65,7 +63,7 @@ function PopoverContent({
         side={side}
         sideOffset={sideOffset}
         data-slot="popover-positioner"
-        className="isolate z-[300]">
+        className="isolate z-[510]">
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(

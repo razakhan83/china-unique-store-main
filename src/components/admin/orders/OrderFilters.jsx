@@ -210,11 +210,9 @@ export function OrderFilters(props) {
               </Select>
 
               <Popover open={Boolean(isDatePopoverOpen)} onOpenChange={setIsDatePopoverOpen}>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="icon" type="button" className="size-8.5 shrink-0 rounded-lg border-border bg-background shadow-none relative cursor-pointer" title="Custom Date Range">
-                    <Calendar className="size-3.5 text-muted-foreground" />
-                    {(startDate || endDate) && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />}
-                  </Button>
+                <PopoverTrigger render={<Button variant="outline" size="icon" type="button" className="size-8.5 shrink-0 rounded-lg border-border bg-background shadow-none relative cursor-pointer" title="Custom Date Range" />}>
+                  <Calendar className="size-3.5 text-muted-foreground" />
+                  {(startDate || endDate) && <span className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary" />}
                 </PopoverTrigger>
                 <PopoverContent align="start" className="w-auto p-4 rounded-xl shadow-lg border-border">
                   <div className="flex flex-col gap-3">
@@ -369,11 +367,9 @@ export function OrderFilters(props) {
 
             {statusFilter === 'all' ? (
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 px-3 text-xs font-medium rounded-lg flex items-center gap-1.5 text-foreground hover:bg-muted cursor-pointer">
-                    <Zap className="size-3.5 text-muted-foreground" />
-                    <span>Reports</span>
-                  </Button>
+                <DropdownMenuTrigger render={<Button variant="outline" size="sm" className="h-8 px-3 text-xs font-medium rounded-lg flex items-center gap-1.5 text-foreground hover:bg-muted cursor-pointer" />}>
+                  <Zap className="size-3.5 text-muted-foreground" />
+                  <span>Reports</span>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-52 p-1.5 rounded-xl shadow-lg border-border" align="end">
                   <DropdownMenuGroup>

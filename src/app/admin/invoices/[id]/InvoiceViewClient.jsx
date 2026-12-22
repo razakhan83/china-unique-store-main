@@ -366,14 +366,16 @@ export default function InvoiceViewClient({ invoice }) {
         {/* Sticky Header with Active Dropdown */}
         <div className="p-3 border-b border-gray-200 flex items-center justify-between bg-white sticky top-0 z-10">
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="flex items-center gap-1.5 font-bold text-sm text-gray-900 hover:text-emerald-700 focus:outline-none transition-colors"
-              >
-                <span>{statusLabels[sidebarStatus] || 'All Invoices'}</span>
-                <ChevronDown className="w-4 h-4 text-emerald-600" />
-              </button>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 font-bold text-sm text-gray-900 hover:text-emerald-700 focus:outline-none transition-colors"
+                />
+              }
+            >
+              <span>{statusLabels[sidebarStatus] || 'All Invoices'}</span>
+              <ChevronDown className="w-4 h-4 text-emerald-600" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-48 text-xs">
               <DropdownMenuItem onClick={() => handleSidebarStatusSelect('ALL')}>
@@ -404,33 +406,23 @@ export default function InvoiceViewClient({ invoice }) {
                 +
               </Link>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className="px-1.5 py-1 text-xs border-l border-emerald-500 hover:bg-emerald-700 flex items-center justify-center">
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
+                <DropdownMenuTrigger render={<button type="button" className="px-1.5 py-1 text-xs border-l border-emerald-500 hover:bg-emerald-700 flex items-center justify-center" />}>
+                  <ChevronDown className="w-3 h-3" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-40 text-xs">
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/invoices/new">New Invoice</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin/orders">Go to Orders</Link>
-                  </DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/admin/invoices/new" />}>New Invoice</DropdownMenuItem>
+                  <DropdownMenuItem render={<Link href="/admin/orders" />}>Go to Orders</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
 
             {/* More Options Dropdown */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="outline" className="h-7 w-7 text-gray-600 border-gray-300 hover:bg-gray-50 rounded-md">
-                  <span className="font-bold text-xs tracking-widest leading-none">...</span>
-                </Button>
+              <DropdownMenuTrigger render={<Button size="icon" variant="outline" className="h-7 w-7 text-gray-600 border-gray-300 hover:bg-gray-50 rounded-md" />}>
+                <span className="font-bold text-xs tracking-widest leading-none">...</span>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-40 text-xs">
-                <DropdownMenuItem asChild>
-                  <Link href="/admin/invoices">Invoices Table View</Link>
-                </DropdownMenuItem>
+                <DropdownMenuItem render={<Link href="/admin/invoices" />}>Invoices Table View</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => fetchInvoicesList(sidebarStatus)}>
                   Refresh List
                 </DropdownMenuItem>
@@ -592,21 +584,23 @@ export default function InvoiceViewClient({ invoice }) {
 
             {/* Dropdown for PDF Downloads: Normal & With Images */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={isGeneratingPdf}
-                  className="h-8 gap-1.5 text-xs text-gray-700 bg-white hover:bg-gray-50 border-gray-300"
-                >
-                  {isGeneratingPdf ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5 text-gray-600" />
-                  )}
-                  Download PDF
-                  <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-                </Button>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={isGeneratingPdf}
+                    className="h-8 gap-1.5 text-xs text-gray-700 bg-white hover:bg-gray-50 border-gray-300"
+                  />
+                }
+              >
+                {isGeneratingPdf ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-gray-600" />
+                )}
+                Download PDF
+                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 text-xs">
                 <DropdownMenuItem onClick={handleDownloadStandardPdf} className="flex items-center gap-2 cursor-pointer py-2">
@@ -696,20 +690,22 @@ export default function InvoiceViewClient({ invoice }) {
 
             {/* Quick Download PDF Dropdown */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 px-2 text-xs text-gray-700 border-gray-300"
-                  disabled={isGeneratingPdf}
-                >
-                  {isGeneratingPdf ? (
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
-                  ) : (
-                    <Download className="w-3.5 h-3.5 text-gray-600" />
-                  )}
-                  <ChevronDown className="w-3 h-3 ml-0.5 text-gray-400" />
-                </Button>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 px-2 text-xs text-gray-700 border-gray-300"
+                    disabled={isGeneratingPdf}
+                  />
+                }
+              >
+                {isGeneratingPdf ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                ) : (
+                  <Download className="w-3.5 h-3.5 text-gray-600" />
+                )}
+                <ChevronDown className="w-3 h-3 ml-0.5 text-gray-400" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52 text-xs">
                 <DropdownMenuItem onClick={handleDownloadStandardPdf} className="flex items-center gap-2 cursor-pointer py-2">
@@ -731,17 +727,13 @@ export default function InvoiceViewClient({ invoice }) {
 
             {/* Overflow Dropdown for other actions */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8 text-gray-600 border-gray-300">
-                  <MoreVertical className="w-4 h-4" />
-                </Button>
+              <DropdownMenuTrigger render={<Button variant="outline" size="icon" className="h-8 w-8 text-gray-600 border-gray-300" />}>
+                <MoreVertical className="w-4 h-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48 text-xs">
-                <DropdownMenuItem asChild>
-                  <Link href={`/admin/invoices/${currentInvoice._id}/edit`} className="flex items-center gap-2 cursor-pointer">
-                    <Edit className="w-3.5 h-3.5 text-gray-500" />
-                    <span>Edit Invoice</span>
-                  </Link>
+                <DropdownMenuItem render={<Link href={`/admin/invoices/${currentInvoice._id}/edit`} className="flex items-center gap-2 cursor-pointer" />}>
+                  <Edit className="w-3.5 h-3.5 text-gray-500" />
+                  <span>Edit Invoice</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => toast.info('Share link copied')} className="flex items-center gap-2 cursor-pointer">
                   <Share2 className="w-3.5 h-3.5 text-gray-500" />
@@ -763,11 +755,9 @@ export default function InvoiceViewClient({ invoice }) {
                   </DropdownMenuItem>
                 ) : null}
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/admin/invoices" className="flex items-center gap-2 cursor-pointer text-gray-500">
-                    <X className="w-3.5 h-3.5" />
-                    <span>Close</span>
-                  </Link>
+                <DropdownMenuItem render={<Link href="/admin/invoices" className="flex items-center gap-2 cursor-pointer text-gray-500" />}>
+                  <X className="w-3.5 h-3.5" />
+                  <span>Close</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

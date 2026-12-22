@@ -3,7 +3,6 @@
 
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import { Slot } from "@radix-ui/react-slot"
 
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
@@ -24,13 +23,11 @@ function DropdownMenuPortal({
 
 /** @param {Record<string, any>} props */
 function DropdownMenuTrigger({
-  asChild = false,
   ...props
 }) {
   return (
     <MenuPrimitive.Trigger
       data-slot="dropdown-menu-trigger"
-      render={asChild ? <Slot /> : undefined}
       {...props}
     />
   );
@@ -50,7 +47,7 @@ function DropdownMenuContent({
   return (
     <MenuPrimitive.Portal>
       <MenuPrimitive.Positioner
-        className="isolate z-[300] outline-none"
+        className="isolate z-[510] outline-none"
         align={align}
         alignOffset={alignOffset}
         side={side}
@@ -99,7 +96,6 @@ function DropdownMenuItem({
   className = "",
   inset,
   variant = "default",
-  asChild = false,
   ...props
 }) {
   return (
@@ -107,7 +103,6 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
-      render={asChild ? <Slot /> : undefined}
       className={cn(
         "group/dropdown-menu-item relative flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-sm outline-hidden select-none focus:bg-primary/10 focus:text-primary not-data-[variant=destructive]:focus:**:text-primary data-inset:pl-7 data-[variant=destructive]:text-destructive data-[variant=destructive]:focus:bg-destructive/10 data-[variant=destructive]:focus:text-destructive dark:data-[variant=destructive]:focus:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[variant=destructive]:*:[svg]:text-destructive",
         className
@@ -128,25 +123,19 @@ function DropdownMenuSubTrigger({
   className,
   inset,
   children,
-  asChild = false,
   ...props
 }) {
   return (
     <MenuPrimitive.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
-      render={asChild ? <Slot /> : undefined}
       className={cn(
         "flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-popup-open:bg-accent data-popup-open:text-accent-foreground data-open:bg-accent data-open:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}>
-      {asChild ? children : (
-        <>
-          {children}
-          <ChevronRightIcon className="ml-auto" />
-        </>
-      )}
+      {children}
+      <ChevronRightIcon className="ml-auto" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }
@@ -181,14 +170,12 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
-  asChild = false,
   ...props
 }) {
   return (
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
-      render={asChild ? <Slot /> : undefined}
       className={cn(
         "relative flex cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
@@ -219,14 +206,12 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
-  asChild = false,
   ...props
 }) {
   return (
     <MenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
-      render={asChild ? <Slot /> : undefined}
       className={cn(
         "relative flex cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className

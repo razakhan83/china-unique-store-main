@@ -1089,12 +1089,10 @@ function SaveHomePageButton({ saving, saved, uploadingKey, onSave, className }) 
 function AddSectionDropdown({ isTemplateAlreadyUsed, onAddSection }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="admin-cta-button">
-          <Plus data-icon="inline-start" />
-          Add Section
-          <ChevronDown data-icon="inline-end" />
-        </Button>
+      <DropdownMenuTrigger render={<Button type="button" variant="outline" size="sm" className="admin-cta-button" />}>
+        <Plus data-icon="inline-start" />
+        Add Section
+        <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72">
         <DropdownMenuGroup>
