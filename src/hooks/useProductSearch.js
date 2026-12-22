@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from 'react';
+import { startTransition, useDeferredValue, useEffect, useState } from 'react';
 
 let suggestionsRequest = null;
 
@@ -53,7 +53,10 @@ export function useProductSearch({ searchTerm, enabled, limit, delayMs = 250 }) 
       } catch {
         // Failed searches show the "nothing found" message.
       }
-      if (!controller.signal.aborted) setFound({ query, products });
+      if (!controller.signal.aborted) {
+        // Keep typing and dismissing the panel responsive while result cards render.
+        startTransition(() => setFound({ query, products }));
+      }
     }, delayMs);
 
     return () => {

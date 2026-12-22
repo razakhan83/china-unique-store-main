@@ -5,13 +5,27 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Home, MapPin, Package, Search, User, X } from 'lucide-react';
+import { MapPin, Package, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 
-import { useCartActions, useCartUi } from '@/context/CartContext';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useCartActions, useCartItems, useCartUi } from '@/context/CartContext';
 import { scrollBehavior } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const MobileAccountDrawer = dynamic(() => import('@/components/MobileAccountDrawer'), { ssr: false });
+
+function HomeIcon({ active }) {
+  return (
+    <svg width="25" height="25" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'}>
+      <path
+        d="M2 10.8Q2 9 3.35 7.8L9.7 2.35Q12 .4 14.3 2.35L20.65 7.8Q22 9 22 10.8V19Q22 22 19 22H16Q14.6 22 14.6 20.6V15A2.6 2.6 0 0 0 9.4 15V20.6Q9.4 22 8 22H5Q2 22 2 19Z"
+        stroke="currentColor"
+        strokeWidth={active ? 0.6 : 2}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function MobileNavButton({
   active = false,
@@ -20,33 +34,23 @@ function MobileNavButton({
   onClick,
   href,
   iconSwap,
+  badge,
 }) {
   const content = (
-    <div className="relative flex flex-col items-center gap-1 justify-center w-full h-full">
-      <span
-        className={cn(
-          'flex items-center justify-center transition-colors duration-200',
-          active ? 'text-primary' : 'text-muted-foreground'
-        )}
-      >
-        {iconSwap ? (
-          iconSwap
-        ) : (
-          <Icon className={cn('w-6 h-6', active ? 'stroke-[2.2]' : 'stroke-[1.5]')} />
+    <>
+      <span aria-hidden="true" className="relative grid place-items-center">
+        {iconSwap ?? <Icon size={25} strokeWidth={active ? 2.4 : 2.1} />}
+        {badge > 0 && (
+          <span className="absolute -right-2 -bottom-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+            {badge > 99 ? '99+' : badge}
+          </span>
         )}
       </span>
-      <span
-        className={cn(
-          'text-xs font-medium transition-colors duration-200',
-          active ? 'text-primary font-bold' : 'text-muted-foreground'
-        )}
-      >
-        {label}
-      </span>
-    </div>
+      <span className="sr-only">{label}</span>
+    </>
   );
 
-  const baseClassName = 'relative flex flex-1 flex-col items-center justify-center pt-2 pb-1.5 outline-none w-full h-full min-h-[50px]';
+  const baseClassName = 'relative grid h-11 min-w-0 flex-1 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition-transform active:scale-90';
 
   if (href) {
     return (
@@ -75,9 +79,12 @@ export default function MobileBottomNav({
   const router = useRouter();
   const { setIsCartOpen, setIsSidebarOpen } = useCartActions();
   const { isCartOpen, isSidebarOpen } = useCartUi();
+  const { cartCount } = useCartItems();
   const accountClosedAt = useRef(0);
 
   const isCoveredByPanel = isSidebarOpen || isCartOpen;
+  const activeTab = isSearchOpen ? 3 : accountOpen ? 4 : pathname === '/' ? 0
+    : pathname.startsWith('/orders') ? 1 : pathname.startsWith('/settings') ? 4 : -1;
   const hidesOnScroll = !isSearchOpen && (pathname === '/' || pathname.startsWith('/products'));
 
   useEffect(() => {
@@ -117,25 +124,53 @@ export default function MobileBottomNav({
     <>
       <div
         className={cn(
-          'fixed inset-x-0 bottom-0 z-[350] md:hidden bg-background border-t border-border/70 shadow-[0_-8px_22px_rgba(0,0,0,0.05)] transition duration-300 ease-in-out',
-          isCoveredByPanel ? 'translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100',
+          'pointer-events-none fixed inset-x-0 bottom-0 z-[350] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] motion-safe:transition-[translate,opacity] duration-300 ease-out md:hidden',
+          isCoveredByPanel ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100',
           hidesOnScroll && 'in-data-[nav-hidden=true]:translate-y-full in-data-[nav-hidden=true]:opacity-0 in-data-[nav-hidden=true]:pointer-events-none',
         )}
       >
-        <div className="mx-auto w-full max-w-xl">
+        <div className="relative mx-auto max-w-md">
           <nav
             aria-label="Mobile navigation"
-            className="flex items-stretch justify-around px-1 pb-[calc(env(safe-area-inset-bottom)+0.4rem)]"
+            inert={isCoveredByPanel}
+            className={cn(
+              'pointer-events-auto flex rounded-full bg-white px-2 py-1.5 text-black shadow-[0_2px_12px_rgba(0,0,0,0.14),0_0_0_1px_rgba(0,0,0,0.04)]',
+              hidesOnScroll && 'in-data-[nav-hidden=true]:pointer-events-none'
+            )}
           >
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 mx-auto max-w-md px-2">
+              <div
+                className="h-11 w-1/5 rounded-full bg-[#f0f1f4] motion-safe:transition-[transform,opacity] duration-300 ease-out"
+                style={{ transform: `translateX(${Math.max(0, activeTab) * 100}%)`, opacity: activeTab < 0 ? 0 : 1 }}
+              />
+            </div>
             <MobileNavButton
-              icon={Home}
+              iconSwap={<HomeIcon active={activeTab === 0} />}
               label="Home"
               href="/"
               onClick={() => {
                 closeMobilePanels();
                 window.scrollTo({ top: 0, behavior: scrollBehavior() });
               }}
-              active={pathname === '/'}
+              active={activeTab === 0}
+            />
+            <MobileNavButton
+              icon={session ? Package : MapPin}
+              label={session ? 'My Orders' : 'Track Order'}
+              onClick={() => {
+                closeMobilePanels();
+                onNavigate('/orders');
+              }}
+              active={activeTab === 1}
+            />
+            <MobileNavButton
+              icon={ShoppingBag}
+              label={cartCount ? `Cart (${cartCount})` : 'Cart'}
+              badge={cartCount}
+              onClick={() => {
+                closeMobilePanels();
+                setIsCartOpen(true);
+              }}
             />
             <MobileNavButton
               icon={Search}
@@ -148,24 +183,20 @@ export default function MobileBottomNav({
                 closeMobilePanels();
                 onSearchOpenChange(true);
               }}
-              active={isSearchOpen}
+              active={activeTab === 3}
               iconSwap={isSearchOpen ? <X className="size-5" strokeWidth={2.5} /> : undefined}
             />
             <MobileNavButton
-              icon={session ? Package : MapPin}
-              label={session ? 'My Orders' : 'Track Order'}
-              onClick={() => {
-                closeMobilePanels();
-                onNavigate('/orders');
-              }}
-              active={pathname.startsWith('/orders')}
-            />
-            <MobileNavButton
-              icon={User}
+              icon={UserRound}
               label="Account"
               onClick={handleAccountClick}
-              active={accountOpen || pathname.startsWith('/settings')}
-              iconSwap={accountOpen ? <X className="size-5" strokeWidth={2.5} /> : undefined}
+              active={activeTab === 4}
+              iconSwap={accountOpen ? <X size={24} /> : session?.user?.image ? (
+                <Avatar className="size-7">
+                  <AvatarImage src={session.user.image} alt="" />
+                  <AvatarFallback><UserRound size={22} /></AvatarFallback>
+                </Avatar>
+              ) : undefined}
             />
           </nav>
         </div>

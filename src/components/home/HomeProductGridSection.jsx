@@ -1,5 +1,5 @@
 import ProductCard from '@/components/ProductCard';
-import CategoryProductSlider from '@/components/CategoryProductSlider';
+import HomeProductSlider from './HomeProductSlider';
 import SectionDoodleBackground from '@/components/home/SectionDoodleBackground';
 import { getCategoryColor } from '@/lib/categoryColors';
 
@@ -28,7 +28,7 @@ export default function HomeProductGridSection({
     <section className="home-product-section relative bg-transparent py-8 md:py-11 even:bg-card/50">
       <SectionDoodleBackground categoryLabel={sectionLabel} />
       <div className="relative z-10 mx-auto w-full max-w-[1500px] px-4">
-        <CategoryProductSlider
+        <HomeProductSlider
           categoryLabel={sectionLabel}
           viewAllHref={viewAllHref || (category?.id ? `/products?category=${category.id}` : '')}
         >
@@ -41,7 +41,7 @@ export default function HomeProductGridSection({
               priority={index < priorityCount}
             />
           ))}
-        </CategoryProductSlider>
+        </HomeProductSlider>
       </div>
     </section>
   );

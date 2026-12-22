@@ -58,6 +58,13 @@ export default function ProductsToolbar({
   }
 
   function handleChange(key, value) {
+    if (key === 'layout') {
+      // The card data is unchanged. Keep loaded pages and update the grid locally.
+      if ((layout === '1col') !== (value === '1col')) {
+        window.history.pushState(null, '', buildUrl({ layout: value }));
+      }
+      return;
+    }
     startTransition(() => {
       router.push(buildUrl({ [key]: value }), { scroll: false });
     });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LayoutGrid, Search, TrendingUp, X } from 'lucide-react';
 
@@ -14,7 +14,6 @@ const RESULT_LIMIT = 12;
 
 export default function MobileSearchOverlay({ open, onOpenChange }) {
   const router = useRouter();
-  const inputRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const { categories, trending, products, isSearching } = useProductSearch({
     searchTerm,
@@ -26,12 +25,6 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
   useOnChange(open, (isOpen) => {
     if (!isOpen) setSearchTerm('');
   });
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const timer = window.setTimeout(() => inputRef.current?.focus(), 100);
-    return () => window.clearTimeout(timer);
-  }, [open]);
 
   function goTo(href) {
     onOpenChange(false);
@@ -50,14 +43,12 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
   if (!open) return null;
 
   return (
-    <>
-      <div className="fixed inset-0 bg-background/95 animate-in fade-in-0 duration-300 md:hidden" style={{ zIndex: 300 }} onClick={() => onOpenChange(false)} />
-      <div className="fixed inset-0 bg-background w-full h-[100dvh] flex flex-col animate-in slide-in-from-bottom-[100%] duration-300 ease-out focus:outline-none md:hidden" style={{ zIndex: 300 }}>
+      <div className="fixed inset-0 bg-background w-full h-[100dvh] flex flex-col motion-safe:animate-in fade-in slide-in-from-bottom-4 duration-150 ease-out focus:outline-none md:hidden" style={{ zIndex: 300 }}>
           <div className="flex items-center gap-3 p-3 border-b border-border/40 bg-background sticky top-0 z-10 shrink-0">
             <form onSubmit={handleSearchSubmit} className="flex-1 relative flex items-center">
               <Search className="absolute left-3.5 size-4.5 text-muted-foreground/70" />
               <input 
-                ref={inputRef}
+                autoFocus
                 id="mobile-search-input"
                 name="search"
                 type="search"
@@ -87,7 +78,7 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
           
           <div className="flex-1 overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
             {searchTerm.trim() === '' ? (
-              <div className="p-5 flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div className="p-5 flex flex-col gap-6">
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center gap-2 text-foreground/80">
                     <LayoutGrid className="size-4.5 text-primary" />
@@ -169,6 +160,5 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
             )}
           </div>
       </div>
-    </>
   );
 }

@@ -4,12 +4,12 @@ import { startTransition, useEffect, useRef, useState } from 'react';
 import { useOnChange } from '@/hooks/useClientState';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 
 import ProductCard from '@/components/ProductCard';
 import ProductCardSkeleton from '@/components/ProductCardSkeleton';
 import { fetchMoreProductsAction } from '@/app/actions/catalog.actions';
-import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 20;
 
@@ -21,13 +21,14 @@ export default function ProductsInfiniteGrid({
   initialProducts = [],
   total = 0,
   initialHasMore = false,
-  layout = 'grid4',
+  layout: initialLayout = 'grid4',
   category = 'all',
   search = '',
   sort = 'newest',
   price = 'all',
   inStockOnly = false,
 }) {
+  const layout = useSearchParams().get('layout') || initialLayout;
   const [products, setProducts] = useState(initialProducts);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -153,24 +154,11 @@ export default function ProductsInfiniteGrid({
 
       {/* Main product cards grid */}
       <div className={gridClassName}>
-        {products.map((product, index) => {
-          // Newly loaded batches get staggered reveal delay
-          const isInitialBatch = index < PAGE_SIZE;
-          const staggerDelay = `${(index % PAGE_SIZE) * 35}ms`;
-
-          return (
-            <div
-              key={getProductKey(product)}
-              className={cn(
-                'products-grid-card w-full min-w-0',
-                !isInitialBatch && 'products-card-reveal'
-              )}
-              style={!isInitialBatch ? { '--reveal-delay': staggerDelay } : undefined}
-            >
-              <ProductCard product={product} priority={index < 4} />
-            </div>
-          );
-        })}
+        {products.map((product, index) => (
+          <div key={getProductKey(product)} className="products-grid-card w-full min-w-0">
+            <ProductCard product={product} priority={index < 4} />
+          </div>
+        ))}
 
         {/* Skeleton cards while next batch is in-flight */}
         {isLoading &&

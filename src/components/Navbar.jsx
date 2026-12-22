@@ -3,7 +3,6 @@
 import dynamic from 'next/dynamic';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMediaQuery, useMounted } from '@/hooks/useClientState';
-import { useIsPageInUse } from '@/hooks/useIsPageInUse';
 import { useLinkStatus } from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
@@ -20,7 +19,8 @@ import {
   User,
 } from 'lucide-react';
 
-import { useCartActions } from '@/context/CartContext';
+import { useCartActions, useCartUi } from '@/context/CartContext';
+import { useIsPageInUse } from '@/hooks/useIsPageInUse';
 import { Button } from '@/components/ui/button';
 import { SITE_NAME } from '@/lib/siteSeo';
 import StoreLogo from '@/components/StoreLogo';
@@ -65,6 +65,13 @@ const MobileSearchOverlay = dynamic(() => import('@/components/MobileSearchOverl
 
 // The menus are prepared once the page is in use. Phones never load the categories menu, computers never load the phone menu.
 const NavbarMobileMenu = dynamic(() => import('@/components/NavbarMobileMenu'), { ssr: false });
+
+function DeferredMobileMenu(props) {
+  const { isSidebarOpen } = useCartUi();
+  const ready = useIsPageInUse();
+  return ready || isSidebarOpen ? <NavbarMobileMenu {...props} /> : null;
+}
+
 // lazy() rather than dynamic(), so the look-alike button stays in place while it loads.
 const NavbarCategoriesMenu = lazy(() => import('@/components/NavbarCategoriesMenu'));
 
@@ -131,7 +138,6 @@ function NavbarContent({
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isAccountDrawerOpen, setIsAccountDrawerOpen] = useState(false);
   const mounted = useMounted();
-  const isPageInUse = useIsPageInUse();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const { data: session } = useSession() || {};
 
@@ -406,8 +412,8 @@ function NavbarContent({
           </div>
         </div>
 
-      {isPageInUse && !isDesktop ? (
-        <NavbarMobileMenu
+      {mounted && !isDesktop ? (
+        <DeferredMobileMenu
           hasAnnouncementBar={showAnnouncementBar}
           pathname={pathname}
           categories={categories}

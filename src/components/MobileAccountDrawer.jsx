@@ -103,7 +103,7 @@ export default function MobileAccountDrawer({ session, open, onOpenChange, onNav
                     }}
                   />
                 </div>
-                <div className="md:hidden w-full shrink-0" style={{ height: 'calc(env(safe-area-inset-bottom) + 3.5rem)' }} />
+                <div className="md:hidden w-full shrink-0" style={{ height: 'calc(env(safe-area-inset-bottom) + var(--mobile-bottom-nav-offset))' }} />
               </div>
             </div>
           </div>

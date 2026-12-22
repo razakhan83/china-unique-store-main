@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Users, Package, Star, Truck, Wallet, MessageCircle, ShieldCheck } from 'lucide-react';
 import SectionDoodleBackground from '@/components/home/SectionDoodleBackground';
 import { cn } from '@/lib/utils';
@@ -47,68 +47,44 @@ function buildStats({ deliveredOrders, customers, reviewCount, positiveReviewCou
 }
 
 function StatItem({ stat }) {
-  const [count, setCount] = useState(stat.isNumeric ? stat.target : 0);
-  const [hasAnimated, setHasAnimated] = useState(false);
-  const itemRef = useRef(null);
+  const countRef = useRef(null);
 
   useEffect(() => {
-    if (!stat.isNumeric || !stat.target) return;
-    // The final number is already shown, so there is nothing to do without motion.
+    const node = countRef.current;
+    if (!node || !stat.target || typeof IntersectionObserver === 'undefined') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
-    let observer = null;
-    const startCountAnimation = () => {
-      if (hasAnimated) return;
-      setHasAnimated(true);
-
-      let startTime = null;
-      const duration = 1600;
-
-      const animate = (currentTime) => {
-        if (!startTime) startTime = currentTime;
-        const progress = Math.min((currentTime - startTime) / duration, 1);
-        const easeProgress = 1 - Math.pow(1 - progress, 3);
-
-        setCount(Math.floor(easeProgress * stat.target));
-
-        if (progress < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          setCount(stat.target);
-        }
-      };
-
-      setCount(0);
-      requestAnimationFrame(animate);
+    // Only the number changes. Keep the surrounding icon and card out of the frame loop.
+    let frame;
+    let start;
+    let previous = -1;
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      node.textContent = stat.target.toLocaleString();
     };
-
-    if (typeof IntersectionObserver !== 'undefined' && itemRef.current) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries[0]?.isIntersecting) {
-            startCountAnimation();
-            observer.disconnect();
-          }
-        },
-        { threshold: 0.05 }
-      );
-      observer.observe(itemRef.current);
-    } else {
-      startCountAnimation();
-    }
-
+    const animate = (time) => {
+      start ??= time;
+      const progress = (time - start) / 1600;
+      if (progress >= 1) return finish();
+      const value = Math.floor((1 - (1 - progress) ** 3) * stat.target);
+      if (value !== previous) node.textContent = value.toLocaleString();
+      previous = value;
+      frame = requestAnimationFrame(animate);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && frame === undefined) frame = requestAnimationFrame(animate);
+      else if (!entry.isIntersecting && frame !== undefined) finish();
+    });
+    observer.observe(node);
     return () => {
-      if (observer) observer.disconnect();
+      cancelAnimationFrame(frame);
+      observer.disconnect();
     };
-  }, [hasAnimated, stat.isNumeric, stat.target]);
-
-  const displayValue = stat.isNumeric
-    ? `${stat.prefix}${count.toLocaleString()}${stat.suffix}`
-    : stat.target;
+  }, [stat.isNumeric, stat.target]);
 
   return (
     <div
-      ref={itemRef}
       className={cn(
         'flex flex-col items-center justify-center p-4 sm:p-7 md:p-8 text-center',
         'bg-card border border-border/80 rounded-2xl shadow-none',
@@ -122,7 +98,9 @@ function StatItem({ stat }) {
         'font-bold tracking-tight text-foreground mb-1 md:mb-1.5 tabular-nums',
         stat.isNumeric ? 'text-xl sm:text-2xl md:text-3xl' : 'text-lg sm:text-xl md:text-2xl'
       )}>
-        {displayValue}
+        {stat.isNumeric ? (
+          <>{stat.prefix}<span ref={countRef}>{stat.target.toLocaleString()}</span>{stat.suffix}</>
+        ) : stat.target}
       </div>
       <div className="text-[0.72rem] sm:text-xs md:text-xs font-semibold text-muted-foreground uppercase tracking-wider max-w-[120px] md:max-w-[140px] mx-auto leading-tight">
         {stat.label}

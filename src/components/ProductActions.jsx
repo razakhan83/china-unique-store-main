@@ -554,7 +554,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         {/* Sticky Mobile Bottom CTA Bar */}
         {!isOutOfStock && showStickyBar && (
             <div
-                className="fixed bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset,3.5rem))] left-0 right-0 z-40 border-t border-border bg-background/95 px-3.5 py-2.5 shadow-lg transition duration-300 ease-out in-data-[nav-hidden=true]:bottom-0 in-data-[nav-hidden=true]:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
+                className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset))] z-40 border-t border-border bg-card px-3.5 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] motion-safe:transition-[bottom,padding-bottom] duration-300 ease-out in-data-[nav-hidden=true]:bottom-0 in-data-[nav-hidden=true]:pb-[calc(env(safe-area-inset-bottom)+0.5rem)] md:hidden"
             >
                 <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
                     <div className="min-w-0 flex-1">

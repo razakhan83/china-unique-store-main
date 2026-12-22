@@ -18,6 +18,17 @@ import { useAutoplayInView } from '@/hooks/useAutoplayInView';
 function CarouselArrows() {
   const { scrollPrev, scrollNext, canGoToPrev, canGoToNext } = useCarousel();
   return (
+    <ProductArrows
+      scrollPrev={scrollPrev}
+      scrollNext={scrollNext}
+      canGoToPrev={canGoToPrev}
+      canGoToNext={canGoToNext}
+    />
+  );
+}
+
+export function ProductArrows({ scrollPrev, scrollNext, canGoToPrev = true, canGoToNext = true }) {
+  return (
     <div className="hidden md:flex items-center gap-2">
       <button
         type="button"
@@ -40,8 +51,6 @@ function CarouselArrows() {
     </div>
   );
 }
-
-// ─── Carousel Dots ────────────────────────────────────────────────────────────
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
@@ -102,7 +111,28 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
         }}
         className="w-full"
       >
-        {/* Section header */}
+        <ProductHeader categoryLabel={categoryLabel} viewAllHref={viewAllHref}>
+          {isInteractive && <CarouselArrows />}
+        </ProductHeader>
+        <CarouselContent className="-ml-3 md:-ml-4" viewportClassName="pt-6 pb-6 -mt-6 -mb-6">
+          {slides.map((slide, idx) => (
+            <CarouselItem
+              key={`product-slide-${idx}`}
+              className="pl-3 md:pl-4 basis-[50%] md:basis-[33.33%] lg:basis-[28%] xl:basis-[25%]"
+            >
+              <div className="h-full min-w-0 pb-1">{slide}</div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselSliderDots slideCount={slideCount} label="products page" className="relative z-30 mt-4" />
+      </Carousel>
+      <ProductFooter viewAllHref={viewAllHref} />
+    </div>
+  );
+}
+
+export function ProductHeader({ categoryLabel, viewAllHref, children }) {
+  return (
         <div className="mb-3 md:mb-6 flex items-center justify-between gap-4 md:items-end">
           <div className="min-w-0 flex-1">
             <h2 className="text-xl md:text-2xl leading-tight font-bold tracking-tight text-primary [text-wrap:balance]">
@@ -110,7 +140,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
             </h2>
           </div>
           <div className="flex items-center gap-3">
-            {isInteractive && <CarouselArrows />}
+            {children}
             {viewAllHref ? (
               <Link
                 href={viewAllHref}
@@ -125,24 +155,12 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
           </div>
         </div>
 
-        {/* Slides */}
-        <CarouselContent className="-ml-3 md:-ml-4" viewportClassName="pt-6 pb-6 -mt-6 -mb-6">
-          {slides.map((slide, idx) => (
-            <CarouselItem
-              key={`product-slide-${idx}`}
-              className="pl-3 md:pl-4 basis-[50%] md:basis-[33.33%] lg:basis-[28%] xl:basis-[25%]"
-            >
-              <div className="h-full min-w-0 pb-1">{slide}</div>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
+  );
+}
 
-        {/* Carousel Dots */}
-        <CarouselSliderDots slideCount={slideCount} label="products page" className="relative z-30 mt-4" />
-      </Carousel>
-
-      {/* Desktop "View All" */}
-      {viewAllHref ? (
+export function ProductFooter({ viewAllHref }) {
+  if (!viewAllHref) return null;
+  return (
         <div className="mt-6 hidden justify-center md:flex">
           <Link
             href={viewAllHref}
@@ -154,7 +172,5 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
             <ArrowRight className="ml-1 size-4" />
           </Link>
         </div>
-      ) : null}
-    </div>
   );
 }
