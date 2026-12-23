@@ -121,7 +121,7 @@ export default function ProductsInfiniteGrid({
               className="h-auto w-[150px] sm:w-[180px] object-contain opacity-95 select-none"
             />
           </div>
-          <h3 className="text-lg font-bold text-foreground mb-1.5">No products found</h3>
+          <h2 className="text-lg font-bold text-foreground mb-1.5">No products found</h2>
           <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
             {search
               ? `No products matched your search for "${search}".`
@@ -152,11 +152,13 @@ export default function ProductsInfiniteGrid({
         </p>
       </div>
 
-      {/* Main product cards grid */}
+      {/* Main product cards grid. The heading sits between the page title (h1) and the card titles (h3). */}
+      <h2 className="sr-only">Products</h2>
       <div className={gridClassName}>
         {products.map((product, index) => (
           <div key={getProductKey(product)} className="products-grid-card w-full min-w-0">
-            <ProductCard product={product} priority={index < 4} />
+            {/* Two desktop rows are on the first screen, so their images do not wait for the layout. */}
+            <ProductCard product={product} priority={index < 4} eager={index < 8} />
           </div>
         ))}
 

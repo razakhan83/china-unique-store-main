@@ -1,7 +1,7 @@
 /**
  * Top-level store URLs that have their own folder under src/app.
  * proxy.js answers any other single-segment URL with a 404 unless a custom page or a
- * redirect uses it, so add new top-level pages here.
+ * redirect uses it, so add new top-level pages here, and to the matcher in proxy.js.
  */
 export const STATIC_STORE_SLUGS = new Set([
   'about-us',

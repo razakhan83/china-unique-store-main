@@ -1,14 +1,11 @@
 'use client';
 
 import { Children, useEffect, useRef, useState } from 'react';
-import { preinit } from 'react-dom';
 import { ProductArrows, ProductFooter, ProductHeader } from '@/features/category/components/CategoryProductSlider';
 import SliderDots from '@/components/SliderDots';
 import { useAutoplayInView } from '@/hooks/useAutoplayInView';
 
 export default function HomeProductSlider({ categoryLabel, viewAllHref, children }) {
-  // React deduplicates this stylesheet across all home product rows.
-  preinit('/home-product-slider.css', { as: 'style', precedence: 'default' });
   const wrapper = useRef(null);
   const track = useRef(null);
   const drag = useRef(null);

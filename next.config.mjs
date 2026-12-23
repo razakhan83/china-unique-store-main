@@ -22,6 +22,13 @@ const nextConfig = {
   },
   reactCompiler: true,
 
+  turbopack: {
+    resolveAlias: {
+      // Next.js always ships polyfills that every browser it supports already has.
+      '../build/polyfills/polyfill-module': './src/lib/browserPolyfills.js',
+    },
+  },
+
   experimental: {
     turbopackRustReactCompiler: true,
     agentUpgrade: 'latest',

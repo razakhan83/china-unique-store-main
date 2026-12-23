@@ -1,4 +1,9 @@
-/* Keep Overflow 5 selectors intact in builds using older CSS parsers. */
+/**
+ * Styles for the home product rows. The home page puts them straight into its HTML, so they
+ * never hold up the first paint as a separate request. They are kept as text because older
+ * CSS parsers in the build break the Overflow 5 selectors (::scroll-marker, ::scroll-button).
+ */
+export const HOME_PRODUCT_SLIDER_CSS = `
 .home-product-track {
   display: flex;
   overflow-x: auto;
@@ -54,7 +59,7 @@
   .track > div::scroll-marker {
     display: block;
     box-sizing: border-box;
-    flex: 0 0 14px;
+    flex: 0 0 24px;
     height: 32px;
     overflow: hidden;
     text-indent: 100%;
@@ -103,3 +108,4 @@
   }
   }
 }
+`;

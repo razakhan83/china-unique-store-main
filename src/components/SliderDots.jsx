@@ -9,8 +9,8 @@ const MAX_DOTS = 5;
 
 /**
  * Slider position dots. Shows a window of MAX_DOTS around the current slide, with the
- * outer ones smaller to hint that there are more. Each dot sits in a fixed 14x32px tap
- * area, so selecting one never shifts its neighbours.
+ * outer ones smaller to hint that there are more. Each dot sits in a fixed 24x32px tap
+ * area (24px is the accessibility minimum), so selecting one never shifts its neighbours.
  */
 export default function SliderDots({ count, index, onSelect, label = 'slide', tone = 'default', className }) {
   if (count <= 1) return null;
@@ -32,7 +32,7 @@ export default function SliderDots({ count, index, onSelect, label = 'slide', to
             aria-label={`Go to ${label} ${i + 1} of ${count}`}
             aria-current={active ? 'true' : undefined}
             onClick={() => onSelect(i)}
-            className="group pointer-events-auto inline-flex h-8 w-3.5 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="group pointer-events-auto inline-flex h-8 w-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             <span
               className={cn(

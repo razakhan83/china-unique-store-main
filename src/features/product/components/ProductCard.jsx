@@ -15,7 +15,7 @@ import { getProductTagById } from "@/features/product/product-labels";
 import FlashSaleTimer, { FlashSaleCardBadge, FlashSaleCardPrice } from "@/features/product/components/FlashSaleTimer";
 import { formatPrice, getSellingPrice, getComparePrice } from "@/features/product/product-pricing";
 
-const ProductCard = memo(function ProductCard({ product, className = "", imageBg, isPreviewMode = false, priority = false, onNavigate }) {
+const ProductCard = memo(function ProductCard({ product, className = "", imageBg, isPreviewMode = false, priority = false, eager = priority, onNavigate }) {
   const resolvedBg = imageBg || '#f4f4f5';
 
   const productName = product.Name || product.name || "Unknown";
@@ -115,7 +115,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                 draggable={false}
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
                 fetchPriority={priority ? "high" : "auto"}
-                loading={priority ? "eager" : "lazy"}
+                loading={eager ? "eager" : "lazy"}
                 decoding="async"
                 className={cn(
                   "object-cover transition-transform duration-300 ease-out",

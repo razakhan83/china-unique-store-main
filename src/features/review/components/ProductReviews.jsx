@@ -20,7 +20,7 @@ export default async function ProductReviews({ productId, productName }) {
             className="object-contain"
           />
         </div>
-        <h4 className="text-base font-semibold text-foreground">No reviews yet</h4>
+        <h3 className="text-base font-semibold text-foreground">No reviews yet</h3>
         <p className="mt-1 mb-4 text-sm text-muted-foreground max-w-sm">
           Be the first to review this product and share your experience!
         </p>

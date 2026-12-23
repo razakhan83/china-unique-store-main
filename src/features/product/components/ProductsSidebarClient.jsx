@@ -45,7 +45,7 @@ export default function ProductsSidebarClient({ categories = [], activeCategory 
     <aside className="hidden md:flex flex-col w-[240px] lg:w-[260px] shrink-0 gap-6 py-2 sticky top-[100px] max-h-[calc(100vh-120px)] overflow-y-auto hide-scrollbar pr-4">
       {/* Categories */}
       <div className="space-y-2.5">
-        <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground px-1">Categories</h3>
+        <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground px-1">Categories</h2>
         <div className="flex flex-col space-y-0.5">
           <button
             {...intentProps(buildUrl({ category: 'all' }))}

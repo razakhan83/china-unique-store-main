@@ -40,11 +40,12 @@ function AccordionItem({
 /** @param {Record<string, any>} props */
 function AccordionTrigger({
   className,
+  heading: Heading = "h3",
   children,
   ...props
 }) {
   return (
-    <AccordionPrimitive.Header className="flex">
+    <AccordionPrimitive.Header render={<Heading />} className="flex">
       <AccordionPrimitive.Trigger
         data-slot="accordion-trigger"
         className={cn(

@@ -152,7 +152,8 @@ export const config = {
     "/api/admin/:path*",
     "/api/auth/callback/credentials",
     "/products/:slug",
-    // Single-segment store URLs without a file extension
-    "/((?!api|_next|admin)[^/.]+)",
+    // Single-segment store URLs without a file extension. The fixed store pages are left out, so
+    // they come straight from the CDN. Keep them in step with STATIC_STORE_SLUGS in lib/storeRoutes.js.
+    "/((?!api|_next|admin|(?:about-us|auth|cart|categories|checkout|contact|contact-us|faq|faqs|icon|orders|privacy|privacy-policy|products|refund-policy|search|settings|shipping-policy|terms|terms-of-service|wishlist)(?:[/.]|$))[^/.]+)",
   ],
 };

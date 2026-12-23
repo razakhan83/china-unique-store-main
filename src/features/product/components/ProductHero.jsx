@@ -93,7 +93,7 @@ export async function ProductHero({ slug, rating }) {
             {(product.bulletPoints?.length > 0 || product.specifications?.length > 0) && (
               <Accordion type="single" collapsible className="w-full mt-2">
                 <AccordionItem value="details" className="border-b-0 border-t border-border">
-                  <AccordionTrigger className="py-3 text-sm font-bold text-foreground">
+                  <AccordionTrigger heading="h2" className="py-3 text-sm font-bold text-foreground">
                     Product Details
                   </AccordionTrigger>
                   <AccordionContent>
@@ -185,7 +185,7 @@ function DeliveryAndReturns({ settings }) {
   return (
     <Accordion type="single" collapsible className="w-full">
       <AccordionItem value="delivery" className="border-y border-border">
-        <AccordionTrigger className="py-3 text-sm font-bold text-foreground">Delivery &amp; returns</AccordionTrigger>
+        <AccordionTrigger heading="h2" className="py-3 text-sm font-bold text-foreground">Delivery &amp; returns</AccordionTrigger>
         <AccordionContent>
           <ul className="space-y-2 pb-2 text-sm leading-relaxed text-muted-foreground">
             <li>Dispatched within {DISPATCH_HOURS} hours of confirmation.</li>
