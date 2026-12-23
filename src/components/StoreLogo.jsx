@@ -92,10 +92,11 @@ export default function StoreLogo({
   );
 
   if (!isLink) {
+    if (!onClick) return <div className={cn('flex min-w-0 items-center gap-3', className)}>{innerContent}</div>;
     return (
-      <div onClick={onClick} className={cn('flex min-w-0 items-center gap-3 cursor-pointer', className)}>
+      <button type="button" onClick={onClick} className={cn('flex min-w-0 items-center gap-3 cursor-pointer', className)}>
         {innerContent}
-      </div>
+      </button>
     );
   }
 

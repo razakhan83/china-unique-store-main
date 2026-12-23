@@ -1,13 +1,13 @@
-import { connection } from 'next/server';
-import AddProductClient from './AddProductClient';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
 
-export default async function AddProductPage() {
-  await connection();
-  await requireAdmin({ permission: 'viewProducts' });
+import { AddProduct, ProductEditorSkeleton } from '@/features/product/components/admin/ProductEditor';
+
+export default function AddProductPage() {
   return (
     <div className="mx-auto w-full max-w-6xl">
-      <AddProductClient />
+      <Suspense fallback={<ProductEditorSkeleton />}>
+        <AddProduct />
+      </Suspense>
     </div>
   );
 }

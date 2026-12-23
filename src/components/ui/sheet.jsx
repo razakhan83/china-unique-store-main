@@ -8,9 +8,6 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
 
-/** Shorter slide, for panels that are opened often. */
-const quickSheetClass = "duration-250 data-ending-style:duration-200"
-
 /** @param {Record<string, any>} props */
 function Sheet({
   ...props
@@ -146,7 +143,6 @@ function SheetDescription({
 }
 
 export {
-  quickSheetClass,
   Sheet,
   SheetTrigger,
   SheetClose,

@@ -14,4 +14,5 @@
 
 @source not "./admin";
 @source not "../components/admin";
+@source not "../features/*/components/admin";
 @source not "../components/Admin*.jsx";

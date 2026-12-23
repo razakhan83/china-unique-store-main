@@ -71,6 +71,7 @@ export function useAutoplayInView({
   }, [enabled, intervalMs, stopAutoplay]);
 
   const handlePointerInteraction = useCallback(() => {
+    if (!enabled) return;
     isTouchPausedRef.current = true;
     stopAutoplay();
     clearResumeTimer();
@@ -78,7 +79,7 @@ export function useAutoplayInView({
       isTouchPausedRef.current = false;
       updateAutoplayState();
     }, idleResumeMs);
-  }, [clearResumeTimer, idleResumeMs, stopAutoplay, updateAutoplayState]);
+  }, [enabled, clearResumeTimer, idleResumeMs, stopAutoplay, updateAutoplayState]);
 
   useEffect(() => {
     if (!enabled) {
@@ -88,6 +89,7 @@ export function useAutoplayInView({
     }
 
     const el = containerRef?.current;
+    let disposed = false;
     let observer = null;
 
     const handleMouseEnter = () => {
@@ -104,6 +106,7 @@ export function useAutoplayInView({
 
     const handleVisibilityChange = () => {
       if (document.hidden) {
+        isTouchPausedRef.current = false;
         stopAutoplay();
         clearResumeTimer();
       } else {
@@ -114,6 +117,7 @@ export function useAutoplayInView({
     if (typeof IntersectionObserver !== 'undefined' && el) {
       observer = new IntersectionObserver(
         (entries) => {
+          if (disposed) return;
           const entry = entries[0];
           const isVisible = Boolean(entry && entry.isIntersecting);
           isInViewportRef.current = isVisible;
@@ -142,6 +146,10 @@ export function useAutoplayInView({
     }
 
     return () => {
+      disposed = true;
+      isInViewportRef.current = false;
+      isHoveredRef.current = false;
+      isTouchPausedRef.current = false;
       stopAutoplay();
       clearResumeTimer();
       document.removeEventListener('visibilitychange', handleVisibilityChange);

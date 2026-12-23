@@ -10,11 +10,13 @@ This project is a full-stack ecommerce application built on the Next.js App Rout
 - server actions for privileged write operations
 - tag-based cache invalidation for storefront freshness
 
-The codebase is organized under [`src/app`](/Users/razak/China-Unique-Items/src/app), with a clear split between:
+Routes live under [`src/app`](src/app), with a clear split between:
 
 - `src/app/(store)` for the public storefront
 - `src/app/admin` for the internal admin workspace
 - `src/app/api` for route handlers
+
+Business code lives under [`src/features`](src/features), one folder per domain (`analytics`, `cart`, `category`, `checkout`, `coupon`, `dashboard`, `feedback`, `home`, `invoice`, `newsletter`, `notification`, `order`, `product`, `review`, `settings`, `user`, `vendor`). Each holds its queries, server actions, cache tags, components, hooks and providers. Shared UI is in [`src/components`](src/components), shared helpers in [`src/lib`](src/lib).
 
 The current implementation behaves like a headless-lite commerce system: catalog, cart, checkout, orders, reviews, wishlist, user profile settings, tracking, and admin content operations are all implemented inside the same monorepo.
 
@@ -22,59 +24,65 @@ The current implementation behaves like a headless-lite commerce system: catalog
 
 ### 2.1 Core Stack
 
-Observed from [`package.json`](/Users/razak/China-Unique-Items/package.json):
+Observed from [`package.json`](package.json):
 
-- Framework: `next@16.2.1`
-- React: `react@19.2.4`, `react-dom@19.2.4`
-- Authentication: `next-auth@4.24.13`
-- Database: MongoDB + `mongoose@9.3.1`
-- Styling: Tailwind CSS v4 + CSS variables in [`globals.css`](/Users/razak/China-Unique-Items/src/app/globals.css)
+- Framework: `next@^16.5.3`
+- React: `react@^19.3.1`, `react-dom@^19.3.1`
+- Authentication: `next-auth@^4.24.15`
+- Database: MongoDB + `mongoose@^9.13.6`
+- Validation: `zod@^4.6.7`
+- Styling: Tailwind CSS v4 + CSS variables in [`globals.css`](src/app/globals.css)
 - UI primitives: shadcn/ui with Base UI in [`src/components/ui`](src/components/ui)
 - Notifications: `sonner`
 - Image/media: Cloudinary
 - Email: Resend
 - Export/reporting: ExcelJS, jsPDF, jspdf-autotable
-- Navigation feedback: `nextjs-toploader`
+- Live visitors: Pusher
 - Carousels: Embla + custom CSS scroll-snap carousels
 
 ### 2.2 Next.js Configuration
 
-Observed in [`next.config.mjs`](/Users/razak/China-Unique-Items/next.config.mjs):
+Observed in [`next.config.mjs`](next.config.mjs):
 
 - `cacheComponents: true`
-- custom `cacheLife.foreverish`
+- `partialPrefetching: true`
+- custom `cacheLife.foreverish` and `cacheLife.adminDashboard`
 - `reactCompiler: true`
-- experimental cached navigations enabled
+- server action bodies up to 4 MB
+- security headers, including a Content-Security-Policy
 - `allowedDevOrigins` contains a local IP for LAN access
 - browser logs are forwarded to terminal
 - images are `unoptimized: true`
-- remote images are allowed from `res.cloudinary.com`
+- remote images are allowed from Cloudinary and `googleusercontent.com`
 
 Implication:
 
-- the app relies on Next.js App Router caching APIs such as `cacheTag`, `cacheLife`, `revalidateTag`, and `revalidatePath`
+- the app relies on Next.js App Router caching APIs such as `cacheTag`, `cacheLife`, `updateTag`, `revalidateTag`, and `revalidatePath`
 - image optimization is delegated to Cloudinary transforms rather than the Next image optimizer
 
 ### 2.3 App Router Structure
 
 #### Root Layer
 
-Key files under [`src/app`](/Users/razak/China-Unique-Items/src/app):
+Key files under [`src/app`](src/app):
 
-- [`layout.js`](/Users/razak/China-Unique-Items/src/app/layout.js): root HTML shell, metadata, tracking script injection, toaster
-- [`loading.js`](/Users/razak/China-Unique-Items/src/app/loading.js): app-wide loading fallback
-- [`error.js`](/Users/razak/China-Unique-Items/src/app/error.js): route error boundary
-- [`global-error.js`](/Users/razak/China-Unique-Items/src/app/global-error.js): root error boundary
-- [`not-found.js`](/Users/razak/China-Unique-Items/src/app/not-found.js): global 404
-- [`actions.js`](/Users/razak/China-Unique-Items/src/app/actions.js): server actions
+- [`layout.js`](src/app/layout.js): root HTML shell, metadata, `AuthProvider`, visitor tracker, toaster
+- [`error.jsx`](src/app/error.jsx): route error boundary
+- [`global-error.js`](src/app/global-error.js): root error boundary
+- [`not-found.jsx`](src/app/not-found.jsx): global 404
+
+There are no `loading.js` files: each page owns its `<Suspense>` boundaries, with skeletons exported from the component files.
 
 #### Storefront Route Group
 
-Under [`src/app/(store)`](/Users/razak/China-Unique-Items/src/app/(store)):
+Under [`src/app/(store)`](src/app/(store)):
 
 - `/`
 - `/products`
 - `/products/[id]`
+- `/search`
+- `/categories`
+- `/cart`
 - `/checkout`
 - `/orders`
 - `/orders/[id]`
@@ -82,95 +90,117 @@ Under [`src/app/(store)`](/Users/razak/China-Unique-Items/src/app/(store)):
 - `/settings`
 - policy/info pages:
   - `/about-us`
+  - `/contact-us`
+  - `/faq`
   - `/privacy-policy`
   - `/refund-policy`
   - `/shipping-policy`
-- `/auth/signin`
+  - `/terms-of-service`
+  - `/[slug]` for custom pages and URL redirects
 
-Store layout is defined in [`src/app/(store)/layout.js`](/Users/razak/China-Unique-Items/src/app/(store)/layout.js). Provider nesting is:
+`/auth/signin` sits outside this group, in `src/app/auth/signin`.
 
-1. `AuthProvider`
+Store layout is defined in [`src/app/(store)/layout.js`](src/app/(store)/layout.js). Provider nesting is:
+
+1. `AuthProvider` (in the root layout)
 2. `CartProvider`
 3. `WishlistProvider`
-4. `TooltipProvider`
+4. [`StoreShell`](src/components/StoreShell.jsx), cached: loads categories and settings
 5. `LayoutWrapper`
 
 This is the main storefront runtime composition.
 
 #### Admin Route Tree
 
-Under [`src/app/admin`](/Users/razak/China-Unique-Items/src/app/admin):
+Under [`src/app/admin`](src/app/admin):
 
 - `/admin`
 - `/admin/login`
+- `/admin/live-traffic`
 - `/admin/products`
 - `/admin/products/add`
 - `/admin/products/edit/[id]`
 - `/admin/categories`
+- `/admin/vendors`
+- `/admin/reviews`
+- `/admin/restock-requests`
+- `/admin/top-performing-products`
 - `/admin/orders`
 - `/admin/orders/[id]`
-- `/admin/shipping`
-- `/admin/cover-photos`
-- `/admin/settings`
+- `/admin/abandoned-carts`
+- `/admin/invoices` (`new`, `[id]`, `[id]/edit`)
+- `/admin/payments`
 - `/admin/users`
-- `/admin/reviews`
+- `/admin/users/[id]`
+- `/admin/manual-customers`
+- `/admin/feedback`
+- `/admin/newsletter`
+- `/admin/notifications`
+- `/admin/marketing/...` (`campaigns`, `coupons`, `featured`, `limited-offers`, `social`)
+- `/admin/home-page`
+- `/admin/cover-photos`
+- `/admin/custom-pages`
+- `/admin/website/...` (`general`, `navigation`)
+- `/admin/store-setup`
+- `/admin/settings` (`payment`, `whatsapp`, `email`, `dark-mode`)
+- `/admin/shipping`
+- `/admin/roles/access`
 
 Admin layout:
 
-- [`src/app/admin/layout.js`](/Users/razak/China-Unique-Items/src/app/admin/layout.js) fetches session and renders [`AdminLayoutShell.jsx`](/Users/razak/China-Unique-Items/src/app/admin/AdminLayoutShell.jsx)
-- route protection is enforced primarily by [`src/proxy.js`](/Users/razak/China-Unique-Items/src/proxy.js)
-- some pages also call [`requireAdmin()`](/Users/razak/China-Unique-Items/src/lib/requireAdmin.js) server-side
+- [`src/app/admin/layout.js`](src/app/admin/layout.js) renders [`AdminShell.jsx`](src/components/admin/AdminShell.jsx), which fetches the session and renders [`AdminLayoutShell.jsx`](src/components/admin/AdminLayoutShell.jsx)
+- `/admin/login` is in `src/app/(admin-login)`, outside that frame
+- route protection starts in [`src/proxy.js`](src/proxy.js)
+- the feature components also call [`requireAdmin()`](src/features/user/user-guards.js) server-side, with the staff permission they need
 
 ### 2.4 Rendering Model
 
 The codebase uses:
 
-- server components for pages/layouts/data loading
+- synchronous pages/layouts that only compose
+- async server components in `src/features/<domain>/components` for data loading, each inside a page-owned `<Suspense>`
 - client components for forms, drawers, carts, wishlists, navigation, and admin interactivity
-- route handlers for HTTP endpoints
-- server actions for trusted write flows
+- route handlers for HTTP endpoints, mostly reads
+- server actions for write flows
 
 This follows the Next.js guidance that browser APIs such as `localStorage`, event handlers, and effects belong in client components, while DB reads/writes and secrets stay server-side.
 
 ### 2.5 Caching Strategy
 
-The shared data layer is [`src/lib/data.js`](/Users/razak/China-Unique-Items/src/lib/data.js). It centralizes read models such as:
+Reads live in `src/features/<domain>/<domain>-queries.js` (server-only), for example:
 
-- `getStoreSettings`
-- `getStoreCategories`
-- `getHomeSections`
-- `getProductsList`
-- `getProductBySlug`
-- `getRelatedProducts`
-- `getAdminProductsPage`
-- `getAdminOrdersPage`
-- `getAdminUsersPage`
-- `getAdminReviewsPage`
-- `getAdminDashboardData`
+- `getStoreSettings` in [`settings-queries.js`](src/features/settings/settings-queries.js)
+- `getStoreCategories` in [`category-queries.js`](src/features/category/category-queries.js)
+- `getStorefrontHomePage` in [`home-queries.js`](src/features/home/home-queries.js)
+- `getProductsList`, `getProductBySlug`, `getRelatedProducts`, `getAdminProductsPage` in [`product-queries.js`](src/features/product/product-queries.js)
+- `getAdminOrdersPage` in [`order-queries.js`](src/features/order/order-queries.js)
+- `getAdminUsersPage` in [`user-queries.js`](src/features/user/user-queries.js)
+- `getAdminReviewsPage` in [`review-queries.js`](src/features/review/review-queries.js)
+- `getAdminDashboardData` in [`dashboard-queries.js`](src/features/dashboard/dashboard-queries.js)
 
 Observed cache behaviors:
 
-- reads are memoized/tagged using Next cache APIs
-- writes invalidate tags via `revalidateTag(...)`
+- storefront reads use `'use cache'` with `cacheLife(...)` and `cacheTag(...)`
+- writes expire tags via `updateTag(...)` or `revalidateTag(...)`
 - some writes also call `revalidatePath(...)`
 
-Important cache tags visible in code:
+Cache tags are defined in each feature's `<domain>-cache.js`:
 
-- `settings`
-- `products`
-- `product-${slug}`
-- `home-sections`
+- `settings`, `custom-pages`
+- `categories`
+- `products`, `product-lists`, `feeds`, `product-${slug}`
+- `home-page-v3`, `home-page`, `home-sections`, `cover-photos`
+- `all-reviews`, `storefront-testimonials`, `reviews-${productId}`
 - `orders`
 - `admin-dashboard`
-- category/review-specific tags
 
 ## 3. Database Schema
 
-The app uses MongoDB collections via Mongoose models in [`src/models`](/Users/razak/China-Unique-Items/src/models).
+The app uses MongoDB collections via Mongoose models in [`src/models`](src/models).
 
 ### 3.1 `Product`
 
-Defined in [`Product.js`](/Users/razak/China-Unique-Items/src/models/Product.js)
+Defined in [`Product.js`](src/models/Product.js)
 
 Fields:
 
@@ -182,7 +212,7 @@ Fields:
 - `stockQuantity: Number`
 - `StockStatus: 'In Stock' | 'Out of Stock'`
 - `slug: String` unique
-- `isLive: Boolean`
+- `showOnStore: Boolean`
 - `discountPercentage: Number`
 - `isDiscounted: Boolean`
 - `discountedPrice: Number | null`
@@ -198,7 +228,7 @@ Relationships:
 
 ### 3.2 `Category`
 
-Defined in [`Category.js`](/Users/razak/China-Unique-Items/src/models/Category.js)
+Defined in [`Category.js`](src/models/Category.js)
 
 Fields:
 
@@ -218,7 +248,7 @@ Relationships:
 
 ### 3.3 `Order`
 
-Defined in [`Order.js`](/Users/razak/China-Unique-Items/src/models/Order.js)
+Defined in [`Order.js`](src/models/Order.js)
 
 Fields:
 
@@ -229,14 +259,14 @@ Fields:
 - `customerAddress: String`
 - `customerCity: String`
 - `landmark: String`
-- `paymentStatus: 'COD' | 'Online'`
+- `paymentMethod`, `paymentStatus`: values in [`order-payment.js`](src/features/order/order-payment.js)
 - `weight: Number`
 - `manualCodAmount: Number`
 - `itemType: String`
 - `orderQuantity: Number`
 - `items: [{ productId, name, price, quantity, image, isReviewed }]`
 - `totalAmount: Number`
-- `status: 'Confirmed' | 'In Process' | 'Delivered' | 'Returned'`
+- `status: 'Order Confirmed' | 'In Process' | 'Packed' | 'Shipped' | 'Out For Delivery' | 'Delivered' | 'Returned'`
 - `courierName: String`
 - `trackingNumber: String`
 - `notes: String`
@@ -251,7 +281,7 @@ Relationships:
 
 ### 3.4 `User`
 
-Defined in [`User.js`](/Users/razak/China-Unique-Items/src/models/User.js)
+Defined in [`User.js`](src/models/User.js)
 
 Fields:
 
@@ -275,7 +305,7 @@ Relationships:
 
 ### 3.5 `Review`
 
-Defined in [`Review.js`](/Users/razak/China-Unique-Items/src/models/Review.js)
+Defined in [`Review.js`](src/models/Review.js)
 
 Fields:
 
@@ -284,12 +314,14 @@ Fields:
 - `userName: String`
 - `rating: Number (1-5)`
 - `comment: String`
-- `isApproved: Boolean`
+- `status: 'Pending' | 'Approved' | 'Rejected'`
+- `isApproved: Boolean` (legacy)
+- `showOnHome: Boolean`
 - timestamps
 
 ### 3.6 `Settings`
 
-Defined in [`Settings.js`](/Users/razak/China-Unique-Items/src/models/Settings.js)
+Defined in [`Settings.js`](src/models/Settings.js)
 
 Singleton document keyed by `singletonKey = 'site-settings'`
 
@@ -319,11 +351,12 @@ Fields:
   - `announcementBarText`
 - admin control:
   - `adminEmails: String[]`
+  - `staffMembers: [{ name, email, role, permissions, status }]`
 - timestamps
 
 ### 3.7 `CoverPhoto`
 
-Defined in [`CoverPhoto.js`](/Users/razak/China-Unique-Items/src/models/CoverPhoto.js)
+Defined in [`CoverPhoto.js`](src/models/CoverPhoto.js)
 
 Singleton document keyed by `singletonKey = 'home-cover-photos'`
 
@@ -338,7 +371,7 @@ Fields:
 
 ### 3.8 `Notification`
 
-Defined in [`Notification.js`](/Users/razak/China-Unique-Items/src/models/Notification.js)
+Defined in [`Notification.js`](src/models/Notification.js)
 
 Fields:
 
@@ -353,7 +386,7 @@ Used for admin notification center.
 
 ### 3.9 `OrderLog`
 
-Defined in [`OrderLog.js`](/Users/razak/China-Unique-Items/src/models/OrderLog.js)
+Defined in [`OrderLog.js`](src/models/OrderLog.js)
 
 Fields:
 
@@ -366,11 +399,15 @@ Fields:
 - `adminEmail`
 - timestamps
 
+### 3.10 Other Models
+
+`AbandonedCart`, `Counter`, `Coupon`, `DailyTraffic`, `Feedback`, `HomePage`, `Invoice`, `ManualCustomer`, `NewsletterSubscriber`, `Payment`, `StockRequest` and `Vendor` are described in [`docs/API-Routes-and-Models.md`](docs/API-Routes-and-Models.md).
+
 ## 4. Authentication & Session Management
 
 ### 4.1 Provider Setup
 
-Configured in [`src/lib/auth.js`](/Users/razak/China-Unique-Items/src/lib/auth.js)
+Configured in [`src/features/user/user-auth.js`](src/features/user/user-auth.js)
 
 Providers:
 
@@ -383,18 +420,19 @@ When a user signs in with Google:
 
 1. `signIn` callback runs
 2. MongoDB connection is opened
-3. email is normalized via [`normalizeEmail`](C:/Users/razak/China-Unique-Items/src/lib/admin.js)
+3. email is normalized via [`normalizeEmail`](src/features/user/user-admin-emails.js)
 4. existing user is checked
 5. if `disabled === true`, sign-in is blocked
 6. `User` document is upserted with name/image/email
-7. if this is a first-time user, a `Notification` document is created for admins
+7. guest orders placed in the same browser with that email are claimed
+8. if this is a first-time user, a `Notification` document is created for admins
 
 ### 4.3 Admin Credentials Flow
 
 Credentials provider is intended for admin login:
 
 - email must match env-configured admin email(s)
-- password must match `ADMIN_PASSWORD`
+- password must match the bcrypt hash in `ADMIN_PASSWORD_HASH`
 - returned session user is synthetic (`Raza Admin`)
 
 ### 4.4 JWT Callback
@@ -404,7 +442,7 @@ The JWT callback performs:
 - email normalization
 - admin resolution from:
   - env admin list
-  - dynamic `Settings.adminEmails`
+  - dynamic `Settings.adminEmails` and `Settings.staffMembers` (with their permissions)
 - strict session validation against DB:
   - if user disabled, JWT is invalidated
   - if `forceLogoutAt` is newer than token `iat`, JWT is invalidated
@@ -414,21 +452,25 @@ The JWT callback performs:
 Session callback:
 
 - copies normalized email into session
-- adds custom `session.user.isAdmin`
+- adds custom `session.user.isAdmin` and `session.user.permissions`
 
 ### 4.6 Provider Wiring in React
 
-Client session context is mounted via [`AuthProvider.jsx`](/Users/razak/China-Unique-Items/src/components/AuthProvider.jsx), which is a thin `SessionProvider` wrapper.
+Client session context is mounted via [`AuthProvider.jsx`](src/components/AuthProvider.jsx), which is a thin `SessionProvider` wrapper.
 
 ### 4.7 Route Protection
 
 Two protection layers are in use:
 
-- [`src/proxy.js`](/Users/razak/China-Unique-Items/src/proxy.js)
+- [`src/proxy.js`](src/proxy.js)
   - redirects unauthenticated/non-admin users away from `/admin`
-  - redirects unauthenticated users away from `/orders`
-- [`requireAdmin()`](/Users/razak/China-Unique-Items/src/lib/requireAdmin.js)
-  - server-side redirect to `/admin/login`
+  - answers `401` on `/api/admin/*` for non-admins
+  - rate-limits sensitive public APIs and returns a real 404 for unknown store URLs
+- [`user-guards.js`](src/features/user/user-guards.js)
+  - `requireAdmin({ permission })`: server-side redirect to `/admin/login`, or to `/admin` without the permission
+  - `requireApiAdmin({ permission })`: `401`/`403` JSON for route handlers and server actions
+
+Staff permissions are resolved in [`user-permissions.js`](src/features/user/user-permissions.js), role presets are in [`user-staff-roles.js`](src/features/user/user-staff-roles.js). Only the owner (emails in `ADMIN_EMAIL` / `ADMIN_EMAILS`) may manage admin emails and staff.
 
 ## 5. Backend & API Logic
 
@@ -436,28 +478,37 @@ Two protection layers are in use:
 
 The backend is split across:
 
-- route handlers in [`src/app/api`](/Users/razak/China-Unique-Items/src/app/api)
-- server actions in [`actions.js`](/Users/razak/China-Unique-Items/src/app/actions.js)
-- data read layer in [`src/lib/data.js`](/Users/razak/China-Unique-Items/src/lib/data.js)
-- low-level helpers:
-  - [`mongooseConnect.js`](/Users/razak/China-Unique-Items/src/lib/mongooseConnect.js)
-  - [`auth.js`](/Users/razak/China-Unique-Items/src/lib/auth.js)
-  - [`trackingServer.js`](/Users/razak/China-Unique-Items/src/lib/trackingServer.js)
+- route handlers in [`src/app/api`](src/app/api)
+- server actions in `src/features/<domain>/<domain>-actions.js`
+- data reads in `src/features/<domain>/<domain>-queries.js`
+- domain helpers next to them, for example:
+  - [`order-fulfillment.js`](src/features/order/order-fulfillment.js), [`order-inventory.js`](src/features/order/order-inventory.js)
+  - [`user-auth.js`](src/features/user/user-auth.js)
+  - [`analytics-server-tracking.js`](src/features/analytics/analytics-server-tracking.js)
+- shared helpers in `src/lib`, such as [`mongooseConnect.js`](src/lib/mongooseConnect.js)
 
 ### 5.2 Server Actions
 
-Defined in [`src/app/actions.js`](/Users/razak/China-Unique-Items/src/app/actions.js)
+Components call these directly. They return `{ success, ... }` or `{ success: false, error }`; the coupon actions, `linkOrdersAction` and `trackGuestOrderAction` use `message` instead of `error`. Access per action is listed in [`docs/API-Routes-and-Models.md`](docs/API-Routes-and-Models.md).
 
-- `toggleProductLiveAction(productId, nextValue)`
-- `deleteProductAction(productId)`
-- `setProductDiscountAction(productId, discountPercentage)`
-- `saveStoreSettingsAction(nextSettings)`
-- `submitOrderAction(input)`
-- `getLastOrderDetailsAction()`
-- `linkOrdersAction(phone)`
-- `updateOrderAction(id, updates)`
+| Feature | File | Actions |
+| --- | --- | --- |
+| cart | [`cart-actions.js`](src/features/cart/cart-actions.js) | `updateAbandonedCartStatusAction` |
+| category | [`category-actions.js`](src/features/category/category-actions.js) | `createCategoryAction`, `updateCategoryAction`, `reorderCategoriesAction`, `deleteCategoryAction` |
+| coupon | [`coupon-actions.js`](src/features/coupon/coupon-actions.js) | `validateCouponAction`, `createCouponAction`, `updateCouponAction`, `deleteCouponAction` |
+| feedback | [`feedback-actions.js`](src/features/feedback/feedback-actions.js) | `submitFeedbackAction`, `updateFeedbackStatusAction`, `deleteFeedbackAction` |
+| home | [`home-actions.js`](src/features/home/home-actions.js) | `updateHomePageAction`, `updateCoverPhotosAction` |
+| invoice | [`invoice-actions.js`](src/features/invoice/invoice-actions.js) | create, update, status, trash and bulk actions for invoices, `recordPaymentAction`, manual customer CRUD |
+| newsletter | [`newsletter-actions.js`](src/features/newsletter/newsletter-actions.js) | `subscribeToNewsletterAction`, `removeNewsletterSubscriberAction` |
+| notification | [`notification-actions.js`](src/features/notification/notification-actions.js) | `markNotificationsReadAction`, `sendTestNotificationAction` |
+| order | [`order-actions.js`](src/features/order/order-actions.js) | `submitOrderAction`, `getLastOrderDetailsAction`, `linkOrdersAction`, `trackGuestOrderAction`, `createDraftOrderAction`, `updateOrderAction`, `bulkUpdateOrderStatusAction`, trash, courier, payment, refund and note actions |
+| product | [`product-actions.js`](src/features/product/product-actions.js) | `createProductAction`, `updateProductAction`, `patchProductAction`, `deleteProductAction`, `toggleProductLiveAction`, bulk, featured, limited offer, restock, SEO and wishlist actions |
+| review | [`review-actions.js`](src/features/review/review-actions.js) | `submitReviewAction`, `submitOrderReviewsAction`, `updateReviewAction` |
+| settings | [`settings-actions.js`](src/features/settings/settings-actions.js) | `updateStoreSettingsAction` |
+| user | [`user-actions.js`](src/features/user/user-actions.js) | `updateUserSettingsAction`, `updateUserAccessAction`, `addAdminEmailAction`, `removeAdminEmailAction`, `saveStaffMemberAction`, `updateStaffMemberAction`, `removeStaffMemberAction` |
+| vendor | [`vendor-actions.js`](src/features/vendor/vendor-actions.js) | `createVendorAction`, `updateVendorAction`, `deleteVendorAction`, `linkVendorProductAction`, `unlinkVendorProductAction` |
 
-These actions are used for trusted write flows from the admin UI and checkout flow, and they handle revalidation after mutations.
+Each action checks access itself and handles revalidation after the mutation.
 
 ### 5.3 API Endpoints
 
@@ -467,73 +518,85 @@ These actions are used for trusted write flows from the admin UI and checkout fl
 | --- | --- | --- | --- |
 | `/api/auth/[...nextauth]` | `GET`, `POST` | public | NextAuth entrypoint |
 
-#### Catalog & Product Management
+#### Catalog
 
 | Route | Methods | Auth | Purpose |
 | --- | --- | --- | --- |
-| `/api/products` | `GET` | public | list products |
-| `/api/products` | `POST` | admin | create product |
-| `/api/products/[id]` | `GET` | public | fetch one product by DB id |
-| `/api/products/[id]` | `PUT` | admin | full product update |
-| `/api/products/[id]` | `PATCH` | admin | stock toggle, marketing flags, discount patch |
+| `/api/products` | `GET` | public | list products (admins also get hidden ones) |
+| `/api/products/[id]` | `GET` | public | fetch one product |
 | `/api/categories` | `GET` | public | list categories |
-| `/api/categories` | `POST` | admin | create category |
-| `/api/categories` | `PUT` | admin | bulk sort order update |
-| `/api/categories` | `DELETE` | admin | delete category |
-| `/api/categories/[id]` | `PATCH` | admin | edit category fields |
+| `/api/categories/[id]/products` | `GET` | admin | products for the category showcase picker |
 | `/api/search-products` | `GET` | public | live product search suggestions |
+| `/api/store-path` | `GET` | public | tells the proxy whether a store URL exists |
+| `/api/store-path/products` | `GET` | public | all product slugs, for the proxy |
 
 #### Store Settings & CMS
 
 | Route | Methods | Auth | Purpose |
 | --- | --- | --- | --- |
 | `/api/settings` | `GET` | public | read sanitized store settings |
-| `/api/settings` | `PUT` | admin | update settings singleton |
-| `/api/settings/admins` | `GET` | admin | list dynamic admin emails |
-| `/api/settings/admins` | `POST` | admin | add admin email |
-| `/api/settings/admins` | `DELETE` | admin | remove admin email |
+| `/api/home-page` | `GET` | public | read the homepage sections |
 | `/api/cover-photos` | `GET` | public | read homepage hero slides |
-| `/api/cover-photos` | `PUT` | admin | update hero slide set |
 
 #### Orders, Users, Reviews
 
 | Route | Methods | Auth | Purpose |
 | --- | --- | --- | --- |
-| `/api/orders` | `GET` | session user | fetch user-linked orders |
-| `/api/orders` | `POST` | public | create order |
 | `/api/user/settings` | `GET` | session user | fetch current user profile |
-| `/api/user/settings` | `PATCH` | session user | update current user profile |
 | `/api/reviews` | `GET` | public | list reviews for a product |
-| `/api/reviews` | `POST` | session user | create single review |
-| `/api/reviews/bulk` | `POST` | session user | submit multiple reviews from order |
 | `/api/reviews/check-permission` | `GET` | optional session | determine if user can review a product |
-| `/api/reviews/[id]` | `DELETE` | admin | delete review by id |
 | `/api/wishlist` | `GET` | session user | read DB-backed wishlist |
-| `/api/wishlist` | `POST` | session user | add product to wishlist |
-| `/api/wishlist` | `PUT` | session user | merge guest wishlist IDs into DB |
-| `/api/wishlist` | `DELETE` | session user | remove wishlist item |
+| `/api/cart/sync` | `POST` | public | save the checkout cart as an abandoned cart |
+| `/api/courier/track` | `GET` | public | live parcel tracking |
 
 #### Admin APIs
 
 | Route | Methods | Auth | Purpose |
 | --- | --- | --- | --- |
 | `/api/admin/dashboard` | `GET` | admin | dashboard stats JSON |
+| `/api/admin/chart` | `GET` | admin | orders/revenue chart data |
+| `/api/admin/reports/sales` | `GET` | admin | sales report (CSV or JSON) |
+| `/api/admin/traffic/history` | `GET` | admin | visitor history |
 | `/api/admin/notifications` | `GET` | admin | list notifications |
-| `/api/admin/notifications` | `PATCH` | admin | mark notifications read |
+| `/api/admin/products/catalog` | `GET` | admin | product search in admin pickers |
+| `/api/admin/products/bulk-import` | `POST` | admin | import products from a file |
+| `/api/admin/marketing/limited-offers` | `GET` | admin | limited offers and matching products |
+| `/api/admin/coupons/[id]` | `GET` | admin | one coupon |
+| `/api/admin/orders` | `GET` | admin | paginated order list |
 | `/api/admin/orders/[id]` | `PATCH` | admin | update order status/tracking/COD metadata and log change |
-| `/api/admin/reviews` | `GET` | admin | list reviews for admin table |
-| `/api/admin/reviews` | `DELETE` | admin | delete review by query id |
-| `/api/admin/users` | `GET` | admin | list registered users/customer rollups |
-| `/api/admin/users/[id]` | `PATCH` | admin | disable/enable user or force logout |
+| `/api/admin/courier/search-portal` | `GET` | admin | search bookings in the NOC portal |
+| `/api/admin/courier/print-slips` | `GET` | admin | open courier slips |
+| `/api/admin/courier/sync-status` | `POST` | admin | refresh courier status |
+| `/api/admin/courier/sync-sheet` | `POST` | admin | import a NOC sheet |
+| `/api/admin/courier/cancel` | `POST` | admin | cancel a courier booking |
+| `/api/admin/abandoned-carts` | `GET` | admin | abandoned carts |
+| `/api/admin/invoices` | `GET` | admin | invoice list |
+| `/api/admin/invoices/[id]` | `GET` | admin | one invoice |
+| `/api/admin/invoices/next-number` | `GET` | admin | take the next invoice number |
+| `/api/admin/payments` | `GET` | admin | payments received |
+| `/api/admin/manual-customers` | `GET` | admin | manual customer list |
+| `/api/admin/manual-customers/search` | `GET` | admin | manual customer search |
+| `/api/admin/reviews` | `GET` | admin | latest reviews |
+| `/api/admin/users` | `GET` | admin | list recent users |
+| `/api/admin/users/[id]/orders` | `GET` | admin | orders of a customer |
+| `/api/admin/vendors` | `GET` | admin | vendor list |
+| `/api/admin/vendors/search` | `GET` | admin | search products by vendor details |
+| `/api/admin/vendors/[id]/products` | `GET` | admin | products of a vendor |
+| `/api/admin/feedback` | `GET`, `DELETE` | admin | list feedback, bulk delete |
 
 #### Media, Feeds, Integrations
 
 | Route | Methods | Auth | Purpose |
 | --- | --- | --- | --- |
-| `/api/cloudinary-sign` | `GET` | public or trusted frontend | return Cloudinary signature params |
-| `/api/images/placeholder` | `POST` | public/server-assisted | generate blur placeholder |
-| `/api/feeds/catalog` | `GET` | public | product catalog feed |
-| `/api/tracking/meta` | `POST` | mixed | Meta CAPI dispatch endpoint |
+| `/api/cloudinary-sign` | `GET` | session, most folders admin | return Cloudinary signature params |
+| `/api/cloudinary-upload` | `POST` | session, most folders admin | server-side upload fallback |
+| `/api/images/placeholder` | `POST` | admin | generate blur placeholder |
+| `/api/feeds/catalog` | `GET` | public | product catalog feed (JSON) |
+| `/api/feeds/catalog.xml` | `GET` | public | product catalog feed (XML) |
+| `/api/google-feed` | `GET` | public | Google product feed |
+| `/api/tracking/meta` | `POST` | public | Meta CAPI dispatch endpoint |
+| `/api/geo` | `GET`, `POST` | public | visitor location, `POST` records the visit |
+| `/api/pusher/auth` | `POST` | mixed | Pusher channel authorisation |
 | `/facebook-feed.xml` | `GET` | public | XML feed route |
 
 ### 5.4 Validation & Error Handling Patterns
@@ -542,11 +605,12 @@ Observed patterns across routes and actions:
 
 - auth checks:
   - `getServerSession(authOptions)`
-  - `session.user.isAdmin`
-  - `requireAdmin()`
+  - `requireAdmin()`, `requireApiAdmin()`
+  - `hasPermission(session, permission)`
 - DB guard:
   - `await mongooseConnect()`
 - input validation:
+  - Zod schemas in [`validation.js`](src/lib/validation.js) for orders, reviews and profiles
   - explicit presence checks
   - enum guards
   - numeric coercion with `Number(...)`
@@ -555,12 +619,16 @@ Observed patterns across routes and actions:
   - phone normalization/fuzzy regex matching
 - error responses:
   - `401` unauthorized
+  - `403` missing staff permission
   - `400` bad input
   - `404` missing resource
+  - `429` too many requests
   - `500` unexpected server failure
+  - server actions return `{ success: false, error }` instead
 - optimistic UI rollback:
   - wishlist client logic
 - cache invalidation after writes:
+  - `updateTag`
   - `revalidateTag`
   - `revalidatePath`
 
@@ -568,16 +636,16 @@ Observed patterns across routes and actions:
 
 Primary files:
 
-- [`src/lib/trackingServer.js`](/Users/razak/China-Unique-Items/src/lib/trackingServer.js)
-- [`src/app/api/tracking/meta/route.js`](/Users/razak/China-Unique-Items/src/app/api/tracking/meta/route.js)
-- [`src/lib/clientTracking.js`](/Users/razak/China-Unique-Items/src/lib/clientTracking.js)
+- [`src/features/analytics/analytics-server-tracking.js`](src/features/analytics/analytics-server-tracking.js)
+- [`src/app/api/tracking/meta/route.js`](src/app/api/tracking/meta/route.js)
+- [`src/features/analytics/analytics-client-tracking.js`](src/features/analytics/analytics-client-tracking.js)
 
 #### Settings dependency
 
 Tracking only runs if:
 
 - `trackingEnabled === true`
-- Meta settings exist:
+- Meta settings exist (environment variables take precedence):
   - `facebookPixelId`
   - `facebookConversionsApiToken`
 
@@ -630,29 +698,28 @@ Purchase also has a dedicated server dispatch in `sendPurchaseTrackingEvents(...
 
 ### 5.6 TikTok Tracking
 
-`trackingServer.js` also includes TikTok server event dispatch for purchase:
+`analytics-server-tracking.js` also includes TikTok server event dispatch for purchase:
 
 - uses `tiktokPixelId`
 - uses `tiktokAccessToken`
 - sends to TikTok business API
 
-Browser TikTok script bootstrap is injected in [`TrackingScripts.jsx`](/Users/razak/China-Unique-Items/src/components/TrackingScripts.jsx).
+Browser TikTok script bootstrap is injected in [`TrackingScripts.jsx`](src/features/analytics/components/TrackingScripts.jsx).
 
 ## 6. Frontend & UX Architecture
 
 ### 6.1 Global Providers & Data Flow
 
-Storefront provider tree from [`src/app/(store)/layout.js`](/Users/razak/China-Unique-Items/src/app/(store)/layout.js):
+Storefront provider tree from [`src/app/layout.js`](src/app/layout.js) and [`src/app/(store)/layout.js`](src/app/(store)/layout.js):
 
 1. `SessionProvider`
 2. `CartProvider`
 3. `WishlistProvider`
-4. `TooltipProvider`
-5. layout shell with navbar/footer/cart drawer/floating WhatsApp
+4. `StoreShell` with navbar/footer/cart drawer
 
 ### 6.2 Cart State
 
-Defined in [`src/context/CartContext.jsx`](/Users/razak/China-Unique-Items/src/context/CartContext.jsx)
+Defined in [`src/features/cart/providers/CartContext.jsx`](src/features/cart/providers/CartContext.jsx)
 
 State:
 
@@ -664,13 +731,14 @@ State:
 
 Persistence:
 
-- stored in `localStorage` key `kifayatly_cart_v2`
+- stored in `localStorage` key `china_unique_items_cart_v2`
 
 Core actions:
 
 - `addToCart`
 - `removeFromCart`
 - `updateQuantity`
+- `replaceCart`
 - `clearCart`
 - `openCart`
 - `openSidebar`
@@ -678,11 +746,11 @@ Core actions:
 
 Cross-system effect:
 
-- `addToCart()` now triggers `AddToCart` browser + CAPI tracking through [`trackAddToCartEvent`](C:/Users/razak/China-Unique-Items/src/lib/clientTracking.js)
+- `addToCart()` now triggers `AddToCart` browser + CAPI tracking through [`trackAddToCartEvent`](src/features/analytics/analytics-client-tracking.js)
 
 ### 6.3 Wishlist State
 
-Defined in [`src/context/WishlistContext.jsx`](/Users/razak/China-Unique-Items/src/context/WishlistContext.jsx)
+Defined in [`src/features/product/providers/WishlistContext.jsx`](src/features/product/providers/WishlistContext.jsx), as a small store read with `useSyncExternalStore`
 
 State:
 
@@ -695,19 +763,18 @@ Persistence model:
 
 - guest IDs stored in `china_unique_guest_wishlist`
 - guest item snapshots stored in `china_unique_guest_wishlist_items`
-- signed-in users sync against `/api/wishlist`
+- signed-in users load from `/api/wishlist` and change it with `addToWishlistAction` / `removeFromWishlistAction`
 
 Hydration behavior:
 
-- initial render starts empty/loading
-- guest snapshot is loaded in `useEffect`
+- the server snapshot is empty
+- the guest snapshot is read from `localStorage` in the browser
 - this avoids SSR/client mismatch
 
 Auth behavior:
 
 - guests can persist locally
-- auth modal is shown on guest interaction entry points
-- on sign-in, guest IDs are merged into DB via `PUT /api/wishlist`
+- on sign-in, guest IDs are merged into DB via `mergeWishlistAction`
 
 ### 6.4 User Profile State
 
@@ -716,7 +783,7 @@ No global user profile store exists.
 Profile data flows through:
 
 - `next-auth` session
-- `/api/user/settings`
+- `/api/user/settings` (read) and `updateUserSettingsAction` (write)
 - checkout/order linking actions
 
 The user profile is therefore server-backed and fetched on demand rather than maintained in a dedicated global context.
@@ -727,9 +794,8 @@ The user profile is therefore server-backed and fetched on demand rather than ma
 
 - navbar
 - page content slot
-- footer
-- floating WhatsApp button
-- cart drawer
+- footer, with the newsletter form on the homepage
+- cart drawer, loaded on demand through `StoreDeferredChrome.jsx`
 
 Dynamic settings consumed there:
 
@@ -751,16 +817,14 @@ Observed responsive rules:
 
 #### Cart Drawer
 
-In [`CartDrawer.jsx`](/Users/razak/China-Unique-Items/src/components/CartDrawer.jsx):
+In [`CartDrawer.jsx`](src/features/cart/components/CartDrawer.jsx):
 
 - mobile default:
-  - `w-screen`
+  - `w-full`
   - `min-w-0`
   - `max-w-none`
 - desktop from `md`:
-  - `md:w-[min(70vw,28rem)]`
-  - `md:min-w-[18rem]`
-  - `md:max-w-[28rem]`
+  - `25vw`, at least `400px`
 
 Result:
 
@@ -769,36 +833,28 @@ Result:
 
 #### Mobile Menu / Sidebar
 
-In [`Navbar.jsx`](/Users/razak/China-Unique-Items/src/components/Navbar.jsx):
+In [`NavbarMobileMenu.jsx`](src/components/NavbarMobileMenu.jsx):
 
 - mobile default:
-  - `w-screen`
-  - `max-w-none`
-- desktop from `md`:
-  - `md:w-[min(76vw,22rem)]`
-  - `md:min-w-[16rem]`
-  - `md:max-w-[22rem]`
-
-Result:
-
-- below `768px`, side menu is full-screen width
-- `768px+`, menu becomes a smaller drawer
+  - `w-[85vw]`
+  - `max-w-sm`
+- from `sm`: `22rem`
+- from `md`: `md:w-[min(76vw,22rem)]`
 
 #### Product Grid
 
-In [`src/app/(store)/products/page.js`](/Users/razak/China-Unique-Items/src/app/(store)/products/page.js):
+In [`ProductsInfiniteGrid.jsx`](src/features/product/components/ProductsInfiniteGrid.jsx), default view:
 
 - mobile: `grid-cols-2`
-- tablet: `md:grid-cols-3`
+- tablet: `sm:grid-cols-3`
 - desktop: `lg:grid-cols-4`
 
 #### Hero Assets
 
-In [`HeroSlider.jsx`](/Users/razak/China-Unique-Items/src/components/HeroSlider.jsx):
+In [`HeroSlider.jsx`](src/features/home/components/HeroSlider.jsx):
 
 - `<768`: mobile asset
-- `768-1023`: tablet asset
-- `1024+`: desktop asset
+- `768+`: desktop asset
 
 ### 6.7 Animation Engine
 
@@ -806,7 +862,7 @@ There is no Framer Motion in the current implementation.
 
 The animation system is CSS-first and component-local:
 
-- custom keyframes in [`globals.css`](/Users/razak/China-Unique-Items/src/app/globals.css)
+- custom keyframes in [`theme.css`](src/app/theme.css)
 - `tw-animate-css`
 - Base UI dialog/sheet transition data attributes
 - CSS transitions using carefully scoped properties
@@ -815,7 +871,6 @@ Important animation patterns:
 
 - hero slider fade transitions:
   - `.hero-fade-slide`
-  - `hero-fade-in`, `hero-fade-out`
 - cart item removal:
   - grid row collapse
   - opacity fade
@@ -832,8 +887,7 @@ Important animation patterns:
   - custom keyframes
 - announcement marquee:
   - infinite CSS transform loop
-- route feedback:
-  - `nextjs-toploader`
+- page content fades in after its skeleton (`store-fade`)
 
 Performance-oriented choices:
 
@@ -847,7 +901,7 @@ Performance-oriented choices:
 Search occurs in multiple surfaces:
 
 - navbar search
-- home mobile search
+- mobile search overlay
 - products page toolbar
 
 Patterns:
@@ -861,30 +915,29 @@ Patterns:
 
 Key storefront components:
 
-- [`HeroSlider.jsx`](/Users/razak/China-Unique-Items/src/components/HeroSlider.jsx)
-- [`CategoryIconCarousel.jsx`](/Users/razak/China-Unique-Items/src/components/CategoryIconCarousel.jsx)
-- [`CategoryProductSlider.jsx`](/Users/razak/China-Unique-Items/src/components/CategoryProductSlider.jsx)
-- [`ProductCard.jsx`](/Users/razak/China-Unique-Items/src/components/ProductCard.jsx)
-- [`ProductActions.jsx`](/Users/razak/China-Unique-Items/src/components/ProductActions.jsx)
-- [`ProductGallery.jsx`](/Users/razak/China-Unique-Items/src/components/ProductGallery.jsx)
-- [`ProductReviewsClient.jsx`](/Users/razak/China-Unique-Items/src/components/ProductReviewsClient.jsx)
+- [`HeroSlider.jsx`](src/features/home/components/HeroSlider.jsx)
+- [`HomeCategoriesGrid.jsx`](src/features/home/components/HomeCategoriesGrid.jsx)
+- [`CategoryProductSlider.jsx`](src/features/category/components/CategoryProductSlider.jsx)
+- [`ProductCard.jsx`](src/features/product/components/ProductCard.jsx)
+- [`ProductActions.jsx`](src/features/product/components/ProductActions.jsx)
+- [`ProductGallery.jsx`](src/features/product/components/ProductGallery.jsx)
+- [`ProductReviewsClient.jsx`](src/features/review/components/ProductReviewsClient.jsx)
 
 ## 7. Admin Engine & CMS
 
 ### 7.1 Admin Shell
 
-[`AdminLayoutShell.jsx`](/Users/razak/China-Unique-Items/src/app/admin/AdminLayoutShell.jsx) provides:
+[`AdminLayoutShell.jsx`](src/components/admin/AdminLayoutShell.jsx) provides:
 
 - sticky top bar
 - desktop sidebar
 - mobile admin sheet navigation
 - notification center
 - user avatar/dropdown
-- top loader
 
 ### 7.2 Dashboard
 
-Dashboard page at [`src/app/admin/page.js`](/Users/razak/China-Unique-Items/src/app/admin/page.js)
+Dashboard page at [`src/app/admin/page.js`](src/app/admin/page.js), built from widgets in [`src/features/dashboard/components/admin`](src/features/dashboard/components/admin) that load independently
 
 Capabilities:
 
@@ -962,9 +1015,11 @@ Admin cover photos page manages homepage hero slides:
 - alt text
 - ordering
 
+The homepage sections themselves are edited on `/admin/home-page`.
+
 ### 7.8 Settings CMS
 
-Admin settings page manages:
+The admin settings pages (`/admin/settings`, `/admin/store-setup`, `/admin/website/*`, `/admin/marketing/social`, `/admin/roles/access`) manage:
 
 - store identity
 - support email
@@ -978,7 +1033,7 @@ Admin settings page manages:
 - Meta Test Event code
 - TikTok pixel/access token
 - announcement bar toggle/text
-- dynamic admin emails
+- dynamic admin emails and staff members (owner only)
 
 ### 7.9 Users Management
 
@@ -1000,8 +1055,14 @@ Admin review tooling supports:
 - list reviews
 - search
 - summary metrics
+- approve or reject reviews
+- feature up to 10 reviews on the homepage
 - delete reviews
 - deep-link highlighting
+
+### 7.11 Newsletter
+
+`/admin/newsletter` lists the addresses collected by the homepage form (newest first) and lets staff with `viewCustomers` remove them.
 
 ## 8. Deployment, Environment, and Security
 
@@ -1016,11 +1077,17 @@ Observed from code references:
 - `GOOGLE_CLIENT_SECRET`
 - `ADMIN_EMAIL`
 - `ADMIN_EMAILS`
-- `ADMIN_PASSWORD`
+- `ADMIN_PASSWORD_HASH`
 - `CLOUDINARY_CLOUD_NAME`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
 - `RESEND_API_KEY`
+- `EMAIL_FROM`
+- `GEMINI_API_KEY`
+- `PUSHER_APP_ID`, `PUSHER_SECRET`, `NEXT_PUBLIC_PUSHER_KEY`, `NEXT_PUBLIC_PUSHER_CLUSTER`
+- `NOC_PORTAL_1_USERNAME`, `NOC_PORTAL_1_PASSWORD`, `NOC_PORTAL_1_SIGNATURE` (and `NOC_PORTAL_2_*`)
+- `META_CONVERSIONS_API_ACCESS_TOKEN`, `META_PIXEL_ID`
+- `NEXT_PUBLIC_SITE_URL`
 
 ### 8.2 Vercel / Hosting Posture
 
@@ -1028,7 +1095,7 @@ Observed indicators:
 
 - no `vercel.json` present
 - project is fully compatible with Vercel’s default Next.js deployment flow
-- root metadata defaults reference `https://china-unique-items.vercel.app`
+- root metadata references `https://www.chinauniquestore.com`
 
 Current deployment assumption:
 
@@ -1040,7 +1107,10 @@ Current deployment assumption:
 Implemented:
 
 - admin route guarding via `proxy.js`
-- session-based admin authorization
+- session-based admin authorization with staff permissions
+- security headers and CSP in `next.config.mjs`
+- rate limiting on public APIs and actions (in memory, per server instance)
+- Zod schemas for customer input
 - disabled-user sign-in blocking
 - forced logout via JWT invalidation
 - server-side secret usage for:
@@ -1054,11 +1124,7 @@ Implemented:
 
 Not observed in repository config:
 
-- custom security headers in `next.config.mjs`
-- CSP configuration
-- rate limiting
-- CSRF customization beyond NextAuth defaults
-- explicit input schema library such as Zod
+- CSRF customization beyond NextAuth and Server Action defaults
 - formal audit logging outside order logs
 
 ### 8.4 Media & Upload Security
@@ -1067,7 +1133,7 @@ Cloudinary signing route exists:
 
 - `/api/cloudinary-sign`
 
-This implies uploads are intended to use signed parameters rather than fully public unsigned upload presets.
+Uploads use signed parameters rather than public unsigned upload presets. Allowed folders are listed in [`cloudinaryFolders.js`](src/lib/cloudinaryFolders.js): customers may only upload review images.
 
 ## 9. Version Control & Workflow
 
@@ -1099,7 +1165,7 @@ For long-term maintainability, the current codebase would benefit from:
 
 ### 10.1 Strengths
 
-- single shared data access layer
+- one folder per domain, with reads, writes and cache tags side by side
 - clear storefront/admin separation
 - MongoDB schemas are easy to extend
 - provider stack is now stable
@@ -1109,19 +1175,17 @@ For long-term maintainability, the current codebase would benefit from:
 
 ### 10.2 Current Tradeoffs
 
-- business logic is split between route handlers, server actions, and client-side fetches
-- validation is mostly manual instead of schema-driven
-- some admin APIs and server actions overlap in responsibility
+- admin validation is mostly manual instead of schema-driven
+- a few writes still use route handlers (uploads, imports, courier sync, `PATCH /api/admin/orders/[id]`)
 - settings are singleton-document driven rather than per-domain config modules
 - direct `main` pushes raise release risk
-- no explicit security headers are configured
 
 ### 10.3 Important Implementation Notes
 
 - wishlist persistence is dual-mode:
   - guest localStorage
   - signed-in MongoDB sync
-- cart is entirely client-local
+- cart is client-local; at checkout a copy is saved as an abandoned cart
 - orders are linked to users primarily through normalized email and fuzzy phone reconciliation
 - animations are CSS-driven, not Framer Motion
 - homepage/category sliders use native scrolling plus CSS enhancements rather than a single centralized carousel engine
@@ -1130,50 +1194,54 @@ For long-term maintainability, the current codebase would benefit from:
 
 ### App & Layout
 
-- [`src/app/layout.js`](/Users/razak/China-Unique-Items/src/app/layout.js)
-- [`src/app/(store)/layout.js`](/Users/razak/China-Unique-Items/src/app/(store)/layout.js)
-- [`src/app/admin/layout.js`](/Users/razak/China-Unique-Items/src/app/admin/layout.js)
+- [`src/app/layout.js`](src/app/layout.js)
+- [`src/app/(store)/layout.js`](src/app/(store)/layout.js)
+- [`src/app/admin/layout.js`](src/app/admin/layout.js)
 
 ### Data & DB
 
-- [`src/lib/data.js`](/Users/razak/China-Unique-Items/src/lib/data.js)
-- [`src/lib/mongooseConnect.js`](/Users/razak/China-Unique-Items/src/lib/mongooseConnect.js)
-- [`src/models`](/Users/razak/China-Unique-Items/src/models)
+- [`src/features`](src/features): `<domain>-queries.js`, `<domain>-actions.js`, `<domain>-cache.js`
+- [`src/lib/mongooseConnect.js`](src/lib/mongooseConnect.js)
+- [`src/models`](src/models)
 
 ### Auth & Access
 
-- [`src/lib/auth.js`](/Users/razak/China-Unique-Items/src/lib/auth.js)
-- [`src/lib/requireAdmin.js`](/Users/razak/China-Unique-Items/src/lib/requireAdmin.js)
-- [`src/proxy.js`](/Users/razak/China-Unique-Items/src/proxy.js)
+- [`src/features/user/user-auth.js`](src/features/user/user-auth.js)
+- [`src/features/user/user-guards.js`](src/features/user/user-guards.js)
+- [`src/features/user/user-permissions.js`](src/features/user/user-permissions.js)
+- [`src/proxy.js`](src/proxy.js)
 
 ### State
 
-- [`src/context/CartContext.jsx`](/Users/razak/China-Unique-Items/src/context/CartContext.jsx)
-- [`src/context/WishlistContext.jsx`](/Users/razak/China-Unique-Items/src/context/WishlistContext.jsx)
+- [`src/features/cart/providers/CartContext.jsx`](src/features/cart/providers/CartContext.jsx)
+- [`src/features/product/providers/WishlistContext.jsx`](src/features/product/providers/WishlistContext.jsx)
 
 ### Tracking
 
-- [`src/components/TrackingScripts.jsx`](/Users/razak/China-Unique-Items/src/components/TrackingScripts.jsx)
-- [`src/components/TrackingPageView.jsx`](/Users/razak/China-Unique-Items/src/components/TrackingPageView.jsx)
-- [`src/components/ProductViewTracking.jsx`](/Users/razak/China-Unique-Items/src/components/ProductViewTracking.jsx)
-- [`src/lib/clientTracking.js`](/Users/razak/China-Unique-Items/src/lib/clientTracking.js)
-- [`src/lib/trackingServer.js`](/Users/razak/China-Unique-Items/src/lib/trackingServer.js)
-- [`src/app/api/tracking/meta/route.js`](/Users/razak/China-Unique-Items/src/app/api/tracking/meta/route.js)
+- [`src/features/analytics/components/TrackingScripts.jsx`](src/features/analytics/components/TrackingScripts.jsx)
+- [`src/features/analytics/components/TrackingPageView.jsx`](src/features/analytics/components/TrackingPageView.jsx)
+- [`src/features/product/components/ProductViewTracking.jsx`](src/features/product/components/ProductViewTracking.jsx)
+- [`src/features/analytics/analytics-client-tracking.js`](src/features/analytics/analytics-client-tracking.js)
+- [`src/features/analytics/analytics-server-tracking.js`](src/features/analytics/analytics-server-tracking.js)
+- [`src/app/api/tracking/meta/route.js`](src/app/api/tracking/meta/route.js)
 
 ### Admin
 
-- [`src/app/admin`](/Users/razak/China-Unique-Items/src/app/admin)
-- [`src/app/api/admin`](/Users/razak/China-Unique-Items/src/app/api/admin)
+- [`src/app/admin`](src/app/admin)
+- [`src/app/api/admin`](src/app/api/admin)
+- [`src/components/admin`](src/components/admin)
+- `src/features/<domain>/components/admin`
 
 ### Storefront UX
 
-- [`src/components/LayoutWrapper.jsx`](/Users/razak/China-Unique-Items/src/components/LayoutWrapper.jsx)
-- [`src/components/Navbar.jsx`](/Users/razak/China-Unique-Items/src/components/Navbar.jsx)
-- [`src/components/CartDrawer.jsx`](/Users/razak/China-Unique-Items/src/components/CartDrawer.jsx)
-- [`src/components/ProductCard.jsx`](/Users/razak/China-Unique-Items/src/components/ProductCard.jsx)
-- [`src/components/ProductActions.jsx`](/Users/razak/China-Unique-Items/src/components/ProductActions.jsx)
-- [`src/app/globals.css`](/Users/razak/China-Unique-Items/src/app/globals.css)
+- [`src/components/StoreShell.jsx`](src/components/StoreShell.jsx)
+- [`src/components/LayoutWrapper.jsx`](src/components/LayoutWrapper.jsx)
+- [`src/components/Navbar.jsx`](src/components/Navbar.jsx)
+- [`src/features/cart/components/CartDrawer.jsx`](src/features/cart/components/CartDrawer.jsx)
+- [`src/features/product/components/ProductCard.jsx`](src/features/product/components/ProductCard.jsx)
+- [`src/features/product/components/ProductActions.jsx`](src/features/product/components/ProductActions.jsx)
+- [`src/app/globals.css`](src/app/globals.css), [`src/app/theme.css`](src/app/theme.css)
 
 ---
 
-This manual documents the repository as observed in the current codebase state on March 27, 2026. It is intended to be used as the base technical reference for future onboarding, refactoring, and release planning.
+This manual documents the repository as observed in the current codebase state on December 23, 2026. It is intended to be used as the base technical reference for future onboarding, refactoring, and release planning.

@@ -1,16 +1,15 @@
-import { requireAdmin } from '@/lib/requireAdmin';
-import ManualCustomersClient from './ManualCustomersClient';
+import { Suspense } from 'react';
+
+import { ManualCustomers, ManualCustomersSkeleton } from '@/features/invoice/components/admin/ManualCustomers';
 
 export const metadata = {
   title: 'Manual Customers - Admin',
 };
 
-export default async function ManualCustomersPage() {
-  await requireAdmin({ requireRealAdmin: true, permission: 'viewCustomers' });
-  
+export default function ManualCustomersPage() {
   return (
-    <div className="flex h-full w-full flex-col">
-      <ManualCustomersClient />
-    </div>
+    <Suspense fallback={<ManualCustomersSkeleton />}>
+      <ManualCustomers />
+    </Suspense>
   );
 }

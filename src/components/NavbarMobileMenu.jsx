@@ -1,8 +1,9 @@
 'use client';
 
+import { quickSheetClass } from '@/components/ui/sheet-classes';
 import MobileMenuContent from '@/components/MobileMenuContent';
-import { quickSheetClass, Sheet, SheetContent } from '@/components/ui/sheet';
-import { useCartActions, useCartUi } from '@/context/CartContext';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { useCartActions, useCartUi } from '@/features/cart/providers/CartContext';
 import { cn } from '@/lib/utils';
 
 /** Prepare the sheet in advance, mounting its contents only while in use. */

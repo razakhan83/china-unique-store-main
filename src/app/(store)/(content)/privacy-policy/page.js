@@ -1,32 +1,15 @@
-import { cacheLife, cacheTag } from 'next/cache';
-import StoreCustomPage from '@/components/StoreCustomPage';
-import { getStoreCustomPageBySlug, getStoreSettings } from '@/lib/data';
-import { notFound } from 'next/navigation';
-import { pageMetadata } from '@/lib/siteSeo';
+import { Suspense } from 'react';
+import { StoreCustomPage, StoreCustomPageSkeleton } from '@/features/settings/components/StoreCustomPage';
+import { getTextPageMetadata } from '@/features/settings/settings-metadata';
 
-export async function generateMetadata() {
-  const page = await getStoreCustomPageBySlug('privacy-policy');
-
-  return pageMetadata({
-    canonical: '/privacy-policy',
-    title: page?.seoTitle || page?.title || 'Privacy Policy',
-    description: page?.seoDescription || page?.description || '',
-  });
+export function generateMetadata() {
+  return getTextPageMetadata('privacy-policy', 'Privacy Policy');
 }
 
-export default async function PrivacyPolicyPage() {
-  'use cache';
-  cacheLife('foreverish');
-  cacheTag('custom-pages', 'settings');
-
-  const [page, settings] = await Promise.all([
-    getStoreCustomPageBySlug('privacy-policy'),
-    getStoreSettings(),
-  ]);
-
-  if (!page || page.isEnabled === false) {
-    notFound();
-  }
-
-  return <StoreCustomPage page={page} storeName={settings?.storeName || 'China Unique Store'} />;
+export default function PrivacyPolicyPage() {
+  return (
+    <Suspense fallback={<StoreCustomPageSkeleton />}>
+      <StoreCustomPage slug="privacy-policy" />
+    </Suspense>
+  );
 }

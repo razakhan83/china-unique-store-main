@@ -30,12 +30,12 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useIntentPrefetch } from '@/hooks/useIntentPrefetch';
-import { normalizeSocialUrl } from '@/lib/social';
+import { normalizeSocialUrl } from '@/features/settings/settings-social';
 import { createWhatsAppUrl } from '@/lib/whatsapp';
 import dynamic from 'next/dynamic';
 
-const MyOrdersButton = dynamic(() => import('@/components/MyOrdersButton'), { ssr: false });
-const MyWishlistButton = dynamic(() => import('@/components/MyWishlistButton'), { ssr: false });
+const MyOrdersButton = dynamic(() => import('@/features/order/components/MyOrdersButton'), { ssr: false });
+const MyWishlistButton = dynamic(() => import('@/features/product/components/MyWishlistButton'), { ssr: false });
 
 export default function MobileMenuContent({
   pathname,
@@ -77,7 +77,7 @@ export default function MobileMenuContent({
         {/* Menu Tab */}
         <TabsContent
           value="menu"
-          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 not-data-hidden:slide-in-from-left-4 duration-200 ease-out"
+          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 not-data-hidden:slide-in-from-left-4 transition-none duration-200 ease-out"
         >
           <SidebarMenu className="gap-1.5">
             <SidebarMenuItem>
@@ -163,7 +163,7 @@ export default function MobileMenuContent({
         {/* Categories Tab */}
         <TabsContent
           value="categories"
-          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 not-data-hidden:slide-in-from-right-4 duration-200 ease-out"
+          className="m-0 h-full overflow-y-auto overscroll-contain py-2 px-3.5 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 not-data-hidden:slide-in-from-right-4 transition-none duration-200 ease-out"
         >
           <SidebarMenu className="gap-1.5">
             {categories.map((category) => (
@@ -296,7 +296,7 @@ export default function MobileMenuContent({
                 You will need to sign in again to access your orders and saved details.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <Button
+            <Button aria-label="Close sign-out confirmation"
               variant="ghost"
               size="icon"
               className="size-7 rounded-md -mt-1 -mr-1 text-muted-foreground hover:bg-muted"

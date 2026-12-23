@@ -14,20 +14,20 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 | Detail | Value |
 |---|---|
-| Version | `next@16.2.1` (React `19.2.4`) |
+| Version | `next@^16.5.3` (React `^19.3.1`) |
 | Router | App Router (`src/app/`) |
 | Rendering modes used | RSC (default), `'use client'`, `'use cache'` |
 | Config file | `next.config.mjs` |
 
-**Why:** Next.js App Router gives Server Components, Server Actions, built-in caching (`cacheLife`, `cacheTag`, `revalidateTag`), and metadata APIs — all without a separate backend server. The `'use cache'` directive (Next 16 / PPR) is used on the store layout to serve categories and settings from cache with `cacheLife('foreverish')`.
+**Why:** Next.js App Router gives Server Components, Server Actions, built-in caching (`cacheLife`, `cacheTag`, `revalidateTag`), and metadata APIs — all without a separate backend server. The `'use cache'` directive (Next 16 / PPR) is used on the store shell (`src/components/StoreShell.jsx`) to serve categories and settings from cache with `cacheLife('foreverish')`.
 
-**Where:** Every file under `src/app/`. Layout hierarchy: `RootLayout` → `StoreLayout` → page-level.
+**Where:** Every file under `src/app/`. Layout hierarchy: `RootLayout` → `StoreLayout` → page-level. Pages only compose; the code they use lives in `src/features/<domain>/`.
 
 **Key next.config options enabled:**
-- `reactCompiler: true` — auto-memoisation via babel plugin
-- `cacheComponents: true` — persists RSC output
-- `turbopackFileSystemCacheForDev/Build` — faster local builds
-- `cachedNavigations: true` — navigation state preserved across soft-navigations
+- `reactCompiler: true` — auto-memoisation, with `turbopackRustReactCompiler`
+- `cacheComponents: true` — `'use cache'`, `cacheTag`, `cacheLife`
+- `partialPrefetching: true` — links prefetch the static part of a page
+- `serverActions.bodySizeLimit: '4mb'` — long descriptions and bulk edits
 
 ---
 
@@ -43,27 +43,34 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 **Connection strategy:**
 - Global singleton (`global.__mongooseConnection`) prevents cold-start churn in serverless
-- Pool size: 10 max, 0 min
-- Auto-detects Vercel/Lambda env for faster timeouts (`serverSelectionTimeoutMS: 5000`)
+- Pool size: 10 max on Vercel/Lambda, 25 elsewhere, 30 while building
+- `serverSelectionTimeoutMS: 15000`, `autoIndex` and `autoCreate` off
 - TTL index on Orders: trashed orders auto-purge after 50 days
 
-**13 Models:**
+**21 Models:**
 
 | Model | Purpose |
 |---|---|
 | `User` | Google OAuth users + admin accounts |
 | `Product` | Catalog items with SEO, discount, vendor, stock fields |
 | `Category` | Taxonomy with `showOnHome`, `sortOrder` |
-| `Order` | COD/Online orders with `secureToken`, status pipeline, soft-delete |
+| `Order` | COD/bank deposit orders with `secureToken`, status pipeline, soft-delete |
 | `OrderLog` | Append-only audit trail for order status changes |
 | `Coupon` | Discount codes (percentage, fixed, free shipping) |
 | `Vendor` | Sourcing suppliers referenced from products |
-| `Review` | Product reviews (auto-approved) |
+| `Review` | Product reviews (moderated: Pending / Approved / Rejected) |
 | `Notification` | Admin notification center feed |
 | `Settings` | Singleton site config (shipping, tracking, branding, etc.) |
 | `HomePage` | Singleton drag-and-drop homepage section builder |
-| `CoverPhoto` | Legacy hero slider images (migrated to `HomePage`) |
+| `CoverPhoto` | Singleton hero slides edited on `/admin/cover-photos` |
 | `StockRequest` | Out-of-stock "notify me" capture form |
+| `Invoice` / `Payment` | Invoices and payments received |
+| `ManualCustomer` | Customers added by admins |
+| `Counter` | Atomic invoice and payment numbers |
+| `AbandonedCart` | Carts left at checkout |
+| `Feedback` | Website feedback |
+| `NewsletterSubscriber` | Newsletter email addresses |
+| `DailyTraffic` | Visits per day and city |
 
 ---
 
@@ -71,44 +78,45 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 | Detail | Value |
 |---|---|
-| Package | `next-auth@4.24.13` |
-| Config | `src/lib/auth.js` |
+| Package | `next-auth@^4.24.15` |
+| Config | `src/features/user/user-auth.js` |
 | Session strategy | JWT |
-| Providers | Google OAuth + Credentials (admin password + guest demo) |
+| Providers | Google OAuth + Credentials (admin password) |
 
-**Why:** NextAuth handles the entire OAuth dance, JWT management, and session callbacks in one library. Credentials provider is used for the admin password login (`ADMIN_PASSWORD` env var) and a guest/demo mode.
+**Why:** NextAuth handles the entire OAuth dance, JWT management, and session callbacks in one library. Credentials provider is used for the admin password login, checked with `bcryptjs` against the `ADMIN_PASSWORD_HASH` env var.
 
 **Custom JWT callbacks:**
-- Checks `isAdminEmail()` against env vars AND dynamic `Settings.adminEmails` DB array
+- Checks `isAdminEmail()` against env vars AND `Settings.adminEmails` / `Settings.staffMembers` in the DB
 - On every JWT refresh, queries DB for `User.disabled` + `User.forceLogoutAt` → invalidates JWT if user is banned or force-logged-out
-- `session.user.isAdmin` and `session.user.isDemo` custom fields propagated to client
+- `session.user.isAdmin` and `session.user.permissions` custom fields propagated to client
 
 **Where:**
-- Config: `src/lib/auth.js`
+- Config: `src/features/user/user-auth.js`
 - API route: `src/app/api/auth/[...nextauth]/route.js`
-- Admin guard: `src/lib/requireAdmin.js` (`requireAdmin()`, `requireMutationAccess()`)
+- Admin guards: `src/features/user/user-guards.js` (`requireAdmin()`, `requireApiAdmin()`)
+- Staff permissions: `src/features/user/user-permissions.js`, `src/features/user/user-staff-roles.js`
 - Client provider: `src/components/AuthProvider.jsx` → wraps `SessionProvider`
 
 ---
 
-## 4. State Management — React Context + `useOptimistic`
+## 4. State Management — React Context
 
 | Detail | Value |
 |---|---|
-| Cart | `src/context/CartContext.jsx` — 3 split contexts |
-| Wishlist | `src/context/WishlistContext.jsx` |
-| Persistence | `localStorage` (key: `kifayatly_cart_v2`) |
+| Cart | `src/features/cart/providers/CartContext.jsx` — 3 split contexts |
+| Wishlist | `src/features/product/providers/WishlistContext.jsx` — `useSyncExternalStore` |
+| Persistence | `localStorage` (key: `china_unique_items_cart_v2`) |
 
-**Why:** No Redux or Zustand — React 19 `useOptimistic` + Context API is sufficient for a single-page cart/wishlist. Three separate contexts (`CartItemsContext`, `CartUiContext`, `CartActionsContext`) prevent re-renders in consumers that only need one slice.
+**Why:** No Redux or Zustand — the Context API is sufficient for a cart and wishlist. Three separate contexts (`CartItemsContext`, `CartUiContext`, `CartActionsContext`) prevent re-renders in consumers that only need one slice.
 
 **Cart features:**
-- Optimistic UI updates via `useOptimistic`
+- State updates at once and is saved to `localStorage` in an effect
 - `startTransition` wrapping for non-urgent state
 - `normalizeCartItem()` handles price/discount resolution at add-time
 - Full CRUD: `addToCart`, `removeFromCart`, `updateQuantity`, `replaceCart`, `clearCart`
 
 **Wishlist features:**
-- Guest wishlist → `localStorage`; signed-in users → synced to `User.wishlist` DB field via API
+- Guest wishlist → `localStorage`; signed-in users → synced to `User.wishlist` DB field via Server Actions (loaded from `/api/wishlist`)
 - Fires `AddToWishlist` Meta Pixel + CAPI event on add
 
 ---
@@ -118,10 +126,9 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Package | Version | Used for |
 |---|---|---|
 | `@base-ui/react` | ^1.10.0 | shadcn `base-nova` components and composition via `render` |
-| `@base-ui/react` | ^1.3.0 | Base primitive components |
-| `lucide-react` | ^1.0.1 | All icons throughout the app |
+| `lucide-react` | ^1.95.0 | All icons throughout the app |
 
-**shadcn/ui components** (in `src/components/ui/`): `accordion`, `alert`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `carousel`, `chart`, `checkbox`, `command`, `combobox`, `dialog`, `drawer`, `dropdown-menu`, `input`, `pagination`, `popover`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `switch`, `table`, `tabs`, `textarea`, `toggle`, `tooltip`, `sonner`, `spinner`
+**shadcn/ui components** (in `src/components/ui/`): `accordion`, `alert`, `alert-dialog`, `avatar`, `badge`, `breadcrumb`, `button`, `card`, `carousel`, `checkbox`, `combobox`, `dialog`, `drawer`, `dropdown-menu`, `empty`, `field`, `input`, `label`, `pagination`, `popover`, `scroll-area`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `switch`, `table`, `tabs`, `textarea`, `toggle-group`, `sonner`, `spinner`
 
 **Config:** `components.json` at root — `tailwind` CSS variables, `@/components/ui` path alias.
 
@@ -138,7 +145,7 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 **Why:** Tailwind v4 uses CSS-native custom properties and the `@layer` cascade — no config file required. `clsx` + `tailwind-merge` = the `cn()` utility that merges conditional classes safely. `cva` is used inside shadcn components for variant-based styling.
 
-**Global CSS:** `src/app/globals.css` (~24 KB) — houses design tokens, dark mode variables, component base styles.
+**Global CSS:** `src/app/globals.css` and `src/app/theme.css` — design tokens, component base styles, animations. Admin-only styles are in `src/app/admin/admin.css`.
 
 ---
 
@@ -147,9 +154,9 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Detail | Value |
 |---|---|
 | Package | `cloudinary@^2.9.0` |
-| Upload flow | Client → `/api/cloudinary-sign` (gets signed URL) → direct upload to Cloudinary CDN → returns `public_id`, `secure_url` |
+| Upload flow | Client → `/api/cloudinary-sign` (gets signed URL) → direct upload to Cloudinary CDN → returns `public_id`, `secure_url`. Falls back to `/api/cloudinary-upload` |
 | Optimization | `src/lib/cloudinaryImage.js` — `optimizeCloudinaryUrl()` adds quality/format transforms |
-| Blur placeholders | `src/app/api/images/placeholder` endpoint generates `blurDataURL` via `src/lib/imagePlaceholder.js` |
+| Blur placeholders | `src/app/api/images/placeholder` endpoint generates `blurDataURL` via `src/lib/imagePlaceholders.js` |
 
 **Why:** Cloudinary handles all resizing, format conversion (WebP), and CDN delivery. The signed-upload pattern keeps secrets server-side. Blur placeholder base64 strings are stored directly in MongoDB alongside image URLs for instant LCP.
 
@@ -163,7 +170,7 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | `@dnd-kit/sortable` | ^10.0.0 | Sortable list wrapper |
 | `@dnd-kit/utilities` | ^3.2.2 | CSS transform helpers |
 
-**Why:** Powers the admin **Homepage Builder** (`src/app/admin/home-page/HomePageBuilderWrapper.jsx`) and **Cover Photo** reordering. Lightweight, accessible, no jQuery/DOM-manipulation.
+**Why:** Powers the admin **Homepage Builder** (`src/features/home/components/admin/HomePageBuilderClient.jsx`) and the reordering of cover photos, categories, category showcases and featured products. Lightweight, accessible, no jQuery/DOM-manipulation.
 
 ---
 
@@ -171,10 +178,10 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 | Package | Version |
 |---|---|
-| `embla-carousel-react` | ^9.0.0-rc01 |
-| `embla-carousel-autoplay` | ^9.0.0-rc01 |
+| `embla-carousel-react` | ^9.0.0-rc04 |
+| `embla-carousel-ssr` | ^9.0.0-rc04 |
 
-**Why:** Powers the hero slider (`HeroSlider.jsx`), `CategoryIconCarousel.jsx`, and `CategoryProductSlider.jsx`. Embla is performant and imperative — no opinionated markup.
+**Why:** Powers `src/components/ui/carousel.jsx`, used by `ProductGallery.jsx`, `CategoryProductSlider.jsx`, `HomeCategoriesGrid.jsx` and `HomeTestimonialsCarousel.jsx`. The hero slider has its own code. Embla is performant and imperative — no opinionated markup.
 
 ---
 
@@ -183,13 +190,14 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Detail | Value |
 |---|---|
 | Package | `resend@^6.9.4` |
-| Templates | `src/lib/emailTemplates.js` (inline HTML, ~32 KB) |
-| Triggers | On order placement (`submitOrderAction`) via `next/server` `after()` hook |
+| Client | `src/lib/email.js` |
+| Templates | `src/features/order/order-email-templates.js` (inline HTML, ~61 KB) |
+| Triggers | Order placed (`submitOrderAction`) and order delivered, via `next/server` `after()` hook |
 | Sent to | Admin recipients (from `ADMIN_EMAIL` / `ADMIN_EMAILS` env) + customer |
 
 **Why:** Resend is simple, developer-first, and requires no SMTP server. The `after()` Next.js hook ensures emails fire **after** the response is sent to the user (non-blocking).
 
-**Email types:** `generateOrderEmailHtml` (admin alert), `generateCustomerOrderConfirmationHtml` (customer receipt).
+**Email types:** `generateOrderEmailHtml` (admin alert), `generateCustomerOrderConfirmationHtml` (customer receipt), `generateCustomerOrderDeliveredHtml` (delivered).
 
 ---
 
@@ -197,16 +205,16 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 | Package/API | Where |
 |---|---|
-| Meta Pixel (client) | `TrackingScripts.jsx` injects `fbq` script |
-| Meta CAPI (server) | `src/lib/trackingServer.js` → `graph.facebook.com/v20.0` |
-| TikTok Events API | `src/lib/trackingServer.js` → `business-api.tiktok.com` |
-| Client helper | `src/lib/clientTracking.js` |
+| Meta Pixel (client) | `src/features/analytics/components/TrackingScripts.jsx` injects `fbq` script |
+| Meta CAPI (server) | `src/features/analytics/analytics-server-tracking.js` → `graph.facebook.com/v20.0` |
+| TikTok Events API | `src/features/analytics/analytics-server-tracking.js` → `business-api.tiktok.com` |
+| Client helper | `src/features/analytics/analytics-client-tracking.js` |
 
 **Why:** Server-side CAPI deduplication (using `eventID`) is essential for iOS 14.5+ privacy changes. Both pixel and CAPI fire with the same `eventID` so Meta deduplicates.
 
 **Events tracked:** `PageView`, `ViewContent`, `AddToCart`, `AddToWishlist`, `Search`, `InitiateCheckout`, `Purchase`.
 
-**Configurable:** All pixel IDs and access tokens are stored in `Settings` DB doc — toggled via `Settings.trackingEnabled`.
+**Configurable:** Pixel IDs and access tokens come from the `Settings` DB doc or env vars (for Meta, env vars win) — toggled via `Settings.trackingEnabled`.
 
 ---
 
@@ -218,7 +226,7 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | `exceljs@^4.4.0` | Excel order export (bulk download) |
 | `html-to-image@^1.11.13` + `html2canvas@^1.4.1` | Screenshot/image export utilities |
 
-**Why:** Admin needs to generate printable invoices without an external service. The `src/lib/invoice-generator.js` produces branded PDFs client-side.
+**Why:** Admin needs to generate printable invoices without an external service. The `src/features/invoice/invoice-generator.js` produces branded PDFs client-side. Order slips and sales reports use `src/features/order/order-pdf-export.js` and `src/features/order/order-excel-export.js`.
 
 ---
 
@@ -227,9 +235,9 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Detail | Value |
 |---|---|
 | Package | `recharts@^3.8.0` |
-| Component | `src/components/admin/DashboardChart.jsx` |
+| Component | `src/features/dashboard/components/admin/DashboardChart.jsx` |
 
-**Why:** Recharts provides React-native charting for the admin dashboard revenue/orders analytics. Used for the area chart and bar chart on the main `/admin` page.
+**Why:** Recharts provides React-native charting for the admin dashboard revenue/orders analytics. Used for the area chart on the main `/admin` page.
 
 ---
 
@@ -249,7 +257,7 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Detail | Value |
 |---|---|
 | Package | `sonner@^2.0.7` |
-| Global | `<Toaster position="bottom-center" richColors />` in `RootLayout` |
+| Global | `<Toaster />` from `src/components/ui/sonner.jsx` (top center) in `RootLayout` |
 
 **Why:** Non-blocking dismissible toasts for cart feedback, form submission results, and admin mutations. Used throughout via `import { toast } from 'sonner'`.
 
@@ -260,9 +268,9 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Detail | Value |
 |---|---|
 | Package | `swr@^2.4.1` |
-| Used in | Admin-side React components that need polling/refetch |
+| Used in | `AdminNotificationCenter.jsx`, `AdminNotificationsClient.jsx`, `src/features/order/hooks/useOrderCatalog.js` |
 
-**Why:** SWR is used in admin panels where Client Components need fresh data without full Server Actions (e.g., notification polling, search results).
+**Why:** SWR is used in admin panels where Client Components need fresh data (notification polling, product search in the order form).
 
 ---
 
@@ -271,7 +279,7 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 | Detail | Value |
 |---|---|
 | Package | `date-fns@^4.1.0` |
-| Used for | Date formatting in order views, coupon validity |
+| Used for | Date formatting in the admin order list and restock requests |
 
 ---
 
@@ -286,12 +294,13 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 ## 19. AI / SEO Generation — Google Generative AI
 
-| Package | Version | Used for |
-|---|---|---|
-| `@google/genai` | ^1.49.0 | Primary SDK |
-| `@google/generative-ai` | ^0.24.1 | Legacy/secondary SDK |
+| Detail | Value |
+|---|---|
+| Package | None, plain `fetch` to the Gemini REST API |
+| Model | `gemini-2.5-flash` |
+| Code | `src/features/product/product-seo-generator.js` |
 
-**Why:** Powers the admin **"Generate SEO"** feature at `src/app/api/admin/generate-seo/route.js` — takes product name/description and returns AI-generated `seoTitle`, `seoDescription`, `seoKeywords`.
+**Why:** Powers the admin **"Generate SEO"** feature (`generateProductSeoAction`) — takes product name/category/description and returns AI-generated `seoTitle`, `seoDescription`, `seoKeywords`.
 
 ---
 
@@ -304,11 +313,11 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 ---
 
-## 21. Typography — Geist Font (Next.js)
+## 21. Typography — next/font
 
-Loaded via `next/font/google` in `RootLayout`:
-- `Geist` (sans) → `--font-geist-sans`
-- `Geist_Mono` → `--font-geist-mono`
+Loaded via `next/font/google`:
+- `Plus_Jakarta_Sans` → `--font-sans`, in `src/app/layout.js`
+- `Geist_Mono` → `--font-geist-mono`, in `src/app/admin/layout.js` only
 
 ---
 
@@ -318,7 +327,6 @@ Loaded via `next/font/google` in `RootLayout`:
 |---|---|
 | `eslint@^10` + `@next/eslint-plugin-next` | JS and JSX linting with Next.js Core Web Vitals rules |
 | `typescript@^7` | `npx tsc` runs TypeScript 7 |
-| `babel-plugin-react-compiler@^1.0.0` | React 19 compiler integration |
 | `.npmrc` | Custom npm registry config |
 
 ---
@@ -330,11 +338,14 @@ Loaded via `next/font/google` in `RootLayout`:
 | `MONGODB_URI` | MongoDB Atlas connection string |
 | `NEXTAUTH_SECRET` | JWT signing secret |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | OAuth |
-| `ADMIN_EMAIL` / `ADMIN_EMAILS` | Static admin whitelist |
-| `ADMIN_PASSWORD` | Admin credentials login |
+| `ADMIN_EMAIL` / `ADMIN_EMAILS` | Owners: static admin whitelist, may manage staff |
+| `ADMIN_PASSWORD_HASH` | bcrypt hash for the admin credentials login |
 | `RESEND_API_KEY` | Email delivery |
 | `CLOUDINARY_CLOUD_NAME` / `API_KEY` / `API_SECRET` | Image uploads |
 | `NEXT_PUBLIC_SITE_URL` | Canonical URL for tracking/SEO |
+| `GEMINI_API_KEY` | AI SEO generation |
+| `PUSHER_APP_ID` / `PUSHER_SECRET` / `NEXT_PUBLIC_PUSHER_KEY` / `NEXT_PUBLIC_PUSHER_CLUSTER` | Live visitors |
+| `NOC_PORTAL_1_USERNAME` / `_PASSWORD` / `_SIGNATURE` (also `NOC_PORTAL_2_*`) | NOC courier |
 
 ---
 

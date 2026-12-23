@@ -3,7 +3,7 @@
 import { X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
-import { useCartActions, useCartUi } from '@/context/CartContext';
+import { useCartActions, useCartUi } from '@/features/cart/providers/CartContext';
 import { cn } from '@/lib/utils';
 
 /** Opens and closes the phone menu. */

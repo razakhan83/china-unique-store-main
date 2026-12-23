@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import { useCartUi } from '@/context/CartContext';
+import { useCartUi } from '@/features/cart/providers/CartContext';
 
 function setNavHidden(isHidden) {
   document.documentElement.setAttribute('data-nav-hidden', String(isHidden));
@@ -51,7 +51,7 @@ export default function NavbarAutoHide({ isPanelOpen = false }) {
 
     const reveal = () => change(false);
     const onScroll = () => {
-      frameId ??= requestAnimationFrame(update);
+      if (frameId === null) frameId = requestAnimationFrame(update);
     };
     const observer = new ResizeObserver(() => {
       maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);

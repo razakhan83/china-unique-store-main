@@ -34,13 +34,13 @@ export default function GlobalError({ error, retry }) {
         <button 
           type="button"
           onClick={() => retry()} 
-          className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-none transition-all active:scale-[0.98] cursor-pointer"
+          className="h-10 px-5 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-none transition active:scale-[0.98] cursor-pointer"
         >
           Try Again
         </button>
         <Link 
           href="/"
-          className="h-10 px-5 inline-flex items-center justify-center rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground font-bold text-xs sm:text-sm shadow-none transition-all active:scale-[0.98]"
+          className="h-10 px-5 inline-flex items-center justify-center rounded-xl border border-border bg-card hover:bg-muted/60 text-foreground font-bold text-xs sm:text-sm shadow-none transition active:scale-[0.98]"
         >
           Back to Home
         </Link>

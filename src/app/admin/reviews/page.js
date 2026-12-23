@@ -1,30 +1,16 @@
 import { Suspense } from 'react';
-import { requireAdmin } from '@/lib/requireAdmin';
-import { getAdminReviewsPage } from '@/lib/data';
-import AdminReviewsClient from './AdminReviewsClient';
+import AdminReviews, { AdminReviewsSkeleton } from '@/features/review/components/admin/AdminReviews';
 
 export const metadata = {
   title: 'Review Management | Admin',
 };
 
-export default async function AdminReviewsPage({ searchParams }) {
-  await requireAdmin({ permission: 'viewProducts' });
-
-  const params = await searchParams;
-  const search = String(params?.search || '').trim();
-  const page = Math.max(1, Number(params?.page) || 1);
-  const result = await getAdminReviewsPage({ search, page, limit: 12 });
-
+export default function AdminReviewsPage({ searchParams }) {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-muted-foreground animate-pulse">Loading reviews...</div>}>
-      <AdminReviewsClient
-        initialReviews={result.items}
-        total={result.total}
-        totalPages={result.totalPages}
-        currentPage={result.page}
-        initialSearchQuery={result.searchTerm}
-        summary={result.summary}
-      />
+    <Suspense fallback={<AdminReviewsSkeleton />}>
+      {searchParams.then(({ search, page }) => (
+        <AdminReviews search={String(search || '').trim()} page={Math.max(1, Number(page) || 1)} />
+      ))}
     </Suspense>
   );
 }

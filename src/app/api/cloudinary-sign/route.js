@@ -1,7 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
 import { NextResponse, connection } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/features/user/user-auth";
 import { resolveCloudinaryFolder } from "@/lib/cloudinaryFolders";
 
 cloudinary.config({

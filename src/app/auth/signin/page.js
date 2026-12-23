@@ -1,13 +1,12 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { HelpCircle, CheckCircle2, Truck, Tag, Heart as HeartIcon } from 'lucide-react';
+import { ArrowLeft, HelpCircle, CheckCircle2, Truck, Tag, Heart as HeartIcon } from 'lucide-react';
 import { Suspense } from 'react';
 
-import StoreLogo from '@/components/StoreLogo';
-import { getStoreSettings } from '@/lib/data';
-import GoogleSignInButton from '@/components/GoogleSignInButton';
-import SignInFormClient from './SignInFormClient';
-import SignInBackButton from './SignInBackButton';
+import { StoreBrandLogo, StoreBrandName } from '@/components/StoreBrand';
+import GoogleSignInButton, { GoogleSignInButtonSkeleton } from '@/features/user/components/GoogleSignInButton';
+import SignInFormClient, { SignInFormSkeleton } from '@/features/user/components/SignInFormClient';
+import SignInBackButton from '@/features/user/components/SignInBackButton';
 import {
   Dialog,
   DialogContent,
@@ -21,9 +20,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function SignInPage() {
-  const settings = await getStoreSettings();
-
+export default function SignInPage() {
   return (
     <>
       {/* ========================================= */}
@@ -35,13 +32,19 @@ export default async function SignInPage() {
         <div className="relative flex flex-col justify-end pt-12 pb-12 px-8 shrink-0 text-white min-h-[22dvh] overflow-hidden">
             {/* Back Button */}
             <div className="absolute top-6 left-6 z-20">
-              <SignInBackButton iconClassName="size-6 drop-shadow-sm" text="" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-white" />
+              <Suspense fallback={
+                <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-white">
+                  <ArrowLeft className="size-6 drop-shadow-sm" />
+                </Link>
+              }>
+                <SignInBackButton iconClassName="size-6 drop-shadow-sm" text="" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-white" />
+              </Suspense>
             </div>
             
             {/* Animated Hello Section */}
             <div className="relative z-10 font-sans mt-auto">
                <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-1 text-white">Hello</h1>
-               <p className="text-white/90 text-sm sm:text-base font-normal">Welcome to {settings.storeName || 'our store'}</p>
+               <p className="text-white/90 text-sm sm:text-base font-normal">Welcome to <StoreBrandName fallback="our store" /></p>
             </div>
         </div>
 
@@ -54,7 +57,9 @@ export default async function SignInPage() {
               </div>
 
               <div className="flex flex-col gap-4">
-                 <GoogleSignInButton className="h-12 rounded-xl text-sm font-medium bg-card ring-1 ring-inset ring-border hover:bg-muted/50 border-0" />
+                 <Suspense fallback={<GoogleSignInButtonSkeleton className="h-12 rounded-xl" />}>
+                   <GoogleSignInButton className="h-12 rounded-xl text-sm font-medium bg-card ring-1 ring-inset ring-border hover:bg-muted/50 border-0" />
+                 </Suspense>
               </div>
 
               <div className="text-center text-[13px] font-medium mt-6">
@@ -154,23 +159,24 @@ export default async function SignInPage() {
             
             {/* Back Button Inside Card */}
             <div className="absolute top-4 left-4 lg:top-8 lg:left-8 z-20">
-              <SignInBackButton />
+              <Suspense fallback={
+                <Link href="/" className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  <ArrowLeft className="size-4" />
+                  <span>Back</span>
+                </Link>
+              }>
+                <SignInBackButton />
+              </Suspense>
             </div>
 
             <div className="relative z-10 flex w-full flex-col items-center text-center">
               <div className="mb-8">
-                <StoreLogo
-                  storeName={settings.storeName}
-                  lightLogoUrl={settings.lightLogoUrl}
-                  darkLogoUrl={settings.darkLogoUrl}
-                  logoScalePercent={settings.logoScalePercent}
-                  variant="default"
-                />
+                <StoreBrandLogo variant="default" />
               </div>
 
               {/* Enhanced Svg Illustration Container */}
               <div className="relative w-full max-w-[280px] aspect-4/3 flex items-center justify-center">
-                <Image
+                <Image sizes="280px"
                   src="/tablet-login-bro.svg"
                   alt="Sign In Illustration"
                   fill
@@ -198,13 +204,7 @@ export default async function SignInPage() {
                 </p>
               </div>
 
-              <Suspense fallback={
-                <div className="flex flex-col gap-3">
-                  <div className="h-12 w-full animate-pulse rounded-lg bg-muted/60" />
-                  <div className="h-12 w-full animate-pulse rounded-lg bg-muted/60" />
-                  <div className="h-12 w-full animate-pulse rounded-lg bg-muted/80 mt-2" />
-                </div>
-              }>
+              <Suspense fallback={<SignInFormSkeleton />}>
                 <SignInFormClient />
               </Suspense>
 
@@ -217,7 +217,9 @@ export default async function SignInPage() {
                 </div>
               </div>
 
-              <GoogleSignInButton className="h-11 text-sm bg-card ring-1 ring-inset ring-border hover:bg-muted/50 border-0" />
+              <Suspense fallback={<GoogleSignInButtonSkeleton className="h-11 rounded-lg" />}>
+                <GoogleSignInButton className="h-11 text-sm bg-card ring-1 ring-inset ring-border hover:bg-muted/50 border-0" />
+              </Suspense>
 
               <p className="mt-6 text-center text-xs text-muted-foreground leading-relaxed">
                 By continuing, you agree to our{' '}

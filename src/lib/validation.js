@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PAYMENT_METHOD_VALUES } from '@/lib/payment';
+import { PAYMENT_METHOD_VALUES } from '@/features/order/order-payment';
 
 // Shared base fields
 const nameSchema = z.string().trim().max(100, 'Name is too long');
@@ -48,7 +48,7 @@ export const submitOrderSchema = z.object({
   notes: notesSchema,
   whatsappNumber: phoneSchema.optional().or(z.literal('')),
   couponCode: z.string().trim().max(50).optional().or(z.literal('')),
-  paymentMethod: z.enum(PAYMENT_METHOD_VALUES, { message: 'Please choose a valid payment method.' }).optional(),
+  paymentMethod: z.enum(PAYMENT_METHOD_VALUES, { error: 'Please choose a valid payment method.' }).optional(),
   totalAmount: z.number().positive('Total amount must be greater than zero'),
   items: z.array(orderItemSchema).min(1, 'At least one item is required'),
 });
@@ -86,30 +86,6 @@ export const trackGuestOrderSchema = z.object({
 
 export const linkOrdersSchema = z.object({
   phone: phoneSchema.min(10, 'Valid phone number is required'),
-});
-
-export const storeSettingsSchema = z.object({
-  storeName: z.string().trim().max(100).optional(),
-  supportEmail: emailSchema,
-  businessAddress: addressSchema.optional(),
-  whatsappNumber: phoneSchema.optional(),
-  facebookPageUrl: urlSchema,
-  instagramUrl: urlSchema,
-  trackingEnabled: z.boolean().optional(),
-  facebookPixelId: z.string().trim().max(100).optional().or(z.literal('')),
-  facebookConversionsApiToken: z.string().trim().max(500).optional().or(z.literal('')),
-  facebookTestEventCode: z.string().trim().max(100).optional().or(z.literal('')),
-  tiktokPixelId: z.string().trim().max(100).optional().or(z.literal('')),
-  tiktokAccessToken: z.string().trim().max(500).optional().or(z.literal('')),
-  karachiDeliveryFee: z.coerce.number().nonnegative().optional(),
-  outsideKarachiDeliveryFee: z.coerce.number().nonnegative().optional(),
-  freeShippingThreshold: z.coerce.number().nonnegative().optional(),
-  announcementBarEnabled: z.boolean().optional(),
-  announcementBarText: z.string().trim().max(200).optional().or(z.literal('')),
-  enableSecondaryNoc: z.boolean().optional(),
-  // allow flexible arbitrary fields for customPages and coverImages since they have custom normalizers
-  coverImages: z.any().optional(),
-  customPages: z.any().optional(),
 });
 
 export const reviewSchema = z.object({

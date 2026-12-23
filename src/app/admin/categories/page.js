@@ -1,11 +1,10 @@
-import { requireAdmin } from '@/lib/requireAdmin';
-import { getAdminCategories } from '@/lib/data';
-import AdminCategoriesClient from './AdminCategoriesClient';
+import { Suspense } from 'react';
+import AdminCategories, { AdminCategoriesSkeleton } from '@/features/category/components/admin/AdminCategories';
 
-export default async function AdminCategoriesPage() {
-  await requireAdmin({ permission: 'viewProducts' });
-  const initialCategories = await getAdminCategories();
-
-  return <AdminCategoriesClient initialCategories={initialCategories} />;
+export default function AdminCategoriesPage() {
+  return (
+    <Suspense fallback={<AdminCategoriesSkeleton />}>
+      <AdminCategories />
+    </Suspense>
+  );
 }
-

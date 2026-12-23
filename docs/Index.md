@@ -1,6 +1,6 @@
 # Index — China Unique Store: Second Brain
 
-> **Last Updated:** July 2026  
+> **Last Updated:** December 2026
 > **Site:** China Unique Store — Premium kitchenware, home decor, and lifestyle products for modern Pakistani homes.  
 > **Stack:** Next.js 16 · React 19 · MongoDB · Mongoose · NextAuth v4 · Tailwind CSS v4 · Cloudinary  
 > **Status:** 4 months old, production-live, single-developer codebase
@@ -43,7 +43,7 @@
 | [[Skills-and-TechStack]] | Every dependency, library, and tool — **WHY** and **WHERE** used |
 | [[Architecture]] | Folder structure, architectural patterns, naming conventions, security, caching |
 | [[Flows-and-Workflows]] | Step-by-step data flows: auth, cart, checkout, order, admin, tracking |
-| [[API-Routes-and-Models]] | All MongoDB schemas, API routes, pages, and key components |
+| [[API-Routes-and-Models]] | All MongoDB schemas, API routes, server actions, pages, and key components |
 | [[TODO]] | Technical debt, bugs, missing features, and improvement tasks |
 
 ---
@@ -53,7 +53,9 @@
 China Unique Store is a **full-stack Pakistani e-commerce platform** built as a Next.js 16 monolith. The same codebase serves:
 - **Customer-facing store** (`/`, `/products`, `/checkout`, `/orders`, `/wishlist`)
 - **Admin panel** (`/admin/...`) with full store management
-- **REST API** (`/api/...`) for client components and external integrations
+- **Route Handlers** (`/api/...`), mostly reads, for client components and external integrations
+
+Business code is grouped by domain in `src/features/<domain>/`; `src/app/` only holds routes. See [[Architecture]].
 
 ### Core Capabilities
 
@@ -61,13 +63,13 @@ China Unique Store is a **full-stack Pakistani e-commerce platform** built as a 
 |---|---|
 | Product catalog with categories, search, filters, pagination | ✅ Live |
 | Product detail pages with SEO metadata, image gallery, reviews | ✅ Live |
-| Cart (localStorage, optimistic UI, React 19 `useOptimistic`) | ✅ Live |
+| Cart (localStorage, instant updates) and abandoned cart list | ✅ Live |
 | Wishlist (localStorage for guests, DB sync for logged-in users) | ✅ Live |
-| Checkout with COD / Online payment, city-based shipping | ✅ Live |
+| Checkout with COD / Bank Deposit, city-based shipping | ✅ Live |
 | Coupon codes (percentage, fixed amount, free shipping) | ✅ Live |
 | Order management (status pipeline, tracking, invoice PDF) | ✅ Live |
 | Admin dashboard with KPIs and charts (Recharts) | ✅ Live |
-| Google OAuth + admin password + guest/demo mode | ✅ Live |
+| Google OAuth + admin password, staff roles with permissions | ✅ Live |
 | Drag-and-drop homepage builder (dnd-kit) | ✅ Live |
 | Cloudinary image upload with blur placeholders | ✅ Live |
 | Email notifications (Resend) — admin alert + customer receipt | ✅ Live |
@@ -76,6 +78,7 @@ China Unique Store is a **full-stack Pakistani e-commerce platform** built as a 
 | AI SEO generation (Google Gemini) | ✅ Live |
 | Facebook product catalog XML feed | ✅ Live |
 | Stock request ("Notify Me") capture form | ✅ Live |
+| Newsletter sign-up with admin subscriber list | ✅ Live |
 | Admin notification center (order, review, user events) | ✅ Live |
 | Vendor / sourcing management system | ✅ Live |
 | Custom pages editor (About Us, Privacy Policy, etc.) | ✅ Live |
@@ -91,6 +94,7 @@ China Unique Store is a **full-stack Pakistani e-commerce platform** built as a 
 | **Next.js App Router** over Pages Router | RSC, Server Actions, `use cache` directive, no separate API server needed |
 | **MongoDB** over PostgreSQL | Schema flexibility for fast-moving product, easier horizontal scaling |
 | **NextAuth v4** over custom auth | Handles Google OAuth + JWT management + session callbacks |
+| **Feature folders** (`src/features/<domain>/`) | Queries, actions, cache tags and components of one domain sit together |
 | **Server Actions** over REST for mutations | CSRF-safe, co-located cache invalidation, no client fetch boilerplate |
 | **`after()` hook** for email/tracking | Non-blocking — user sees success immediately, side effects run after response |
 | **Split Cart Contexts** | Prevents re-renders on unrelated state slices |
@@ -108,9 +112,9 @@ NEXTAUTH_SECRET=                 # JWT signing secret (generate with openssl ran
 NEXTAUTH_URL=                    # Production URL (https://yourdomain.com)
 GOOGLE_CLIENT_ID=                # Google Cloud OAuth client ID
 GOOGLE_CLIENT_SECRET=            # Google Cloud OAuth client secret
-ADMIN_EMAIL=                     # Primary admin email
-ADMIN_EMAILS=                    # Additional admins (comma-separated)
-ADMIN_PASSWORD=                  # Admin credentials login password
+ADMIN_EMAIL=                     # Owner email
+ADMIN_EMAILS=                    # Additional owners (comma-separated)
+ADMIN_PASSWORD_HASH=             # bcrypt hash of the admin login password
 RESEND_API_KEY=                  # Resend API key for email
 CLOUDINARY_CLOUD_NAME=           # Cloudinary cloud name
 CLOUDINARY_API_KEY=              # Cloudinary API key
@@ -125,22 +129,27 @@ GEMINI_API_KEY=                  # Google Gemini AI key (for SEO generation)
 
 | File | What it does |
 |---|---|
-| `src/app/actions.js` | ALL server mutations — 1056 lines — the most important file |
-| `src/lib/data.js` | ALL data fetching — 2400 lines — read by every RSC page |
-| `src/lib/auth.js` | NextAuth config — JWT callbacks, admin detection, force logout |
-| `src/lib/mongooseConnect.js` | Cached DB connection with serverless-aware timeouts |
-| `src/context/CartContext.jsx` | Cart state — split into 3 contexts, optimistic UI |
-| `src/context/WishlistContext.jsx` | Wishlist — guest localStorage + logged-in DB sync |
-| `src/app/(store)/layout.js` | `'use cache'` store shell — most critical perf optimization |
-| `src/lib/orderFulfillment.js` | Resolves item prices from DB at checkout, decrements stock |
-| `src/lib/checkoutPricing.js` | Shipping + coupon discount calculation |
-| `src/lib/trackingServer.js` | Meta CAPI + TikTok server-side event relay |
-| `src/lib/emailTemplates.js` | All email HTML templates |
-| `src/lib/invoice-generator.js` | jsPDF invoice builder |
+| `src/features/order/order-actions.js` | Checkout and all order mutations — the most important file |
+| `src/features/product/product-queries.js` | Catalog, search, product page and admin product reads |
+| `src/features/product/product-actions.js` | Product, wishlist and restock mutations |
+| `src/features/settings/settings-queries.js` | Store settings, read by almost every page |
+| `src/features/user/user-auth.js` | NextAuth config — JWT callbacks, admin detection, force logout |
+| `src/features/user/user-guards.js` | `requireAdmin()` and `requireApiAdmin()` |
+| `src/proxy.js` | Admin protection, rate limits, 404 for unknown store URLs |
+| `src/lib/mongooseConnect.js` | Cached DB connection with serverless-aware pool size |
+| `src/features/cart/providers/CartContext.jsx` | Cart state — split into 3 contexts |
+| `src/features/product/providers/WishlistContext.jsx` | Wishlist — guest localStorage + logged-in DB sync |
+| `src/components/StoreShell.jsx` | `'use cache'` store shell — most critical perf optimization |
+| `src/features/order/order-fulfillment.js` | Resolves item prices from DB at checkout |
+| `src/features/order/order-inventory.js` | The only place orders change product stock |
+| `src/features/order/order-checkout-pricing.js` | Shipping + coupon discount calculation |
+| `src/features/analytics/analytics-server-tracking.js` | Meta CAPI + TikTok server-side event relay |
+| `src/features/order/order-email-templates.js` | All email HTML templates |
+| `src/features/invoice/invoice-generator.js` | jsPDF invoice builder |
 | `src/models/Settings.js` | Singleton document — controls almost everything |
 | `src/models/Order.js` | Most complex model — 10+ fields added iteratively |
 | `src/models/Product.js` | Core catalog model with vendor snapshots and indexing |
-| `next.config.mjs` | React compiler, cache config, turbopack, image domains |
+| `next.config.mjs` | React compiler, cache config, security headers, image domains |
 
 ---
 
@@ -148,13 +157,10 @@ GEMINI_API_KEY=                  # Google Gemini AI key (for SEO generation)
 
 | # | Priority | Task |
 |---|---|---|
-| 1 | 🔴 Critical | Split `actions.js` into domain-specific action files |
-| 2 | 🔴 Critical | Replace `$regex` product search with MongoDB Atlas Search |
-| 3 | 🔴 Critical | Add Zod input validation to all Server Actions |
-| 4 | 🟡 Important | Split `data.js` into domain modules |
-| 5 | 🟡 Important | Add rate limiting to public API routes |
-| 6 | 🟢 Quick Win | Add JSON-LD structured data to product pages |
-| 7 | 🟢 Quick Win | Add unit tests for pricing and order status functions |
+| 1 | 🔴 Critical | Replace `$regex` product search with MongoDB Atlas Search |
+| 2 | 🔴 Critical | Add Zod input validation to the remaining Server Actions |
+
+Done since that list was written: actions and data split by domain, rate limiting on public APIs, JSON-LD on product pages.
 
 ---
 

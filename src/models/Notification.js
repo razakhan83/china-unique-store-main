@@ -4,7 +4,7 @@ const NotificationSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ['order', 'review', 'user'],
+      enum: ['order', 'review', 'user', 'general'],
       required: true,
     },
     message: {

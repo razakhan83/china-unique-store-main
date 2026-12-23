@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getProductBySlug, getStoreCustomPageBySlug, getStoreSettings } from '@/lib/data';
+import { getProductBySlug } from '@/features/product/product-queries';
+import { getStoreCustomPageBySlug, getStoreSettings } from '@/features/settings/settings-queries';
 import { findUrlRedirect } from '@/lib/storeRoutes';
 
 // Tells proxy.js whether a store URL exists. Uses the same cached lookups as the pages.

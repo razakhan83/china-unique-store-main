@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { requireApiAdmin } from "@/lib/requireAdmin";
+import { requireApiAdmin } from "@/features/user/user-guards";
 import {
   generateBlurDataURLFromDataUrl,
   generateBlurDataURLFromRemoteUrl,

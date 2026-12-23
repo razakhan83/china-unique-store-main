@@ -23,7 +23,10 @@ const nextConfig = {
   reactCompiler: true,
 
   experimental: {
+    turbopackRustReactCompiler: true,
     agentUpgrade: 'latest',
+    // Long product descriptions, custom pages and bulk edits are saved through server actions (default 1 MB).
+    serverActions: { bodySizeLimit: '4mb' },
     optimizePackageImports: [
       'embla-carousel-react',
     ],

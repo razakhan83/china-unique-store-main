@@ -10,9 +10,13 @@ function ConditionalLayoutInner({ children }) {
   return <>{children}</>;
 }
 
-export default function ConditionalLayoutElements({ children }) {
+/**
+ * Hides its children on the checkout. The path is only unknown while a page with a dynamic
+ * segment loads, and the checkout has none, so visible children can already be shown then.
+ */
+export default function ConditionalLayoutElements({ children, showWhileLoading = false }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={showWhileLoading ? children : undefined}>
       <ConditionalLayoutInner>{children}</ConditionalLayoutInner>
     </Suspense>
   );
@@ -25,9 +29,10 @@ function HomeOnlyLayoutInner({ children }) {
   return <>{children}</>;
 }
 
+/** The path is always known on the home page, so other pages have nothing to show while it loads. */
 export function HomeOnlyLayoutElements({ children }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense>
       <HomeOnlyLayoutInner>{children}</HomeOnlyLayoutInner>
     </Suspense>
   );

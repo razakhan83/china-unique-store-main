@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 
-import { authOptions } from '@/lib/auth';
-import { sendMetaCustomTrackingEvent } from '@/lib/trackingServer';
+import { authOptions } from '@/features/user/user-auth';
+import { sendMetaCustomTrackingEvent } from '@/features/analytics/analytics-server-tracking';
 
 export async function POST(request) {
   try {

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
-import { DEFAULT_ORDER_STATUS, normalizeOrderStatus, ORDER_STATUSES } from '@/lib/order-status';
-import { PAYMENT_METHOD_VALUES, PAYMENT_METHODS, PAYMENT_STATUS_VALUES, PAYMENT_STATUSES } from '@/lib/payment';
+import { DEFAULT_ORDER_STATUS, normalizeOrderStatus, ORDER_STATUSES } from '@/features/order/order-status';
+import { PAYMENT_METHOD_VALUES, PAYMENT_METHODS, PAYMENT_STATUS_VALUES, PAYMENT_STATUSES } from '@/features/order/order-payment';
 
 const OrderSchema = new mongoose.Schema(
     {

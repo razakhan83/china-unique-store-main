@@ -1,14 +1,15 @@
+import { productTags } from '@/features/product/product-cache';
+import { categoryTags } from '@/features/category/category-cache';
 import { cacheLife, cacheTag } from 'next/cache';
 
-import mongooseConnect from '@/lib/mongooseConnect';
-import Product from '@/models/Product';
-import Category from '@/models/Category';
+import { getSitemapCategories } from '@/features/category/category-queries';
+import { getSitemapProducts } from '@/features/product/product-queries';
 import { getSiteUrl } from '@/lib/siteUrl';
 
 // Cached, and rebuilt when a product or category changes.
 export default async function sitemap() {
   'use cache';
-  cacheTag('products', 'product-lists', 'categories');
+  cacheTag(productTags.all, productTags.lists, categoryTags.all);
 
   const rawBaseUrl = process.env.NEXT_PUBLIC_SITE_URL || getSiteUrl() || 'https://www.chinauniquestore.com';
   const baseUrl = String(rawBaseUrl).trim().replace(/\/$/, '');
@@ -33,12 +34,7 @@ export default async function sitemap() {
   }));
 
   try {
-    await mongooseConnect();
-
-    const [products, categories] = await Promise.all([
-      Product.find({ showOnStore: true }).select('slug updatedAt').lean(),
-      Category.find({}).select('slug name updatedAt').lean(),
-    ]);
+    const [products, categories] = await Promise.all([getSitemapProducts(), getSitemapCategories()]);
 
     // Dynamic store product URLs
     const productRoutes = (products || []).map((product) => ({

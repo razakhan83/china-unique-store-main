@@ -1,11 +1,15 @@
-import InvoiceFormClient from '../InvoiceFormClient';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
+
+import { NewInvoice, InvoiceFormSkeleton } from '@/features/invoice/components/admin/NewInvoice';
 
 export const metadata = {
   title: 'New Invoice | China Unique Admin',
 };
 
-export default async function NewInvoicePage() {
-  await requireAdmin({ permission: 'viewOrders' });
-  return <InvoiceFormClient isEdit={false} />;
+export default function NewInvoicePage() {
+  return (
+    <Suspense fallback={<InvoiceFormSkeleton />}>
+      <NewInvoice />
+    </Suspense>
+  );
 }

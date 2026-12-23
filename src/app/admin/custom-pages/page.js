@@ -1,12 +1,10 @@
-import { getAdminSettings } from '@/lib/data';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
+import { AdminCustomPages, AdminCustomPagesSkeleton } from '@/features/settings/components/admin/AdminCustomPages';
 
-import AdminCustomPagesClient from './AdminCustomPagesClient';
-
-export default async function AdminCustomPagesPage() {
-  await requireAdmin({ permission: 'manageSettings' });
-
-  const settings = await getAdminSettings();
-
-  return <AdminCustomPagesClient initialPages={settings.customPages} />;
+export default function AdminCustomPagesPage() {
+  return (
+    <Suspense fallback={<AdminCustomPagesSkeleton />}>
+      <AdminCustomPages />
+    </Suspense>
+  );
 }

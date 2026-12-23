@@ -1,9 +1,10 @@
-import { getAdminSettings } from '@/lib/data';
-import { requireAdmin } from '@/lib/requireAdmin';
-import AdminGeneralSettingsClient from './AdminGeneralSettingsClient';
+import { Suspense } from 'react';
+import { AdminGeneralSettings, AdminGeneralSettingsSkeleton } from '@/features/settings/components/admin/AdminGeneralSettings';
 
-export default async function GeneralSettingsPage() {
-  await requireAdmin({ permission: 'manageSettings' });
-  const settings = await getAdminSettings();
-  return <AdminGeneralSettingsClient initialSettings={settings} />;
+export default function GeneralSettingsPage() {
+  return (
+    <Suspense fallback={<AdminGeneralSettingsSkeleton />}>
+      <AdminGeneralSettings />
+    </Suspense>
+  );
 }

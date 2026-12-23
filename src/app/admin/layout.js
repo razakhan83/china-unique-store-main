@@ -1,9 +1,7 @@
-import { connection } from 'next/server';
+import { Suspense } from 'react';
 import { Geist_Mono } from 'next/font/google';
 import './admin.css';
-import AdminLayoutShell from './AdminLayoutShell';
-import { getAdminSession } from '@/lib/requireAdmin';
-import { getStoreSettings } from '@/lib/data';
+import { AdminShell, AdminShellSkeleton } from '@/components/admin/AdminShell';
 
 // Geist Mono: admin-only font for code, tables, JSON display
 // Excluded from root layout to avoid loading on store pages
@@ -14,19 +12,12 @@ const geistMono = Geist_Mono({
   preload: false, // Only load when admin pages are visited
 });
 
-export const instant = false;
-
-export default async function AdminLayout({ children }) {
-  await connection();
-  const [session, settings] = await Promise.all([
-    getAdminSession(),
-    getStoreSettings().catch(() => ({})),
-  ]);
-  const sessionUser = session?.user?.isAdmin ? session.user : null;
-
+export default function AdminLayout({ children }) {
   return (
     <div className={geistMono.variable} suppressHydrationWarning>
-      <AdminLayoutShell sessionUser={sessionUser} settings={settings}>{children}</AdminLayoutShell>
+      <Suspense fallback={<AdminShellSkeleton />}>
+        <AdminShell>{children}</AdminShell>
+      </Suspense>
     </div>
   );
 }

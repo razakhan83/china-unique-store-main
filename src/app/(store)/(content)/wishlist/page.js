@@ -1,4 +1,4 @@
-import WishlistClient from './WishlistClient';
+import WishlistClient from '@/features/product/components/WishlistClient';
 
 export const metadata = {
   title: 'My Wishlist',

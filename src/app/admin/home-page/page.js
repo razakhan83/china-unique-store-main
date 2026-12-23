@@ -1,16 +1,10 @@
-import { getAdminHomePageBuilderData } from '@/lib/data';
-import { requireAdmin } from '@/lib/requireAdmin';
-import HomePageBuilderWrapper from './HomePageBuilderWrapper';
+import { Suspense } from 'react';
+import AdminHomePageBuilder, { AdminHomePageBuilderSkeleton } from '@/features/home/components/admin/AdminHomePageBuilder';
 
-export default async function AdminHomePageBuilderPage() {
-  await requireAdmin({ permission: 'viewProducts' });
-
-  const data = await getAdminHomePageBuilderData();
-
+export default function AdminHomePageBuilderPage() {
   return (
-    <HomePageBuilderWrapper
-      initialSections={data.sections}
-      availableCategories={data.categories}
-    />
+    <Suspense fallback={<AdminHomePageBuilderSkeleton />}>
+      <AdminHomePageBuilder />
+    </Suspense>
   );
 }

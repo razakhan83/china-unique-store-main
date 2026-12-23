@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { normalizeEmail, isAdminEmail } from "@/lib/admin";
+import { normalizeEmail, isAdminEmail } from "@/features/user/user-admin-emails";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { isStaticStoreSlug } from "@/lib/storeRoutes";
 
 const RATE_LIMITED_PATHS = [
   "/api/reviews",
-  "/api/feedback",
   "/api/cart/sync",
   "/api/tracking",
   "/api/courier/track",
@@ -146,7 +145,6 @@ export const config = {
     "/admin",
     "/admin/((?!login).*)",
     "/api/reviews/:path*",
-    "/api/feedback/:path*",
     "/api/cart/sync/:path*",
     "/api/tracking/:path*",
     "/api/courier/track/:path*",

@@ -1,4 +1,4 @@
-import { normalizePhone } from '@/lib/admin';
+import { normalizePhone } from '@/features/user/user-admin-emails';
 import { SITE_NAME } from '@/lib/siteSeo';
 
 // wa.me only opens a chat for a full international number without "+" or leading zeros.

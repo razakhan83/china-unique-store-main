@@ -1,12 +1,9 @@
-import { cacheLife, cacheTag } from 'next/cache';
 import { Suspense } from 'react';
-import AfterFirstPaint from '@/components/home/AfterFirstPaint';
-import HomeSectionRenderer from '@/components/home/HomeSectionRenderer';
-import HomeBelowFold from '@/components/home/HomeBelowFold';
-import { getStorefrontHomePage } from '@/lib/data';
+import AfterFirstPaint from '@/features/home/components/AfterFirstPaint';
+import HomeBelowFold, { HomeStats } from '@/features/home/components/HomeBelowFold';
+import HomeProductMarquee, { HomeProductMarqueeSkeleton } from '@/features/home/components/HomeProductMarquee';
+import HomeSections from '@/features/home/components/HomeSections';
 import { SITE_DESCRIPTION, SITE_TITLE_DEFAULT } from '@/lib/siteSeo';
-
-const FIRST_SCREEN_SECTIONS = 3;
 
 export const metadata = {
   title: {
@@ -18,24 +15,25 @@ export const metadata = {
   },
 };
 
-export default async function HomePage() {
-  'use cache';
-  // Rebuilt in the background once a day so the order and review counts stay current.
-  cacheLife({ stale: 60 * 60 * 24 * 30, revalidate: 60 * 60 * 24, expire: 60 * 60 * 24 * 365 * 2 });
-  cacheTag('home-page-v3', 'settings', 'products', 'product-lists');
-
-  const homeData = await getStorefrontHomePage().catch(() => ({ sections: [] }));
-  const sections = homeData?.sections || [];
-
+export default function HomePage() {
   return (
     <>
       <h1 id="home-title" className="sr-only">{SITE_TITLE_DEFAULT}</h1>
-      <HomeSectionRenderer sections={sections.slice(0, FIRST_SCREEN_SECTIONS)} />
+      {/* No boundary here: the first screen has to be in the static HTML. */}
+      <HomeSections />
       <AfterFirstPaint>
-        <HomeSectionRenderer sections={sections.slice(FIRST_SCREEN_SECTIONS)} isLowerPart />
+        <HomeSections isLowerPart />
         <div data-store-reveal>
-          <Suspense fallback={null}>
+          <Suspense>
             <div className="store-fade">
+              <HomeStats />
+              <div id="store-marquee-wrapper" data-store-reveal>
+                <Suspense fallback={<HomeProductMarqueeSkeleton />}>
+                  <div className="store-fade">
+                    <HomeProductMarquee />
+                  </div>
+                </Suspense>
+              </div>
               <HomeBelowFold />
             </div>
           </Suspense>

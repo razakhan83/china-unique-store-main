@@ -1,14 +1,14 @@
-import { requireAdmin } from '@/lib/requireAdmin';
-import { getStoreSettings } from '@/lib/data';
-import AdminWhatsAppSettingsClient from './AdminWhatsAppSettingsClient';
+import { Suspense } from 'react';
+import { AdminWhatsAppSettings, AdminWhatsAppSettingsSkeleton } from '@/features/settings/components/admin/AdminWhatsAppSettings';
 
 export const metadata = {
   title: 'WhatsApp Settings | Admin',
 };
 
-export default async function WhatsAppSettingsPage() {
-  await requireAdmin({ permission: 'manageSettings' });
-  const settings = await getStoreSettings();
-
-  return <AdminWhatsAppSettingsClient initialSettings={settings} />;
+export default function WhatsAppSettingsPage() {
+  return (
+    <Suspense fallback={<AdminWhatsAppSettingsSkeleton />}>
+      <AdminWhatsAppSettings />
+    </Suspense>
+  );
 }

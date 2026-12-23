@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { authOptions } from '@/features/user/user-auth';
 import { getPusherServer } from '@/lib/pusher-server';
 
 const PUBLIC_CHANNELS = new Set(['presence-active-visitors']);

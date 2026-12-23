@@ -1,17 +1,18 @@
-import { loadInvoiceById } from '@/lib/invoiceQueries';
-import InvoiceFormClient from '../../InvoiceFormClient';
-import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
+
+import { EditInvoice } from '@/features/invoice/components/admin/EditInvoice';
+import { InvoiceFormSkeleton } from '@/features/invoice/components/admin/NewInvoice';
 
 export const metadata = {
   title: 'Edit Invoice | China Unique Admin',
 };
 
-export default async function EditInvoicePage({ params }) {
-  await requireAdmin({ permission: 'viewOrders' });
-  const { id } = await params;
-  const invoice = await loadInvoiceById(id);
-  if (!invoice) notFound();
-
-  return <InvoiceFormClient initialInvoice={invoice} isEdit={true} />;
+export default function EditInvoicePage({ params }) {
+  return (
+    <Suspense fallback={<InvoiceFormSkeleton edit />}>
+      {params.then(({ id }) => (
+        <EditInvoice id={id} />
+      ))}
+    </Suspense>
+  );
 }

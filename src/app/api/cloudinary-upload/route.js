@@ -1,7 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { authOptions } from "@/features/user/user-auth";
 import { generateBlurDataURLFromRemoteUrl } from "@/lib/imagePlaceholders";
 import { optimizeCloudinaryUrl } from "@/lib/cloudinaryImage";
 import { resolveCloudinaryFolder } from "@/lib/cloudinaryFolders";

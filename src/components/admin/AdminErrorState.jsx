@@ -1,5 +1,6 @@
 'use client';
 
+import { runTask } from '@/lib/runTask';
 import { useState } from 'react';
 import { AlertCircle, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,11 +17,11 @@ export default function AdminErrorState({
   const handleRetry = async () => {
     if (!onRetry) return;
     setRetrying(true);
-    try {
+    await runTask(async () => {
       await onRetry();
-    } finally {
+    }, undefined, () => {
       setRetrying(false);
-    }
+    });
   };
 
   return (

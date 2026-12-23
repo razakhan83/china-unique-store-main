@@ -17,7 +17,7 @@ This document maps every major data flow in the China Unique Store — from user
 ```
 User clicks "Sign in with Google"
   │
-  └─► AuthModal.jsx opens → signIn('google') called
+  └─► GoogleSignInButton.jsx on /auth/signin → signIn('google') called
         │
         └─► NextAuth /api/auth/signin → Google OAuth redirect
               │
@@ -25,23 +25,24 @@ User clicks "Sign in with Google"
           Google returns code
               │
               ▼
-          NextAuth signIn callback (src/lib/auth.js)
+          NextAuth signIn callback (src/features/user/user-auth.js)
               ├─ mongooseConnect()
               ├─ User.findOne({ email }) → check if disabled
               ├─ User.findOneAndUpdate(..., { upsert: true }) → create or update user
-              │    └─ If NEW user: Notification.create({ type: 'user', message: 'New user signed up' })
+              ├─ claimGuestOrdersOnSignIn() → guest orders from this browser move into the account
+              ├─ If NEW user: Notification.create({ type: 'user', message: 'New user ... just signed up' })
               └─ return true (allow sign-in)
                     │
                     ▼
               JWT callback fires
                     ├─ normalizeEmail(email)
                     ├─ isAdminEmail(email) → check ADMIN_EMAIL env vars
-                    ├─ Settings.adminEmails → dynamic DB admin check
+                    ├─ Settings.adminEmails + staffMembers → admin check and staff permissions
                     ├─ User.findOne() → check disabled + forceLogoutAt
-                    └─ Embed { isAdmin, isDemo } in JWT token
+                    └─ Embed { isAdmin, permissions } in JWT token
                           │
                           ▼
-                    session callback → exposes session.user.isAdmin to client
+                    session callback → exposes session.user.isAdmin and permissions to client
 ```
 
 **Technologies:** [[Skills-and-TechStack#3. Authentication — NextAuth v4]], MongoDB
@@ -54,25 +55,25 @@ Admin navigates to /admin/login
   └─► signIn('credentials', { email, password })
         │
         └─► CredentialsProvider.authorize()
-              ├─ isAdminEmail(email) AND password === ADMIN_PASSWORD env var?
+              ├─ isAdminEmail(email) AND bcrypt.compare(password, ADMIN_PASSWORD_HASH env var)?
               │    └─ Yes → return { id: '1', name: 'Raza Admin', email }
               └─ No → return null (login fails)
 ```
 
-### 1C — Guest / Demo Mode
+### 1C — Staff Access
 
 ```
-User clicks "Guest Access"
+Owner (email in ADMIN_EMAIL / ADMIN_EMAILS) opens /admin/roles/access
   │
-  └─► signIn('credentials', { isGuest: 'true' })
-        │
-        └─► authorize() checks Settings.guestModeEnabled
-              ├─ false → return null (disabled)
-              └─ true → return { isDemo: true, isAdmin: true }
-                    │
-                    └─► JWT embeds isDemo=true, isAdmin=true
-                          (server actions check isDemo and block mutations)
+  └─► saveStaffMemberAction({ email, name, role, permissions })
+        ├─ isRootAdmin()? No → { success: false, error }
+        ├─ Role presets: src/features/user/user-staff-roles.js
+        └─ Saves Settings.staffMembers + Settings.adminEmails
+              │
+              └─► JWT callback reads the new permissions on the next request
 ```
+
+Updating or removing staff and changing admin emails is owner-only too. The old guest/demo login no longer exists.
 
 ### 1D — JWT Validation on Every Request
 
@@ -87,9 +88,10 @@ Any protected page/action loads
 ```
 
 **Guard functions:**
-- `requireAdmin()` → `src/lib/requireAdmin.js` → redirects to `/admin/login` if not admin
-- `requireMutationAccess()` → throws if `isDemo` mode
-- `assertAdmin()` in `actions.js` → used by all admin Server Actions
+- `requireAdmin({ permission })` → `src/features/user/user-guards.js` → redirects to `/admin/login` if not admin, to `/admin` without the permission
+- `requireApiAdmin({ permission })` → same file → returns a 401/403 JSON response; used by route handlers and admin Server Actions
+- `hasPermission(session, permission)` → `src/features/user/user-permissions.js`
+- `src/proxy.js` → stops non-admins on `/admin/*` and `/api/admin/*` before anything renders
 
 ---
 
@@ -101,25 +103,27 @@ Any protected page/action loads
 Browser requests /
   │
   ▼
-(store)/layout.js  ← 'use cache' + cacheLife('foreverish') + cacheTag('categories','settings')
+src/app/(store)/layout.js → CartProvider → WishlistProvider → StoreShell
+        │                     (AuthProvider sits above, in src/app/layout.js)
+        ▼
+StoreShell.jsx  ← 'use cache' + cacheLife('foreverish') + cacheTag('categories','settings')
   ├─ getStoreCategories() → fetch from MongoDB (cached)
-  └─ getStoreSettings() → fetch from MongoDB (cached)
+  ├─ getStoreSettings() → fetch from MongoDB (cached)
+  └─ Renders: LayoutWrapper → children, TrackingScripts
         │
         ▼
-  Renders: AuthProvider → CartProvider → WishlistProvider → LayoutWrapper → children
-        │
-        ▼
-  (store)/(content)/page.js (home page RSC)
-        ├─ getHomeSections() → HomePage document from MongoDB (cacheTag: 'home-sections')
-        ├─ getProducts(filters) → Product collection (cacheTag: 'products')
-        └─ getCoverPhotos() → CoverPhoto collection
-              │
-              ▼
-        Passes props to HomeClientWrapper (client boundary)
-              ├─ HeroSlider (Embla carousel, autoplay)
-              ├─ CategoryIconCarousel (horizontal scroll)
-              ├─ HomepageCarouselCss (CSS-only carousel)
-              └─ CategoryProductSlider(s) per active home section
+src/app/(store)/page.js (synchronous, only composes)
+        ├─ <HomeSections />              ← first 3 sections, in the static HTML
+        └─ <AfterFirstPaint>
+              ├─ <HomeSections isLowerPart />
+              ├─ <HomeStats />           ← getStoreStats(), cached for hours
+              ├─ <HomeProductMarquee />  ← own Suspense + skeleton
+              └─ <HomeBelowFold />
+                    │
+                    ▼
+        HomeSections (async, 'use cache') → getStorefrontHomePage()
+              ├─ HomePage document, categories, products, limited offers, testimonials
+              └─ HomeSectionRenderer → HeroSlider, HomeCategoriesGrid, CategoryProductSlider, ...
 ```
 
 **Technologies:** [[Skills-and-TechStack#1. Core Framework — Next.js 16 App Router]], [[Skills-and-TechStack#14-caching-next-16-use-cache]]
@@ -130,16 +134,16 @@ Browser requests /
 User navigates to /products?category=X&search=Y&sort=Z&page=N
   │
   ▼
-(store)/(content)/products/page.js (RSC)
-  ├─ Reads searchParams
-  ├─ getProducts({ category, search, sort, page }) → MongoDB query
-  │    ├─ Compound indexes: showOnStore + Category + createdAt
-  │    ├─ Text search via $regex on Name (not Atlas Search)
-  │    └─ Returns paginated products + totalCount
-  └─ Renders ProductGridClient (client) + ProductsPageHeader (client filters)
-        │
-        ▼
-  User changes filter → URL param update → Next.js soft navigation → RSC re-renders
+src/app/(store)/(shop)/products/(catalog)/page.js (synchronous)
+  ├─ searchParams.then(parseCatalogSearchParams) → filters promise
+  ├─ Header, toolbar, sidebar and grid: each in its own <Suspense> with a skeleton
+  └─ ProductsResults (async) → getProductsList({ category, search, sort, page, price })
+        ├─ Compound indexes: showOnStore + Category + createdAt
+        ├─ Text search via $regex on Name (not Atlas Search)
+        └─ ProductsInfiniteGrid (client) → fetchMoreProductsAction() while scrolling
+              │
+              ▼
+  User changes filter → URL param update → Next.js soft navigation → grid skeleton → new results
 ```
 
 ### 2C — Product Detail Page
@@ -148,14 +152,15 @@ User navigates to /products?category=X&search=Y&sort=Z&page=N
 User navigates to /products/[id]
   │
   ▼
-(store)/(content)/products/[id]/page.js (RSC)
-  ├─ getProductBySlug(slug) → cacheTag(`product-${slug}`)
-  ├─ generateMetadata() → dynamic OG/Twitter metadata from product SEO fields
-  ├─ Renders ProductGallery (Embla carousel)
-  ├─ Renders ProductActions (client) → Add to Cart, Stock Request
-  └─ Renders ProductReviews (client, lazy loaded)
-        │
-        └─► ProductViewTracking (client) → fires trackViewContentEvent() on mount
+src/app/(store)/(shop)/products/[id]/page.jsx (synchronous)
+  ├─ generateMetadata() → getProductMetadata() → OG/Twitter metadata from product SEO fields
+  ├─ ProductStructuredData → JSON-LD
+  ├─ ProductHero (async) → getProductForPage(slug), cacheTag(`product-${slug}`)
+  │    ├─ ProductGallery (Embla carousel)
+  │    └─ ProductActions (client) → Add to Cart, requestRestockAction()
+  ├─ ProductTabs → description and reviews, own Suspense
+  ├─ RelatedProducts → own Suspense
+  └─► ProductViewTracking (client) → fires trackViewContentEvent() on mount
               ├─ window.fbq('track', 'ViewContent')
               └─ POST /api/tracking/meta (CAPI dedup)
 ```
@@ -165,35 +170,32 @@ User navigates to /products/[id]
 ## FLOW 3: Cart and Add to Cart
 
 ```
-User clicks "Add to Cart" (ProductCardAddToCartButtonClient.jsx or ProductActions.jsx)
+User clicks "Add to Cart" (ProductCardAddToCartButton.jsx or ProductActions.jsx)
   │
   ▼
-useCartActions().addToCart(product, qty)
+useCartActions().addToCart(product, qty)   [src/features/cart/providers/CartContext.jsx]
   │
-  ├─ normalizeCartItem() → resolves discountedPrice, ID, Images
+  ├─ normalizeCartItem() → resolves discountedPrice, ID, Images, variant/pack
   │
-  ├─ addOptimisticCart({ type: 'add', item }) → React 19 useOptimistic
-  │    └─ mergeCartItems() → immediate UI update (no wait)
-  │
-  ├─ persistCartSnapshot() → localStorage.setItem('kifayatly_cart_v2', JSON)
+  ├─ setCart(mergeCartItems) → immediate UI update
+  │    └─ effect → localStorage.setItem('china_unique_items_cart_v2', JSON)
   │
   ├─ trackAddToCartEvent()
   │    ├─ window.fbq('track', 'AddToCart')
   │    └─ POST /api/tracking/meta
   │
-  └─ sonner toast: "Product added to cart" + "View Cart" action button
+  └─ sonner toast: "Added to your cart" + "View cart" action button
 ```
 
 **Cart Drawer opens → CartDrawer.jsx:**
 ```
 CartDrawer renders cart items from useCartItems()
   ├─ Shows item list with quantity controls (updateQuantity)
-  ├─ Coupon code input → validateCouponAction() Server Action
-  ├─ City selector → calculateCheckoutPricing() for shipping
-  └─ "Proceed to Checkout" → /checkout
+  ├─ Free shipping progress
+  └─ Checkout → /checkout (coupon and city are entered there)
 ```
 
-**Technologies:** [[Skills-and-TechStack#4. State Management — React Context  useOptimistic]]
+**Technologies:** [[Skills-and-TechStack#4. State Management — React Context]]
 
 ---
 
@@ -203,12 +205,14 @@ CartDrawer renders cart items from useCartItems()
 User on /checkout page
   │
   ▼
-getLastOrderDetailsAction() → Server Action (pre-fill form if logged in)
+GET /api/user/settings + getLastOrderDetailsAction() → pre-fill form if logged in
   │
   ▼
 User fills form: name, phone, address, city, landmark, notes, coupon
   │
-  ├─ validateCouponAction(code, subtotal) → Server Action
+  ├─ POST /api/cart/sync → AbandonedCart, so an unfinished checkout can be followed up
+  │
+  ├─ validateCouponAction(code, subtotal, email, phone) → Server Action
   │    ├─ Coupon.findOne({ code: code.toUpperCase() })
   │    ├─ Checks: isActive, startDate, endDate, minOrderAmount, usageLimitPerCoupon
   │    ├─ Per-user limit: queries Order history by email OR phone regex
@@ -219,44 +223,48 @@ User fills form: name, phone, address, city, landmark, notes, coupon
   └─ User clicks "Place Order" → submitOrderAction(input)
         │
         ▼
-  submitOrderAction (src/app/actions.js) — 'use server'
+  submitOrderAction (src/features/order/order-actions.js) — 'use server'
         │
-        ├─ buildOrderItemsWithSourcing(items)
+        ├─ submitOrderSchema (Zod), idempotencyKey check, rate limits per IP and phone
+        │
+        ├─ buildOrderItemsWithSourcing(items)   [order-fulfillment.js]
         │    ├─ Product.find({ slug/id in items })  ← MongoDB
-        │    ├─ Resolves discountedPrice
+        │    ├─ Resolves the selling price
         │    ├─ Fetches Vendor details for each product vendor
         │    └─ Returns normalizedItems with sourcingVendors attached
         │
-        ├─ getStoreSettings() → shipping rates, free shipping threshold
+        ├─ getStoreSettings() → shipping rates, free shipping threshold, payment methods
         │
         ├─ validateCouponLogic() → coupon re-validation (server-side)
         │
-        ├─ calculateCheckoutPricing()
+        ├─ calculateCheckoutPricing()   [order-checkout-pricing.js]
         │    ├─ isKarachi? → karachiDeliveryFee : outsideKarachiDeliveryFee
         │    ├─ freeShippingThreshold check
-        │    └─ Coupon discount: percentage / fixed_amount / free_shipping
+        │    ├─ Coupon discount: percentage / fixed_amount / free_shipping
+        │    └─ Tax, when enabled
         │
-        ├─ Order.create({ orderId, secureToken, items, totalAmount, ... })
+        ├─ withStockTransaction()   [order-inventory.js] ← all or nothing
+        │    ├─ Coupon.updateOne → $inc usedCount
+        │    ├─ reserveStockForCheckout() → takes stock, refuses if not enough is left
+        │    └─ Order.create({ orderId, secureToken, items, totalAmount, ... })
         │
-        ├─ Coupon.findByIdAndUpdate → $inc usedCount
-        │
-        ├─ applyInventoryAdjustments(normalizedItems)
-        │    └─ Product.bulkWrite → $subtract stockQuantity per item
-        │
-        ├─ revalidateTag('orders', 'admin-dashboard', 'products')
+        ├─ Guests: order ID saved in the cu_guest_orders cookie
         │
         └─ after() ← Non-blocking background tasks (Next.js after hook):
+              ├─ Invoice.create (DRAFT) and link it to the order
+              ├─ updateTag('orders', 'admin-dashboard', `product-${slug}`)
+              │
               ├─ sendOrderEmails({ order, customerName, userEmail })
-              │    ├─ resend.emails.send → admin notification email
-              │    └─ resend.emails.send → customer confirmation email
+              │    ├─ Resend → admin notification email
+              │    └─ Resend → customer confirmation email
               │
               ├─ sendPurchaseTrackingEvents()
               │    ├─ Meta CAPI: POST graph.facebook.com/v20.0/.../events
               │    └─ TikTok Events API: POST business-api.tiktok.com
               │
-              ├─ User.findOneAndUpdate → upsert profile (name, phone, city, address)
-              ├─ Order.updateMany → link prior orders by fuzzy phone → customerEmail
-              └─ Notification.create({ type: 'order', message: 'New Order...' })
+              ├─ Signed in: User.findOneAndUpdate → profile (name, phone, city, address)
+              ├─ Notification.create({ type: 'order', message: 'New Order...' })
+              └─ AbandonedCart → RECOVERED
 ```
 
 **Return value:**
@@ -264,6 +272,10 @@ User fills form: name, phone, address, city, landmark, notes, coupon
 {
   "success": true,
   "orderId": "ORD-XXXXXXXX",
+  "orderRecordId": "...",
+  "secureToken": "...",
+  "paymentMethod": "...",
+  "items": [],
   "totalAmount": 2500,
   "whatsappUrl": "https://wa.me/923001234567?text=..."
 }
@@ -279,16 +291,19 @@ The `whatsappUrl` pre-fills a WhatsApp message with the full order summary.
 Customer on /orders (My Orders page)
   │
   ├─ If logged in: getUserOrders(email) → Order.find({ customerEmail })
-  └─ If guest: guest lookup form → POST /api/user/orders-by-token
-                                    (via orderId + secureToken or phone)
+  └─ If guest: GuestOrderLookupForm → trackGuestOrderAction({ orderId, phone })
+                                    → redirect to /orders/[id]?token=secureToken
         │
         ▼
   OrdersClient.jsx (client component)
         ├─ Shows all orders sorted by createdAt desc
         ├─ Status badge: Order Confirmed → In Process → Packed → Shipped → Out For Delivery → Delivered
         ├─ "Track Order" → /orders/[id] (detailed view)
-        └─ InvoiceButton → generates PDF via invoice-generator.js (jsPDF)
+        ├─ NocTrackingModal → GET /api/courier/track (live parcel status)
+        └─ InvoiceButton → generates PDF via src/features/invoice/invoice-generator.js (jsPDF)
 ```
+
+`LinkOrdersForm` → `linkOrdersAction(phone)` moves guest orders from the same browser into the signed-in account.
 
 ---
 
@@ -297,20 +312,20 @@ Customer on /orders (My Orders page)
 ```
 Guest user adds to wishlist
   └─► WishlistContext:
-        ├─ writeGuestWishlistSnapshot() → localStorage
-        └─ fireAddToWishlist() → fbq('AddToWishlist') + POST /api/tracking/meta
+        ├─ saveGuestWishlist() → localStorage
+        └─ trackAddToWishlist() → fbq('AddToWishlist') + POST /api/tracking/meta
 
 Logged-in user adds to wishlist
   └─► WishlistContext:
-        ├─ fetch('/api/wishlist', { method: 'POST', body: { productId } })
-        │    └─ Route: User.findOneAndUpdate({ email }, { $addToSet: { wishlist: productId } })
-        └─ fireAddToWishlist() + POST /api/tracking/meta
+        ├─ Store updates at once (rolled back if the action fails)
+        ├─ addToWishlistAction(productId) / removeFromWishlistAction(productId)
+        │    └─ User.findOneAndUpdate({ email }, { $addToSet: { wishlist: productId } })
+        └─ trackAddToWishlist()
 
-User logs in (was a guest with local wishlist)
+User logs in
   └─► WishlistContext detects session change:
-        ├─ Reads guest IDs from localStorage
-        ├─ fetch('/api/wishlist', { method: 'POST', body: { productIds: [...] } }) → merge to DB
-        └─ Clears localStorage guest wishlist
+        ├─ Guest IDs in localStorage → mergeWishlistAction(ids) → merge to DB, clear localStorage
+        └─ No guest IDs → GET /api/wishlist
 ```
 
 ---
@@ -321,25 +336,19 @@ User logs in (was a guest with local wishlist)
 Admin navigates to /admin/products
   │
   ▼
-getAdminProducts(filters) → Product.find() with PRODUCT_ADMIN_PROJECTION
-  (cacheTag: 'products')
+AdminProducts.jsx (async) → requireAdmin({ permission: 'viewProducts' })
+  └─ getAdminProductsPage(filters) → Product.find() with PRODUCT_ADMIN_PROJECTION
   │
   ▼
-AdminProductTable renders (client)
+AdminProductsClient renders (client)
   │
   ├─ Quick Edit (inline):
-  │    └─ ProductQuickViewDialog.jsx → getProductDetailsAction() → save mutation → revalidateTag('products')
+  │    └─ ProductQuickViewDialog.jsx → getProductDetailsAction()
   │
   ├─ Toggle Live/Hidden:
   │    └─ toggleProductLiveAction(id, true/false)
   │         ├─ Product.updateOne({ showOnStore })
-  │         └─ revalidateTag('products', 'admin-dashboard', 'home-sections')
-  │              + revalidatePath('/', '/products', '/products/[slug]')
-  │
-  ├─ Set Discount:
-  │    └─ setProductDiscountAction(id, pct)
-  │         ├─ product.discountPercentage = pct; product.isDiscounted = pct > 0
-  │         └─ revalidateTag('products', 'admin-dashboard', 'home-sections')
+  │         └─ updateTag('products', `product-${slug}`, 'admin-dashboard', 'home-sections')
   │
   └─ Add New Product:
         └─ Admin fills form → Images uploaded to Cloudinary:
@@ -349,9 +358,9 @@ AdminProductTable renders (client)
                       │
                       └─ POST /api/images/placeholder → generates blurDataURL
               │
-              └─ Server Action: saveProductAction()
+              └─ Server Action: createProductAction() (updateProductAction() when editing)
                     ├─ Product.create({ ...fields, slug: slugify(Name) })
-                    └─ revalidateTag('products', 'home-sections')
+                    └─ refreshProduct(product) + updateTag('admin-dashboard', 'home-sections', ...)
 ```
 
 ---
@@ -362,25 +371,27 @@ AdminProductTable renders (client)
 Admin on /admin/orders
   │
   ▼
-getAdminOrders({ status, search, page }) → Order.find() with status filter
-  ├─ getOrderStatusQueryValue(status) → handles legacy status aliases
-  └─ Populates: items, totals, customer info
+AdminOrders.jsx (async) → getAdminOrdersPage({ status, search, page }) → Order.find() with status filter
+  └─ getOrderStatusQueryValue(status) → handles legacy status aliases
         │
         ▼
   Admin clicks order → /admin/orders/[id]
-        ├─ Update status: updateOrderStatusAction()
-        │    ├─ Order.findByIdAndUpdate({ status })
-        │    ├─ OrderLog.create({ orderId, fromStatus, toStatus }) ← audit trail
-        │    └─ revalidateTag('orders')
+        ├─ Update status or tracking: updateOrderAction(id, updates)
+        │    ├─ transitionError() → only allowed status steps
+        │    ├─ saveOrderWithStock() → order + product stock in one transaction
+        │    ├─ OrderLog.create({ orderId, previousStatus, newStatus }) ← audit trail
+        │    ├─ Delivered → after() → sendOrderDeliveredEmail()
+        │    └─ updateTag('orders', 'admin-dashboard')
         │
-        ├─ Add tracking: updateTrackingAction()
-        │    └─ Order.findByIdAndUpdate({ courierName, trackingNumber })
+        ├─ Many orders at once: bulkUpdateOrderStatusAction()
         │
-        ├─ Generate Invoice:
-        │    └─ InvoiceButton → invoice-generator.js (jsPDF) → download PDF
+        ├─ Courier: bookCourierAction() → NOC parcel, slip and tracking number
+        │    └─ POST /api/admin/courier/sync-status → refresh parcel status
         │
-        └─ Soft Delete:
-              └─ Order.findByIdAndUpdate({ isDeleted: true, deletedAt: now() })
+        ├─ Bank deposit: markBankPaymentReceivedAction(); refunds: refundOrderAction()
+        │
+        └─ Soft Delete: deleteOrderAction()
+              └─ { isDeleted: true, deletedAt: now() }, linked invoice moves to trash too
                     └─ TTL index auto-purges after 50 days
 ```
 
@@ -392,14 +403,16 @@ getAdminOrders({ status, search, page }) → Order.find() with status filter
 Admin on /admin/home-page
   │
   ▼
-HomePageBuilderWrapper.jsx (client, 'use client')
-  ├─ Loads current HomePage document sections
+AdminHomePageBuilder.jsx (async) → getAdminHomePageBuilderData()
+  │
+  ▼
+HomePageBuilderClient.jsx ('use client')
   ├─ @dnd-kit DnD context → drag to reorder sections
-  ├─ Each section type: hero-slider, banner-image, product-collection, etc.
+  ├─ Each section type: HeroSlider, ProductBanner, ProductCollection, etc.
   ├─ Edit section properties inline (title, link, collectionKey, productLimit)
-  └─ "Save" → saveHomePageAction() Server Action
-        ├─ HomePage.findOneAndUpdate({ singletonKey }, { sections })
-        └─ revalidateTag('home-sections')
+  └─ "Save" → updateHomePageAction() Server Action
+        ├─ Saves the HomePage singleton
+        └─ updateTag('home-page-v3') + revalidateTag('home-page', 'home-sections')
 ```
 
 ---
@@ -409,14 +422,14 @@ HomePageBuilderWrapper.jsx (client, 'use client')
 ```
 Client-Side (browser):
   TrackingScripts.jsx → injects fbq() pixel + ttq() TikTok pixel
-  clientTracking.js:
+  analytics-client-tracking.js:
     ├─ PageView → on every route change (TrackingPageView.jsx)
     ├─ ViewContent → ProductViewTracking.jsx (product page mount)
     ├─ AddToCart → CartContext.addToCart()
     ├─ AddToWishlist → WishlistContext
-    ├─ Search → SearchField.jsx
+    ├─ Search → NavbarSearchPanel.jsx, MobileSearchOverlay.jsx
     ├─ InitiateCheckout → checkout page mount
-    └─ Purchase → checkout success page
+    └─ Purchase → CheckoutClient.jsx, after submitOrderAction succeeds
 
 Server-Side CAPI (dedup):
   Every client event also fires:
@@ -453,7 +466,9 @@ uploadImageDataUrl(dataUrl, folder) [src/lib/cloudinaryUpload.js]
   │    └─ Server: fetches image → generates base64 blur placeholder
   │         └─ Returns: { blurDataURL }
   │
-  └─ Returns: { url: optimizedCloudinaryUrl, publicId, blurDataURL }
+  ├─ If the direct upload fails: POST /api/cloudinary-upload (server-side upload)
+  │
+  └─ Returns: { url, publicId, blurDataURL }
         └─ Stored in Product.Images[] MongoDB array
 ```
 
@@ -465,10 +480,10 @@ uploadImageDataUrl(dataUrl, folder) [src/lib/cloudinaryUpload.js]
 Admin on product edit page → clicks "Generate SEO"
   │
   ▼
-POST /api/admin/generate-seo
-  ├─ assertAdmin() → verify session
-  ├─ @google/genai → Gemini API call
-  │    └─ Prompt: "Generate SEO title, description, keywords for: {productName} {description}"
+generateProductSeoAction({ title, category, description })
+  ├─ getEditError() → needs the editProducts permission
+  ├─ generateProductSeo()   [src/features/product/product-seo-generator.js]
+  │    └─ Gemini REST API (gemini-2.5-flash), with retry
   └─ Returns: { seoTitle, seoDescription, seoKeywords }
         └─ Admin reviews and saves with product
 ```
@@ -485,10 +500,27 @@ Events that create notifications:
 
 Admin views notifications:
   AdminNotificationCenter.jsx (client)
-    ├─ GET /api/admin/notifications → Notification.find({ isRead: false })
-    ├─ Real-time polling via SWR (interval-based)
+    ├─ GET /api/admin/notifications → getRecentNotifications()
+    ├─ Polling via SWR (every 30 seconds while live updates are on)
     ├─ Click notification → navigate to deep link
-    └─ Mark as read → PATCH /api/admin/notifications
+    └─ Mark as read → markNotificationsReadAction({ id } or { all })
+```
+
+---
+
+## FLOW 14: Newsletter
+
+```
+Visitor enters an email in NewsletterForm.jsx (homepage footer)
+  │
+  └─► subscribeToNewsletterAction(email)
+        ├─ Rate limit: 10 per minute per IP
+        ├─ Validates the address (Zod)
+        └─ NewsletterSubscriber upsert → { success: true }, also when already subscribed
+
+Admin opens /admin/newsletter
+  └─► getNewsletterSubscribers() → list
+        └─ Remove → removeNewsletterSubscriberAction(id) (needs viewCustomers)
 ```
 
 ---
@@ -500,16 +532,16 @@ Browser (Client)
     │
     ├─► React Contexts (Cart, Wishlist) ──► localStorage
     │
-    ├─► Server Actions ('use server')
+    ├─► Server Actions (src/features/<domain>/<domain>-actions.js)
     │       └─► mongooseConnect() ──► MongoDB Atlas
     │               ├─ Product / Order / Coupon / User / ...
-    │               └─ revalidateTag() ──► Next.js Cache
+    │               └─ updateTag() / revalidateTag() ──► Next.js Cache
     │
     ├─► Route Handlers (API)
     │       ├─ /api/auth → NextAuth
     │       ├─ /api/tracking/meta → Meta CAPI
     │       ├─ /api/cloudinary-sign → Cloudinary
-    │       └─ /api/admin/* → MongoDB queries
+    │       └─ /api/admin/* → src/features/<domain>/<domain>-queries.js → MongoDB
     │
     └─► External Services
             ├─ Google OAuth (auth)

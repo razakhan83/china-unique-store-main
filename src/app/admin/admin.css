@@ -1,5 +1,5 @@
 /*
- * Styles for the admin panel, loaded only by src/app/admin/layout.js.
+ * Styles for the admin panel, loaded by the admin layout and the admin login layout.
  * A complete Tailwind build of its own, because globals.css leaves out the classes only the admin panel uses.
  */
 @import "tailwindcss" source("../../");

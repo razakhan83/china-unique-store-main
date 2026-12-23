@@ -1,12 +1,10 @@
-// @ts-nocheck
-import { getAdminSettings } from '@/lib/data';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
+import { AdminStoreSetup, AdminStoreSetupSkeleton } from '@/features/settings/components/admin/AdminStoreSetup';
 
-import AdminStoreSetupClient from './AdminStoreSetupClient';
-
-export default async function AdminStoreSetupPage() {
-  await requireAdmin({ permission: 'manageSettings' });
-  const settings = await getAdminSettings();
-
-  return <AdminStoreSetupClient initialSettings={settings} />;
+export default function AdminStoreSetupPage() {
+  return (
+    <Suspense fallback={<AdminStoreSetupSkeleton />}>
+      <AdminStoreSetup />
+    </Suspense>
+  );
 }

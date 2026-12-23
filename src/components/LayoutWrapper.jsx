@@ -9,13 +9,13 @@ import Navbar from '@/components/Navbar';
 import StoreDeferredChrome from '@/components/StoreDeferredChrome';
 import StoreLogo from '@/components/StoreLogo';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
-import { normalizeSocialUrl } from '@/lib/social';
+import { normalizeSocialUrl } from '@/features/settings/settings-social';
 import { createWhatsAppUrl } from '@/lib/whatsapp';
-import WebsiteFeedbackButton from '@/components/WebsiteFeedbackButton';
-import FooterNewsletter from '@/components/FooterNewsletter';
-import ProductPageScrollReset from '@/components/ProductPageScrollReset';
+import WebsiteFeedbackButton from '@/features/feedback/components/WebsiteFeedbackButton';
+import NewsletterForm from '@/features/newsletter/components/NewsletterForm';
+import ProductPageScrollReset from '@/features/product/components/ProductPageScrollReset';
 import { SITE_NAME } from '@/lib/siteSeo';
-import { DELIVERY_DAYS_MAJOR_CITIES, RETURN_WINDOW_DAYS } from '@/lib/storePolicy';
+import { DELIVERY_DAYS_MAJOR_CITIES, RETURN_WINDOW_DAYS } from '@/features/settings/settings-policy';
 
 // Only promises the store actually keeps. The numbers live in lib/storePolicy.js.
 const TRUST_BADGES = [
@@ -61,7 +61,7 @@ export default function LayoutWrapper({ children, categories, settings }) {
         </>
       ) : null}
       <div className="flex min-h-screen flex-col bg-background" style={brandStyles} suppressHydrationWarning>
-        <Suspense fallback={null}>
+        <Suspense>
           <ProductPageScrollReset />
         </Suspense>
         <Navbar
@@ -82,13 +82,13 @@ export default function LayoutWrapper({ children, categories, settings }) {
 
         <main id="store-main" className="flex-1 min-h-[80vh] overflow-x-clip store-fade">{children}</main>
 
-        <ConditionalLayoutElements>
+        <ConditionalLayoutElements showWhileLoading>
           <footer id="store-footer" className="border-t border-border/60 bg-muted/70 pt-12 text-foreground">
             <div className="container mx-auto max-w-7xl px-4">
 
               {/* ── Newsletter Subscription Banner (Only on Home Page) ── */}
               <HomeOnlyLayoutElements>
-                <FooterNewsletter />
+                <NewsletterForm />
               </HomeOnlyLayoutElements>
 
               {/* ── Trust Badge Strip ── */}

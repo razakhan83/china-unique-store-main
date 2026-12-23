@@ -1,24 +1,19 @@
-import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/requireAdmin';
-import { getCustomerDetail } from '@/lib/data';
-import CustomerDetailClient from './CustomerDetailClient';
+import { Suspense } from 'react';
 
-export async function generateMetadata({ params }) {
-  const { id } = await params;
-  const decoded = decodeURIComponent(id || '');
-  return {
-    title: `Customer: ${decoded} | Admin`,
-  };
+import { CustomerDetail, CustomerDetailSkeleton } from '@/features/user/components/admin/CustomerDetail';
+
+export function generateMetadata({ params }) {
+  return params.then(({ id }) => ({
+    title: `Customer: ${decodeURIComponent(id || '')} | Admin`,
+  }));
 }
 
-export default async function CustomerDetailPage({ params }) {
-  await requireAdmin({ requireRealAdmin: true, permission: 'viewCustomers' });
-  const { id } = await params;
-  const customer = await getCustomerDetail(id);
-
-  if (!customer) {
-    notFound();
-  }
-
-  return <CustomerDetailClient customer={customer} />;
+export default function CustomerDetailPage({ params }) {
+  return (
+    <Suspense fallback={<CustomerDetailSkeleton />}>
+      {params.then(({ id }) => (
+        <CustomerDetail id={id} />
+      ))}
+    </Suspense>
+  );
 }

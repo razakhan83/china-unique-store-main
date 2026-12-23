@@ -20,13 +20,11 @@ China Unique Store is a **monolithic Next.js 16 App Router** application — one
 │         └────────────────┴────────────────┘         │
 │                          │                          │
 │              ┌───────────▼───────────┐              │
-│              │    Server Actions     │              │
-│              │   (src/app/actions.js)│              │
-│              └───────────┬───────────┘              │
-│                          │                          │
-│              ┌───────────▼───────────┐              │
-│              │    Data Layer         │              │
-│              │  (src/lib/data.js)    │              │
+│              │     src/features/     │              │
+│              │ <domain>-queries.js   │              │
+│              │   (reads)             │              │
+│              │ <domain>-actions.js   │              │
+│              │   (writes)            │              │
 │              └───────────┬───────────┘              │
 └──────────────────────────┼──────────────────────────┘
                            │
@@ -43,160 +41,117 @@ China Unique Store is a **monolithic Next.js 16 App Router** application — one
 
 ```
 src/
-├── app/                          # Next.js App Router
-│   ├── layout.js                 # Root layout: fonts, Toaster, meta defaults
-│   ├── globals.css               # Design tokens, Tailwind base, dark mode
-│   ├── actions.js                # ALL Server Actions (1056 lines, 'use server')
+├── app/                          # Next.js App Router: routes only, no business logic
+│   ├── layout.js                 # Root layout: font, AuthProvider, Toaster, meta defaults
+│   ├── globals.css, theme.css    # Design tokens, Tailwind base, animations
+│   ├── error.jsx, global-error.js, not-found.jsx
 │   │
 │   ├── (store)/                  # Route group: store-facing pages
-│   │   ├── layout.js             # 'use cache' shell: wraps AuthProvider, CartProvider,
-│   │   │                         #   WishlistProvider, LayoutWrapper, TrackingScripts
-│   │   ├── loading.js            # Global loading fallback
-│   │   │
-│   │   ├── (content)/            # Pages with nav + footer
-│   │   │   ├── page.js           # / — Home page (RSC)
-│   │   │   ├── products/         # /products (catalog)
-│   │   │   │   ├── page.js
-│   │   │   │   └── [id]/         # /products/[slug] (product detail)
-│   │   │   ├── orders/           # /orders (my orders)
-│   │   │   │   └── [id]/         # /orders/[orderId]
-│   │   │   ├── wishlist/         # /wishlist
-│   │   │   ├── deals/            # /deals (discounted products)
-│   │   │   ├── [slug]/           # Dynamic custom pages (About Us, etc.)
-│   │   │   ├── auth/             # /auth (sign-in page)
-│   │   │   ├── about-us/         # Static redirect → Settings customPage
-│   │   │   ├── privacy-policy/
-│   │   │   ├── refund-policy/
-│   │   │   └── shipping-policy/
-│   │   │
-│   │   └── (checkout-shell)/     # Separate layout for checkout (no nav/footer)
+│   │   ├── layout.js             # CartProvider → WishlistProvider → StoreShell
+│   │   ├── page.js               # / — Home page
+│   │   ├── (shop)/
+│   │   │   ├── products/(catalog)/   # /products (catalog)
+│   │   │   ├── products/[id]/        # /products/[slug] (product detail)
+│   │   │   └── search/               # /search
+│   │   ├── (content)/
+│   │   │   ├── cart/, categories/, wishlist/, settings/
+│   │   │   ├── orders/(list)/    # /orders (my orders)
+│   │   │   ├── orders/[id]/      # /orders/[orderId]
+│   │   │   ├── [slug]/           # Dynamic custom pages and URL redirects
+│   │   │   ├── about-us/, contact-us/, faq/
+│   │   │   ├── privacy-policy/, refund-policy/, shipping-policy/, terms-of-service/
+│   │   │   └── contact/, faqs/, privacy/, terms/   # Redirects to the pages above
+│   │   └── (checkout-shell)/
 │   │       └── checkout/         # /checkout
 │   │
-│   ├── admin/                    # Admin panel (protected by requireAdmin)
-│   │   ├── layout.js             # Admin layout shell
-│   │   ├── page.js               # /admin — Dashboard with KPI cards + chart
-│   │   ├── AdminLayoutShell.jsx  # Full admin sidebar + navigation
-│   │   ├── login/                # /admin/login
-│   │   ├── products/             # /admin/products
-│   │   ├── orders/               # /admin/orders + /admin/orders/[id]
-│   │   ├── categories/           # /admin/categories
-│   │   ├── analytics/            # /admin/analytics
-│   │   ├── home-page/            # /admin/home-page (drag-and-drop builder)
-│   │   ├── marketing/            # /admin/marketing (coupons, cover photos)
-│   │   ├── users/                # /admin/users
-│   │   ├── vendors/              # /admin/vendors
-│   │   ├── reviews/              # /admin/reviews
-│   │   ├── notifications/        # /admin/notifications
-│   │   ├── settings/             # /admin/settings (store branding, shipping)
-│   │   ├── shipping/             # /admin/shipping
-│   │   ├── stock/                # /admin/stock (stock requests)
-│   │   ├── roles/                # /admin/roles (manage admin emails)
-│   │   ├── pages/                # /admin/pages (custom page editor)
-│   │   ├── website/              # /admin/website
-│   │   ├── store-setup/          # /admin/store-setup
-│   │   ├── deals/                # /admin/deals
-│   │   ├── cover-photos/         # /admin/cover-photos
-│   │   ├── custom-pages/         # /admin/custom-pages
-│   │   └── top-performing-products/
+│   ├── auth/signin/              # /auth/signin
+│   ├── (admin-login)/admin/login/ # /admin/login (outside the admin frame)
 │   │
-│   ├── api/                      # Route Handlers (REST API)
-│   │   ├── auth/[...nextauth]/   # NextAuth endpoints
-│   │   ├── products/             # GET /api/products (+ [id])
-│   │   ├── categories/           # GET /api/categories
-│   │   ├── settings/             # GET/PUT /api/settings
-│   │   ├── home-page/            # GET /api/home-page
-│   │   ├── reviews/              # GET/POST /api/reviews
-│   │   ├── stock-requests/       # POST /api/stock-requests
-│   │   ├── wishlist/             # GET/POST/DELETE /api/wishlist
-│   │   ├── user/                 # GET/PUT /api/user
-│   │   ├── tracking/meta/        # POST /api/tracking/meta (CAPI relay)
-│   │   ├── cloudinary-sign/      # GET /api/cloudinary-sign
-│   │   ├── images/               # POST /api/images/placeholder
-│   │   ├── search-products/      # GET /api/search-products
-│   │   ├── cover-photos/         # GET /api/cover-photos
-│   │   ├── feeds/                # XML product feed for Facebook
-│   │   └── admin/                # Admin-only API routes
-│   │       ├── dashboard/        # GET /api/admin/dashboard
-│   │       ├── orders/           # GET /api/admin/orders (+ [id])
-│   │       ├── products/         # CRUD /api/admin/products
-│   │       ├── chart/            # GET /api/admin/chart
-│   │       ├── coupons/          # CRUD /api/admin/coupons
-│   │       ├── users/            # GET /api/admin/users
-│   │       ├── vendors/          # CRUD /api/admin/vendors
-│   │       ├── reviews/          # GET/DELETE /api/admin/reviews
-│   │       ├── notifications/    # GET/PATCH /api/admin/notifications
-│   │       ├── generate-seo/     # POST /api/admin/generate-seo (Gemini AI)
-│   │       └── debug-db/         # GET /api/admin/debug-db (dev tool)
+│   ├── admin/                    # Admin panel
+│   │   ├── layout.js             # Suspense + AdminShell
+│   │   ├── page.js               # /admin — Dashboard with KPI cards + chart
+│   │   ├── products/, categories/, vendors/, reviews/, restock-requests/
+│   │   ├── orders/, abandoned-carts/, invoices/, payments/
+│   │   ├── users/, manual-customers/, feedback/, newsletter/, notifications/
+│   │   ├── marketing/            # campaigns, coupons, featured, limited-offers, social
+│   │   ├── home-page/, cover-photos/, custom-pages/, website/, store-setup/
+│   │   ├── settings/, shipping/, roles/access/
+│   │   └── live-traffic/, top-performing-products/
+│   │
+│   ├── api/                      # Route Handlers, mostly reads
+│   │   └── ...                   # Full list: [[API-Routes-and-Models]]
 │   │
 │   ├── facebook-feed.xml/        # Facebook product catalog XML feed
-│   ├── robots.js                 # Dynamic robots.txt
-│   ├── icon.js                   # Dynamic favicon from Settings
-│   ├── opengraph-image.png       # Static OG image
-│   ├── error.js                  # Global error boundary
-│   └── not-found.js              # 404 page
+│   ├── robots.js, sitemap.js
+│   ├── icon.js                   # Favicon
+│   └── opengraph-image.png       # Static OG image
+│
+├── features/                     # One folder per domain, see below
+│   ├── analytics/                # Pixels, Meta/TikTok CAPI, live traffic
+│   ├── cart/                     # Cart state, drawer, abandoned carts
+│   ├── category/
+│   ├── checkout/                 # Checkout page components
+│   ├── coupon/
+│   ├── dashboard/                # Admin dashboard widgets
+│   ├── feedback/
+│   ├── home/                     # Homepage sections, builder, cover photos
+│   ├── invoice/                  # Invoices, payments, manual customers
+│   ├── newsletter/               # Footer sign-up form, subscriber list
+│   ├── notification/
+│   ├── order/                    # Orders, stock, pricing, courier, emails
+│   ├── product/                  # Catalog, product page, wishlist, feeds, SEO
+│   ├── review/
+│   ├── settings/                 # Store settings, custom pages, FAQ
+│   ├── user/                     # Auth, guards, permissions, staff, profile
+│   └── vendor/
 │
 ├── components/                   # Shared React components
-│   ├── ui/                       # shadcn/ui primitives (38 components)
-│   ├── admin/                    # Admin-specific complex components
-│   ├── home/                     # Home page section components
-│   ├── deals/                    # Deals page components
-│   └── icons/                    # Custom SVG icon components
+│   ├── ui/                       # shadcn/ui primitives
+│   ├── admin/                    # Admin frame, shared skeletons and states
+│   ├── animations/
+│   ├── icons/                    # Custom SVG icon components
+│   └── StoreShell.jsx, LayoutWrapper.jsx, Navbar.jsx, ...
 │
-├── context/                      # React Context providers
-│   ├── CartContext.jsx            # Cart state (3 split contexts)
-│   └── WishlistContext.jsx        # Wishlist state + DB sync
+├── hooks/                        # Shared React hooks (useAutoplayInView, useIntentPrefetch, ...)
 │
-├── hooks/                        # Custom React hooks
-│   └── use-mobile.js             # useIsMobile() — breakpoint detection
-│
-├── lib/                          # Server-side utilities (30 files)
-│   ├── data.js                   # ALL data fetching functions (~2400 lines)
-│   ├── auth.js                   # NextAuth config
+├── lib/                          # Shared utilities, not tied to one domain
 │   ├── mongooseConnect.js        # DB connection singleton
-│   ├── orderFulfillment.js       # Order item resolution + inventory
-│   ├── checkoutPricing.js        # Shipping + discount calculation
-│   ├── order-status.js           # Status enum + legacy mapping
-│   ├── emailTemplates.js         # HTML email templates (~32 KB)
-│   ├── trackingServer.js         # Meta CAPI + TikTok events
-│   ├── clientTracking.js         # Browser-side pixel events
+│   ├── measureDataAccess.js      # Logs slow queries
+│   ├── validation.js             # Zod schemas
+│   ├── rateLimit.js              # In-memory rate limiter
+│   ├── email.js                  # Resend client
 │   ├── cloudinaryImage.js        # URL optimization transforms
 │   ├── cloudinaryUpload.js       # Signed upload flow
-│   ├── invoice-generator.js      # jsPDF invoice builder
-│   ├── admin.js                  # Admin email helpers
-│   ├── requireAdmin.js           # Page-level admin guard
-│   ├── homePageSections.js       # Section type definitions + normalizers
-│   ├── customPages.js            # Custom page merge/lookup
-│   ├── productCategories.js      # Category ID normalizers
-│   ├── productImages.js          # Image normalizer
-│   ├── siteUrl.js                # Canonical URL resolution
+│   ├── cloudinaryFolders.js      # Who may upload to which folder
+│   ├── imagePlaceholders.js      # Blur placeholder generator
 │   ├── richText.js               # HTML sanitizer wrapper
-│   ├── vendors.js                # Vendor snapshot normalizer
-│   ├── imagePlaceholder.js       # Blur placeholder generator
-│   ├── imagePlaceholders.js      # Batch placeholder
-│   ├── seoKeywords.js            # SEO keyword utilities
-│   ├── categoryColors.js         # Category color map
+│   ├── siteUrl.js, siteSeo.js
 │   ├── whatsapp.js               # WhatsApp URL builder
 │   ├── cities.js                 # Pakistani cities list
-│   ├── social.js                 # Social links
-│   └── deals/                   # Deals-specific helpers
+│   └── ...
 │
-├── models/                       # Mongoose schemas (13 models)
-│   ├── Product.js
-│   ├── Order.js
-│   ├── OrderLog.js
-│   ├── User.js
-│   ├── Category.js
-│   ├── Coupon.js
-│   ├── Vendor.js
-│   ├── Review.js
-│   ├── Notification.js
-│   ├── Settings.js               # Singleton pattern
-│   ├── HomePage.js               # Singleton pattern
-│   ├── CoverPhoto.js
-│   └── StockRequest.js
+├── models/                       # Mongoose schemas (21 models)
+│   ├── Product.js, Category.js, Vendor.js, StockRequest.js
+│   ├── Order.js, OrderLog.js, Coupon.js, AbandonedCart.js
+│   ├── Invoice.js, Payment.js, ManualCustomer.js, Counter.js
+│   ├── User.js, Review.js, Feedback.js, NewsletterSubscriber.js
+│   ├── Notification.js, DailyTraffic.js
+│   └── Settings.js, HomePage.js, CoverPhoto.js   # Singleton pattern
 │
-├── emails/                       # Email component files (if any)
-└── proxy.js                      # Dev proxy configuration
+└── proxy.js                      # Admin protection, rate limits, 404 for unknown store URLs
+```
+
+**Inside a feature** (files exist only where needed):
+
+```
+src/features/<domain>/
+├── <domain>-queries.js       # Reads (server-only)
+├── <domain>-actions.js       # Writes ('use server')
+├── <domain>-cache.js         # Cache tags used by both
+├── <domain>-*.js             # Domain helpers, e.g. order-status.js
+├── components/               # Feature components, admin ones in components/admin/
+├── hooks/
+└── providers/                # React Context providers
 ```
 
 ---
@@ -205,37 +160,39 @@ src/
 
 ### Pattern 1: Server Components First
 
-All pages default to RSC (React Server Components). Client boundaries are pushed as deep as possible. The pattern:
+Pages and layouts are synchronous and only compose. Data loads in async server components inside the feature. Each page owns its `<Suspense>` boundaries, with a skeleton exported from the same file as the component. There are no `loading.js` files. The pattern:
 
 ```
-page.js (RSC) — fetches data, renders static shell
-  └─► SomeClientWrapper.jsx ('use client') — handles interactivity
-        └─► SubComponent.jsx ('use client') — small interactive unit
+page.js (sync) — <Suspense fallback={<OrdersSkeleton />}><Orders /></Suspense>
+  └─► Orders.jsx (async RSC) — checks access, calls the feature's queries
+        └─► OrdersClient.jsx ('use client') — handles interactivity
 ```
+
+`params` and `searchParams` stay promises in the page and are resolved with `.then(...)` inside the boundary.
 
 **Examples:**
-- `(store)/(content)/products/page.js` (RSC) → `ProductGridClient.jsx` (client)
-- `(store)/(content)/products/[id]/page.js` (RSC) → `ProductActions.jsx` (client)
+- `src/app/(store)/(shop)/products/(catalog)/page.js` → `ProductsResults.jsx` (RSC) → `ProductsInfiniteGrid.jsx` (client)
+- `src/app/(store)/(shop)/products/[id]/page.jsx` → `ProductHero.jsx` (RSC) → `ProductActions.jsx` (client)
 
-### Pattern 2: Server Actions as the Only Mutation Layer
+### Pattern 2: Server Actions as the Mutation Layer
 
-All state mutations go through `'use server'` functions in `src/app/actions.js`. There are no client-side POST fetch calls to API routes for mutations — only Server Actions. This guarantees:
+State mutations go through `'use server'` functions in `src/features/<domain>/<domain>-actions.js`. Components call them directly. Each action checks access itself and returns `{ success, ... }` or `{ success: false, error }`. This gives:
 - CSRF protection by default
-- Type-checked form serialization
-- `revalidateTag` / `revalidatePath` co-located with the mutation
+- One result shape for every form
+- `updateTag` / `revalidateTag` / `revalidatePath` co-located with the mutation
 
-**Exception:** Image uploads and tracking events use fetch to Route Handlers (by necessity — binary data, external relay).
+**Exceptions** that still use Route Handlers: image uploads, tracking and visitor events, abandoned cart sync, file imports (products, NOC sheet), courier sync and cancel, bulk feedback delete, and `PATCH /api/admin/orders/[id]`.
 
 ### Pattern 3: `'use cache'` on the Store Shell
 
-The `(store)/layout.js` is the heaviest component (loads categories + settings). It uses `'use cache'` with `cacheLife('foreverish')` and `cacheTag('categories', 'settings')`. This means:
+`src/components/StoreShell.jsx` loads categories + settings for the header and footer. It uses `'use cache'` with `cacheLife('foreverish')` and `cacheTag(categoryTags.all, settingsTags.all)`. This means:
 - The shell is rendered once and cached across all users
-- `revalidateTag('settings')` immediately invalidates the cache when settings change in admin
+- Saving settings or categories in admin expires the tag
 - Categories and settings are **never** fetched on every request in production
 
 ### Pattern 4: Singleton DB Documents
 
-`Settings` and `HomePage` use the singleton pattern:
+`Settings`, `HomePage` and `CoverPhoto` use the singleton pattern:
 ```js
 Settings.findOneAndUpdate({ singletonKey: 'site-settings' }, updates, { upsert: true })
 ```
@@ -243,7 +200,7 @@ There is always exactly one document. No query for "which settings doc?", no ris
 
 ### Pattern 5: Hot-Reload-Safe Model Registration
 
-Every model file guards against Next.js HMR keeping stale Mongoose models in memory:
+Model files reuse the registered model. Those whose schema changed often also guard against Next.js HMR keeping a stale one in memory:
 ```js
 const cached = mongoose.models.Product;
 if (cached && (!cached.schema.path('newField'))) {
@@ -254,15 +211,15 @@ export default mongoose.models.Product || mongoose.model('Product', ProductSchem
 
 ### Pattern 6: `after()` for Non-Blocking Side Effects
 
-`next/server`'s `after()` hook is used inside `submitOrderAction` to fire emails, tracking events, profile updates, and notifications **after** the HTTP response is returned to the client. The user sees the success screen immediately; side effects happen asynchronously.
+`next/server`'s `after()` hook is used inside `submitOrderAction` to create the invoice and fire emails, tracking events, profile updates, and notifications **after** the HTTP response is returned to the client. The user sees the success screen immediately; side effects happen asynchronously.
 
 ### Pattern 7: Split Context Pattern for Cart
 
 The `CartContext` is split into 3 separate contexts (`CartItemsContext`, `CartUiContext`, `CartActionsContext`). Components only subscribe to the slice they need. This avoids unnecessary re-renders — e.g., a button that only calls `addToCart` won't re-render when the cart item list changes.
 
-### Pattern 8: Optimistic UI with `useOptimistic`
+### Pattern 8: Instant Cart and Wishlist Updates
 
-Cart mutations use React 19 `useOptimistic` to apply UI changes before `localStorage` persistence completes. The user sees instant feedback, and the actual state is committed immediately after.
+Cart changes update React state first and are saved to `localStorage` in an effect. The wishlist lives in a small external store (`useSyncExternalStore`): it updates at once and rolls back if the server action fails.
 
 ---
 
@@ -272,12 +229,14 @@ Cart mutations use React 19 `useOptimistic` to apply UI changes before `localSto
 |---|---|---|
 | Page files | lowercase `page.js` / `page.jsx` | `page.js` |
 | Component files | PascalCase `.jsx` | `ProductCard.jsx` |
-| Library files | camelCase `.js` | `mongooseConnect.js` |
+| Shared library files | camelCase `.js` | `mongooseConnect.js` |
+| Feature files | `<domain>-<purpose>.js` | `order-status.js` |
+| Admin data components | PascalCase, client half ends in `Client` | `AdminOrders.jsx`, `AdminOrdersClient.jsx` |
 | Model files | PascalCase `.js` | `Product.js` |
 | Context files | PascalCase `.jsx` | `CartContext.jsx` |
-| CSS modules | N/A (Tailwind only) | — |
+| CSS modules | Tailwind first; one exception | `CheckoutClient.module.css` |
 | Route handlers | `route.js` | `route.js` |
-| Server actions | `actions.js` at `app/` root | `actions.js` |
+| Server actions | `<domain>-actions.js`, functions end in `Action` | `order-actions.js` |
 
 ### Field naming inconsistency (technical debt):
 - Product model uses `PascalCase` fields: `Name`, `Price`, `Images`, `Category`, `StockStatus`
@@ -289,39 +248,43 @@ Cart mutations use React 19 `useOptimistic` to apply UI changes before `localSto
 ## Data Fetching Architecture
 
 ```
-src/lib/data.js   ← CENTRAL data access layer
+src/features/<domain>/<domain>-queries.js   ← reads, one file per domain
   │
   ├─ All functions are server-only ('server-only' import)
-  ├─ Functions use cacheTag() + cacheLife() for fine-grained Next.js cache control
-  ├─ Uses measureDataAccess() wrapper to log slow queries (>700ms)
+  ├─ Storefront reads use 'use cache' + cacheTag() + cacheLife(); tags come from <domain>-cache.js
+  ├─ measureDataAccess() (src/lib/measureDataAccess.js) wraps heavier queries to log slow ones
   └─ Projection constants (PRODUCT_CARD_PROJECTION, PRODUCT_DETAIL_PROJECTION, etc.)
        prevent over-fetching from MongoDB
 ```
 
 **Key data functions:**
-- `getStoreSettings()` → singleton settings
-- `getStoreCategories()` → enabled categories
-- `getProducts(filters)` → paginated catalog
-- `getProductBySlug(slug)` → single product with cacheTag
-- `getAdminDashboardData()` → KPIs + recent orders
-- `getAdminProducts(filters)` → admin product list
-- `getAdminOrders(filters)` → orders with status aggregation
-- `getUserOrders(email)` → customer orders
+- `getStoreSettings()` (settings) → singleton settings
+- `getStoreCategories()` (category) → enabled categories
+- `getStorefrontHomePage()` (home) → homepage sections with their products
+- `getProductsList(filters)` (product) → paginated catalog
+- `getProductBySlug(slug)` (product) → single product with cacheTag
+- `getAdminDashboardData()` (dashboard) → KPIs + recent orders
+- `getAdminProductsPage(filters)` (product) → admin product list
+- `getAdminOrdersPage(filters)` (order) → orders with status aggregation
+- `getUserOrders(email)` (order) → customer orders
 
 ---
 
 ## 8. Security Architecture
 
-1.  **Input Validation & Sanitization (Zod):** All user inputs across Server Actions and API Routes are strictly validated and sanitized using central Zod schemas (`src/lib/validation.js`). This enforces field types, maximum string lengths, and prevents payload inflation.
+1.  **Input Validation & Sanitization (Zod):** Orders, reviews, profiles and other customer input are validated with central Zod schemas (`src/lib/validation.js`). This enforces field types, maximum string lengths, and prevents payload inflation. Other admin actions validate by hand.
 2.  **Authentication:** NextAuth.js handles session management. Protected actions verify the session via `getServerSession()`.
-3.  **Admin Authorization:** Actions like `assertAdmin()` check `session.user.isAdmin`.
-4.  **Demo Mode:** Read-only `session.user.isDemo` blocks state mutations safely.
+3.  **Admin Authorization:** Guards live in `src/features/user/user-guards.js`, staff permissions in `src/features/user/user-permissions.js`. Every page component, action and route checks access itself.
+4.  **Owner:** Only emails in `ADMIN_EMAIL` / `ADMIN_EMAILS` may manage admin emails and staff.
+5.  **Demo Mode:** The guards still refuse `session.user.isDemo`, but no login sets it any more.
 
 | Concern | Mechanism |
 |---|---|
-| Admin page access | `requireAdmin()` → redirect to `/admin/login` |
-| Admin API access | `assertAdmin()` in every Server Action |
-| Demo mode write protection | `requireMutationAccess()` throws |
+| Admin page access | `src/proxy.js`, then `requireAdmin({ permission })` → redirect to `/admin/login` or `/admin` |
+| Admin API access | `requireApiAdmin({ permission })` → 401 / 403 JSON |
+| Admin Server Actions | `requireApiAdmin()` or `hasPermission(session, permission)` in every action |
+| Staff and admin emails | Owner only |
+| Rate limiting | `src/lib/rateLimit.js`, in `src/proxy.js` and in public actions |
 | User account banning | `User.disabled` → JWT callback returns `null` |
 | Force logout | `User.forceLogoutAt` vs `token.iat` comparison |
 | HTML injection | `sanitize-html` on all rich text before render |
@@ -334,21 +297,25 @@ src/lib/data.js   ← CENTRAL data access layer
 
 | Data | Cache Strategy | Invalidated by |
 |---|---|---|
-| Categories + Settings | `'use cache'` + `cacheLife('foreverish')` + `cacheTag('settings','categories')` | `revalidateTag('settings')` |
-| Products list | `cacheTag('products')` | Product CRUD actions |
-| Single product | `cacheTag(`product-${slug}`)` | Product edit/delete |
-| Home sections | `cacheTag('home-sections')` | HomePage builder save |
-| Admin dashboard | `cacheTag('admin-dashboard')` | Orders, products mutations |
-| Orders | `cacheTag('orders')` | Order status updates |
+| Store shell | `'use cache'` + `cacheLife('foreverish')` + tags `settings`, `categories` | Settings and category actions |
+| Products list | Tags `products`, `product-lists` | Product actions, stock changes |
+| Single product | Tag `product-${slug or id}` | Product edit/delete, stock changes |
+| Home page | Tags `home-page-v3`, `home-page`, `home-sections`; rebuilt daily | HomePage builder, product and category actions |
+| Reviews | Tags `all-reviews`, `reviews-${productId}`, `storefront-testimonials` | Review actions |
+| Product feeds | Tag `feeds` plus product, category and settings tags | Same as those tags |
+| Admin dashboard | `cacheLife('adminDashboard')` + tag `admin-dashboard` | Order, product and vendor actions |
+| Admin orders | Not cached | — |
+
+Tag names are defined in each feature's `<domain>-cache.js`. `refreshProduct()` in `src/features/product/product-refresh.js` expires everything that shows one product.
 
 ---
 
 ## Deployment Notes
 
-- **Env detection:** `process.env.VERCEL === '1'` or `AWS_LAMBDA_FUNCTION_NAME` triggers shorter DB timeouts
-- **`NEXT_PHASE`:** Build-time detection prevents DB calls during static generation
+- **Env detection:** `process.env.VERCEL === '1'` or `AWS_LAMBDA_FUNCTION_NAME` selects the smaller serverless DB pool
+- **`NEXT_PHASE`:** Build-time detection uses a larger DB pool and lets the homepage build without a database
 - **`next.config.mjs`:** `allowedDevOrigins` set for local network access (192.168.1.100)
-- **MongoDB driver:** Pool size 10, `bufferCommands: false` (fail fast if no connection)
+- **MongoDB driver:** Pool size 10 on serverless (25 elsewhere, 30 while building), `bufferCommands: false` (fail fast if no connection)
 
 ---
 

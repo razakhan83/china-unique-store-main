@@ -45,4 +45,4 @@ function Badge({ className, variant, render, ...props }) {
   })
 }
 
-export { Badge, badgeVariants }
+export { Badge }

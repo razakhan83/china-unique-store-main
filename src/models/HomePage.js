@@ -4,7 +4,7 @@ import {
   HOME_PAGE_PRODUCT_COLLECTIONS,
   HOME_PAGE_SECTION_TYPES,
   HOME_PAGE_SINGLETON_KEY,
-} from '@/lib/homePageSections';
+} from '@/features/home/home-sections';
 
 const HomePageAssetSchema = new mongoose.Schema(
   {

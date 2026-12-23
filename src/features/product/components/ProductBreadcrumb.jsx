@@ -1,0 +1,45 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb';
+import { getProductCategories } from '@/features/product/product-categories';
+import { getProductForPage } from '@/features/product/product-queries';
+
+export async function ProductBreadcrumb({ slug }) {
+  const product = await getProductForPage(slug);
+  if (!product) return null;
+
+  const primaryCategory = getProductCategories(product)[0];
+
+  return (
+    <Breadcrumb className="overflow-x-auto">
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/">Home</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbLink href="/products">Products</BreadcrumbLink>
+        </BreadcrumbItem>
+        {primaryCategory ? (
+          <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href={`/products?category=${primaryCategory.id}`}>
+                {primaryCategory.name}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          </>
+        ) : null}
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>{product.Name}</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  );
+}

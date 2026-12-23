@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { getProductsList, getSearchSuggestions } from '@/lib/data';
+import { getProductsList, getSearchSuggestions } from '@/features/product/product-queries';
 
 /** Live search box: shortcuts before typing, matching product cards while typing. */
 export async function GET(request) {

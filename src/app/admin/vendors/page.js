@@ -1,14 +1,12 @@
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
 
-import AdminVendorsSection from '../settings/AdminVendorsSection';
+import { AdminVendors, AdminVendorsSkeleton } from '@/features/vendor/components/admin/AdminVendors';
 
 export const metadata = {
   title: 'Vendor Management | Admin',
 };
 
-export default async function AdminVendorsPage() {
-  await requireAdmin({ permission: 'viewProducts' });
-
+export default function AdminVendorsPage() {
   return (
     <div className="w-full">
       <div className="mb-6">
@@ -18,7 +16,9 @@ export default async function AdminVendorsPage() {
         </p>
       </div>
 
-      <AdminVendorsSection />
+      <Suspense fallback={<AdminVendorsSkeleton />}>
+        <AdminVendors />
+      </Suspense>
     </div>
   );
 }

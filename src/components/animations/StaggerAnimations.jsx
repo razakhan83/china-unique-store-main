@@ -1,5 +1,3 @@
-'use client';
-
 export function StaggerContainer({ children, className = '', as = 'div', ...props }) {
   const Component = as;
   return (

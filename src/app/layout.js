@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { getMetadataBase } from "@/lib/siteUrl";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE_DEFAULT } from "@/lib/siteSeo";
 import AuthProvider from "@/components/AuthProvider";
-import VisitorTracker from "@/components/VisitorTracker";
+import VisitorTracker from "@/features/analytics/components/VisitorTracker";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 
@@ -154,7 +154,7 @@ export default function RootLayout({ children }) {
         />
         <AuthProvider>
           {children}
-          <Suspense fallback={null}>
+          <Suspense>
             <VisitorTracker />
           </Suspense>
           <Toaster />

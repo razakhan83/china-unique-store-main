@@ -37,7 +37,7 @@ const RICH_TEXT_SANITIZER_OPTIONS = {
     img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
     video: ['src', 'controls', 'autoplay', 'muted', 'loop', 'playsinline', 'poster', 'preload'],
   },
-  allowedSchemes: ['http', 'https', 'mailto', 'tel', 'data'],
+  allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowedSchemesByTag: {
     img: ['http', 'https', 'data'],
     iframe: ['https'],

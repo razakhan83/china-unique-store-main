@@ -8,11 +8,11 @@ import { useSession } from 'next-auth/react';
 import { MapPin, Package, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useCartActions, useCartItems, useCartUi } from '@/context/CartContext';
+import { useCartActions, useCartItems, useCartUi } from '@/features/cart/providers/CartContext';
 import { scrollBehavior } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
-const MobileAccountDrawer = dynamic(() => import('@/components/MobileAccountDrawer'), { ssr: false });
+const MobileAccountDrawer = dynamic(() => import('@/features/user/components/MobileAccountDrawer'), { ssr: false });
 
 function HomeIcon({ active }) {
   return (
@@ -140,7 +140,7 @@ export default function MobileBottomNav({
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 mx-auto max-w-md px-2">
               <div
-                className="h-11 w-1/5 rounded-full bg-[#f0f1f4] motion-safe:transition-[transform,opacity] duration-300 ease-out"
+                className="h-11 w-1/5 rounded-full bg-[#f0f1f4] motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out"
                 style={{ transform: `translateX(${Math.max(0, activeTab) * 100}%)`, opacity: activeTab < 0 ? 0 : 1 }}
               />
             </div>

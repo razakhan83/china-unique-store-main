@@ -1,14 +1,14 @@
-import { requireAdmin } from '@/lib/requireAdmin';
-import { getStoreSettings } from '@/lib/data';
-import AdminPaymentSettingsClient from './AdminPaymentSettingsClient';
+import { Suspense } from 'react';
+import { AdminPaymentSettings, AdminPaymentSettingsSkeleton } from '@/features/settings/components/admin/AdminPaymentSettings';
 
 export const metadata = {
   title: 'Payment Settings | Admin',
 };
 
-export default async function PaymentMethodsPage() {
-  await requireAdmin({ permission: 'manageSettings' });
-  const settings = await getStoreSettings();
-
-  return <AdminPaymentSettingsClient initialSettings={settings} />;
+export default function PaymentMethodsPage() {
+  return (
+    <Suspense fallback={<AdminPaymentSettingsSkeleton />}>
+      <AdminPaymentSettings />
+    </Suspense>
+  );
 }

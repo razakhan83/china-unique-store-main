@@ -1,9 +1,10 @@
-import { getAdminSettings } from '@/lib/data';
-import { requireAdmin } from '@/lib/requireAdmin';
-import AdminSocialSettingsClient from './AdminSocialSettingsClient';
+import { Suspense } from 'react';
+import { AdminSocialSettings, AdminSocialSettingsSkeleton } from '@/features/settings/components/admin/AdminSocialSettings';
 
-export default async function SocialSettingsPage() {
-  await requireAdmin({ permission: 'viewProducts' });
-  const settings = await getAdminSettings();
-  return <AdminSocialSettingsClient initialSettings={settings} />;
+export default function SocialSettingsPage() {
+  return (
+    <Suspense fallback={<AdminSocialSettingsSkeleton />}>
+      <AdminSocialSettings />
+    </Suspense>
+  );
 }

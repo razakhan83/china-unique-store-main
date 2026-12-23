@@ -3,10 +3,10 @@
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 
-import { useCartUi } from '@/context/CartContext';
+import { useCartUi } from '@/features/cart/providers/CartContext';
 import { useIsPageInUse } from '@/hooks/useIsPageInUse';
 
-const loadCartDrawer = () => import('@/components/CartDrawer');
+const loadCartDrawer = () => import('@/features/cart/components/CartDrawer');
 const CartDrawer = dynamic(loadCartDrawer, { ssr: false });
 
 /** Prepares the cart drawer once the page is in use, so it opens without a wait. */

@@ -1,9 +1,9 @@
-import { NextResponse } from 'next/server';
-import { requireApiAdmin } from '@/lib/requireAdmin';
-import { createInvoiceAction } from '@/app/actions/invoice.actions';
-import { loadInvoices } from '@/lib/invoiceQueries';
+import { connection, NextResponse } from 'next/server';
+import { requireApiAdmin } from '@/features/user/user-guards';
+import { loadInvoices } from '@/features/invoice/invoice-queries';
 
 export async function GET(request) {
+  await connection(); // Outside the try, so the build does not log it as an error.
   try {
     const auth = await requireApiAdmin({ requireRealAdmin: true, permission: 'viewOrders' });
     if (auth.error) return auth.error;
@@ -19,19 +19,5 @@ export async function GET(request) {
   } catch (error) {
     console.error('Admin invoices GET error:', error);
     return NextResponse.json({ error: 'Failed to fetch invoices' }, { status: 500 });
-  }
-}
-
-export async function POST(request) {
-  try {
-    const auth = await requireApiAdmin({ mutation: true, permission: 'editOrders' });
-    if (auth.error) return auth.error;
-
-    const body = await request.json();
-    const result = await createInvoiceAction(body);
-    return NextResponse.json(result);
-  } catch (error) {
-    console.error('Admin invoices POST error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to create invoice' }, { status: 500 });
   }
 }

@@ -10,6 +10,9 @@
  * - >= 30 days (1 month+): fallback to formatted date & time ("12 Jan 2026, 04:30 PM")
  */
 
+// Courier times carry no time zone and are Pakistan time (UTC+5, no daylight saving).
+const pakistanTime = (year, month, day, hour, min, sec) => new Date(Date.UTC(year, month, day, hour - 5, min, sec));
+
 export function parseDateSafe(input) {
   if (!input) return null;
   if (input instanceof Date) return isNaN(input.getTime()) ? null : input;
@@ -22,12 +25,18 @@ export function parseDateSafe(input) {
   const raw = input.trim();
   if (!raw || raw === '—' || raw === 'N/A' || raw === 'null' || raw === 'undefined') return null;
 
+  // Timestamps with an explicit zone (e.g. createdAt) are exact already.
+  if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)) {
+    const exact = new Date(raw);
+    return isNaN(exact.getTime()) ? null : exact;
+  }
+
   const now = new Date();
 
   // 1. Month name formats (e.g. "01-Sep-2026 18:30" or "01 Sep 2026, 06:30 PM")
   const MONTH_NAMES = {
     jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-    jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+    jul: 6, aug: 7, sep: 8, sept: 8, oct: 9, nov: 10, dec: 11,
     january: 0, february: 1, march: 2, april: 3, june: 5,
     july: 6, august: 7, september: 8, october: 9, november: 10, december: 11
   };
@@ -45,7 +54,7 @@ export function parseDateSafe(input) {
     if (month >= 0) {
       if (ampm === 'PM' && hour < 12) hour += 12;
       if (ampm === 'AM' && hour === 12) hour = 0;
-      const constructed = new Date(year, month, day, hour, min, sec);
+      const constructed = pakistanTime(year, month, day, hour, min, sec);
       if (!isNaN(constructed.getTime())) return constructed;
     }
   }
@@ -64,7 +73,7 @@ export function parseDateSafe(input) {
     if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
       if (ampm === 'PM' && hour < 12) hour += 12;
       if (ampm === 'AM' && hour === 12) hour = 0;
-      const constructed = new Date(year, month, day, hour, min, sec);
+      const constructed = pakistanTime(year, month, day, hour, min, sec);
       if (!isNaN(constructed.getTime())) return constructed;
     }
   }
@@ -106,11 +115,11 @@ export function parseDateSafe(input) {
     }
 
     if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
-      const constructed = new Date(year, month, day, hour, min, sec);
+      const constructed = pakistanTime(year, month, day, hour, min, sec);
       if (!isNaN(constructed.getTime())) {
         // Future date sanity check: if constructed date is in the future (> 5 mins), but swapping n1 and n2 gives a valid past date, swap them
         if (constructed.getTime() > now.getTime() + 300000 && n1 <= 31 && n2 <= 12) {
-          const swapped = new Date(year, n1 - 1, n2, hour, min, sec);
+          const swapped = pakistanTime(year, n1 - 1, n2, hour, min, sec);
           if (!isNaN(swapped.getTime()) && swapped.getTime() <= now.getTime() + 300000) {
             return swapped;
           }

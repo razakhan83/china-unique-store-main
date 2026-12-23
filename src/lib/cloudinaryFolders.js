@@ -8,6 +8,7 @@ const ADMIN_FOLDERS = new Set([
   'china_unique_items_branding',
   'china_unique_items_categories',
   'china_unique_items_covers',
+  'china_unique_items_social_og',
 ]);
 
 export function resolveCloudinaryFolder(rawFolder, session) {

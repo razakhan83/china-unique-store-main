@@ -59,7 +59,8 @@ All models live in `src/models/`. Every model uses the hot-reload-safe registrat
 | `customerAddress` | String | |
 | `customerCity` | String | |
 | `landmark` | String | Delivery landmark |
-| `paymentStatus` | Enum: COD / Online | Default COD |
+| `paymentMethod` | Enum | COD or bank deposit, see `src/features/order/order-payment.js` |
+| `paymentStatus` | Enum | Values in `src/features/order/order-payment.js` |
 | `weight` | Number | Default 2 (kg, for shipping) |
 | `itemType` | String | Default 'Mix' |
 | `orderQuantity` | Number | Total item count |
@@ -75,7 +76,7 @@ All models live in `src/models/`. Every model uses the hot-reload-safe registrat
 | `shippingAmount` | Number | |
 | `discountAmount` | Number | Coupon discount applied |
 | `couponCode` | String | Applied coupon code |
-| `status` | Enum (7 statuses) | See order-status.js |
+| `status` | Enum (7 statuses) | See `src/features/order/order-status.js` |
 | `courierName` | String | |
 | `trackingNumber` | String | |
 | `notes` | String | Customer notes |
@@ -184,7 +185,9 @@ Order Confirmed → In Process → Packed → Shipped → Out For Delivery → D
 | `userName` | String (req) | Snapshot from session |
 | `rating` | Number (1–5, req) | |
 | `comment` | String | |
-| `isApproved` | Boolean (default true) | Auto-approve, admin can delete |
+| `status` | Enum: Pending / Approved / Rejected | Default Pending, an admin moderates |
+| `isApproved` | Boolean (default false) | Legacy field, kept in step with `status` |
+| `showOnHome` | Boolean | Featured on Home (max 10) |
 
 **Indexes:** `productId+isApproved+createdAt`, `userId+createdAt`, `createdAt`
 
@@ -222,8 +225,10 @@ One document, keyed by `singletonKey: 'site-settings'`.
 | Tracking | `trackingEnabled`, `facebookPixelId`, `facebookConversionsApiToken`, `facebookTestEventCode`, `tiktokPixelId`, `tiktokAccessToken` |
 | Shipping | `karachiDeliveryFee`, `outsideKarachiDeliveryFee`, `freeShippingThreshold` |
 | Announcement | `announcementBarEnabled`, `announcementBarText`, `announcementBarMessages[]` |
-| Payment | `bankDepositEnabled`, `bankDepositAccountDetails` |
-| Access | `adminEmails[]`, `guestModeEnabled` |
+| Payment | `codEnabled`, `bankDepositEnabled`, `bankDepositAccountDetails`, `taxEnabled`, `taxRatePercent` |
+| Access | `adminEmails[]`, `staffMembers[]` (role + permissions), `guestModeEnabled` (no longer used) |
+| Navigation | `navigationMenuItems[]`, `urlRedirects[]` |
+| Offers | `limitedOfferProductIds[]` |
 | Layout | `homepageSectionOrder[]` |
 | Pages | `customPages[]` (slug, title, label, description, content, seoTitle, seoDescription, isEnabled, showInFooter, sortOrder) |
 
@@ -232,17 +237,17 @@ One document, keyed by `singletonKey: 'site-settings'`.
 ### Model: `HomePage` (Singleton)
 **File:** `src/models/HomePage.js`
 
-One document, keyed by `singletonKey: 'home-page-v2'`.
+One document, keyed by `singletonKey: 'storefront-home-page'`. Section types and collections are defined in `src/features/home/home-sections.js`.
 
 | Field | Type | Notes |
 |---|---|---|
 | `sections[]` | `[HomePageSectionSchema]` | Ordered array of sections |
 | `sections[].id` | String | Unique section ID |
-| `sections[].type` | Enum | hero-slider, banner-image, product-collection, etc. |
+| `sections[].type` | Enum | HeroSlider, ProductBanner, ProductCollection, etc. |
 | `sections[].order` | Number | Sort position |
 | `sections[].isEnabled` | Boolean | Visibility |
 | `sections[].title` | String | Section heading |
-| `sections[].collectionKey` | Enum | new-arrivals / special-offers / best-selling |
+| `sections[].collectionKey` | Enum | featured / new-arrivals / best-sellers / special-offers / top-rated |
 | `sections[].productLimit` | Number (1–24) | Products to show |
 | `sections[].slides[]` | HeroSlideSchema | Hero carousel slides |
 | `sections[].desktopImages[]` | BannerImageSchema | Desktop banner images |
@@ -253,7 +258,7 @@ One document, keyed by `singletonKey: 'home-page-v2'`.
 ### Model: `OrderLog`
 **File:** `src/models/OrderLog.js`
 
-Append-only audit trail for order status changes. Linked to Order by orderId string.
+Append-only audit trail for order changes. Linked to Order by `orderId` (ObjectId).
 
 ---
 
@@ -275,107 +280,312 @@ Append-only audit trail for order status changes. Linked to Order by orderId str
 ### Model: `CoverPhoto`
 **File:** `src/models/CoverPhoto.js`
 
-Legacy hero images model. Functionality has been migrated to `HomePage.sections` hero-slider type. Kept for backward compatibility.
+Hero slides edited on `/admin/cover-photos`. One document, keyed by `singletonKey: 'home-cover-photos'`.
+
+---
+
+### Model: `NewsletterSubscriber`
+**File:** `src/models/NewsletterSubscriber.js`
+
+| Field | Type | Notes |
+|---|---|---|
+| `email` | String (req, unique, lowercase, max 254) | |
+| `createdAt` / `updatedAt` | Date | |
+
+**Index:** `createdAt`
+
+---
+
+### Other Models
+
+| Model | File | Purpose |
+|---|---|---|
+| `AbandonedCart` | `src/models/AbandonedCart.js` | Carts left at checkout, deleted after 30 days |
+| `Counter` | `src/models/Counter.js` | Atomic invoice and payment numbers |
+| `DailyTraffic` | `src/models/DailyTraffic.js` | Visits per day and city |
+| `Feedback` | `src/models/Feedback.js` | Website feedback from visitors |
+| `Invoice` | `src/models/Invoice.js` | Invoices, linked to orders, with trash |
+| `ManualCustomer` | `src/models/ManualCustomer.js` | Customers added by admins |
+| `Payment` | `src/models/Payment.js` | Payments received against invoices |
 
 ---
 
 ## API Route Handlers
 
-All route handlers are in `src/app/api/`. They use a consistent pattern:
-1. `await mongooseConnect()`
-2. Check auth (if admin)
-3. Parse params
-4. MongoDB query
-5. Return JSON
+All route handlers are in `src/app/api/`. They are thin: check auth (if admin), parse params, call a function from `src/features/<domain>/`, return JSON. Almost all are reads. Writes are Server Actions, see [Server Actions](#server-actions).
 
 ### Public API Routes
 
 | Route | Method | Description |
 |---|---|---|
 | `/api/auth/[...nextauth]` | GET/POST | NextAuth OAuth handlers |
-| `/api/products` | GET | Paginated product catalog (public) |
+| `/api/products` | GET | Paginated product search (admins also get hidden products) |
 | `/api/products/[id]` | GET | Single product by ID/slug |
-| `/api/categories` | GET | All enabled categories |
+| `/api/categories` | GET | All categories, sorted |
+| `/api/categories/[id]/products` | GET | Products for the category showcase picker (requires `viewProducts`) |
+| `/api/search-products` | GET | Search box: suggestions (`?suggest=1`) and matches (`?q=`) |
 | `/api/settings` | GET | Public store settings |
 | `/api/home-page` | GET | HomePage sections |
-| `/api/reviews` | GET/POST | Product reviews (POST requires session) |
-| `/api/stock-requests` | POST | "Notify me" form submission |
-| `/api/wishlist` | GET/POST/DELETE | Wishlist sync (requires session) |
-| `/api/user` | GET/PUT | User profile (requires session) |
-| `/api/user/orders-by-token` | POST | Guest order lookup by secureToken |
-| `/api/tracking/meta` | POST | Meta CAPI relay (public, rate-limited by Meta) |
-| `/api/cloudinary-sign` | GET | Upload signature (session required) |
-| `/api/images/placeholder` | POST | Blur data URL generator |
-| `/api/search-products` | GET | Product name search (autocomplete) |
 | `/api/cover-photos` | GET | Hero images |
-| `/api/feeds/facebook` | GET | XML product feed |
+| `/api/reviews` | GET | Approved reviews of a product |
+| `/api/reviews/check-permission` | GET | Whether the visitor may review a product |
+| `/api/wishlist` | GET | Saved wishlist (requires session) |
+| `/api/user/settings` | GET | User profile (requires session) |
+| `/api/cart/sync` | POST | Saves the checkout cart as an abandoned cart |
+| `/api/courier/track` | GET | Live parcel tracking (rate-limited) |
+| `/api/geo` | GET/POST | Visitor location; POST also records the visit |
+| `/api/pusher/auth` | POST | Pusher channel authorisation |
+| `/api/tracking/meta` | POST | Meta CAPI relay (rate-limited) |
+| `/api/cloudinary-sign` | GET | Upload signature (session required; most folders are admin-only) |
+| `/api/cloudinary-upload` | POST | Server-side upload, fallback for the direct upload |
+| `/api/images/placeholder` | POST | Blur data URL generator (requires `editProducts`) |
+| `/api/feeds/catalog` | GET | Product feed as JSON |
+| `/api/feeds/catalog.xml` | GET | Product feed as XML |
+| `/api/google-feed` | GET | Google product feed (XML) |
+| `/api/store-path` | GET | Tells `src/proxy.js` whether a store URL exists |
+| `/api/store-path/products` | GET | All product slugs, for `src/proxy.js` |
 
-### Admin API Routes (require `assertAdmin`)
+The Facebook feed is served outside `/api`, at `/facebook-feed.xml` (`src/app/facebook-feed.xml/route.js`).
 
-| Route | Method | Description |
+### Admin API Routes
+
+`src/proxy.js` rejects non-admins on every `/api/admin/*` request. Each handler then checks the staff permission below with `requireApiAdmin()` or `hasPermission()`.
+
+| Route | Method | Permission | Description |
+|---|---|---|---|
+| `/api/admin/dashboard` | GET | any admin | KPI summary stats |
+| `/api/admin/chart` | GET | `viewReports` | Revenue/orders time-series data |
+| `/api/admin/reports/sales` | GET | `viewReports` | Sales report (CSV or JSON) |
+| `/api/admin/traffic/history` | GET | `viewReports` | Visitor history |
+| `/api/admin/products/catalog` | GET | `viewProducts` | Product search in admin pickers |
+| `/api/admin/products/bulk-import` | POST | `editProducts` | Import products from a file |
+| `/api/admin/marketing/limited-offers` | GET | `viewProducts` | Limited offers and matching products |
+| `/api/admin/coupons/[id]` | GET | `viewProducts` | One coupon |
+| `/api/admin/reviews` | GET | `viewProducts` | Latest reviews |
+| `/api/admin/vendors` | GET | `viewProducts` | Vendor list |
+| `/api/admin/vendors/search` | GET | `viewProducts` | Search products by vendor details |
+| `/api/admin/vendors/[id]/products` | GET | `editProducts` | Products of a vendor |
+| `/api/admin/orders` | GET | `viewOrders` | Paginated order list |
+| `/api/admin/orders/[id]` | PATCH | `editOrders` | Update status, courier and COD fields |
+| `/api/admin/courier/search-portal` | GET | `viewOrders` | Search bookings in the NOC portal |
+| `/api/admin/courier/print-slips` | GET | `viewOrders` | Open the courier slips of selected orders |
+| `/api/admin/courier/sync-status` | POST | `editOrders` | Refresh courier status |
+| `/api/admin/courier/sync-sheet` | POST | `editOrders` | Import a NOC sheet |
+| `/api/admin/courier/cancel` | POST | `editOrders` | Cancel a courier booking |
+| `/api/admin/abandoned-carts` | GET | `viewOrders` | Abandoned carts |
+| `/api/admin/invoices` | GET | `viewOrders` | Invoice list |
+| `/api/admin/invoices/[id]` | GET | `viewOrders` | One invoice |
+| `/api/admin/invoices/next-number` | GET | `editOrders` | Takes the next invoice number |
+| `/api/admin/payments` | GET | `viewOrders` | Payments received |
+| `/api/admin/manual-customers` | GET | `viewCustomers` | Manual customer list |
+| `/api/admin/manual-customers/search` | GET | `viewCustomers` | Manual customer search |
+| `/api/admin/users` | GET | `viewCustomers` | Recent users |
+| `/api/admin/users/[id]/orders` | GET | `viewCustomers` | Orders of a customer |
+| `/api/admin/feedback` | GET/DELETE | `viewCustomers` | List feedback; bulk delete |
+| `/api/admin/notifications` | GET | any admin | Polled by the notification bell |
+
+---
+
+## Server Actions
+
+Writes live in `src/features/<domain>/<domain>-actions.js`. Components import and call them directly. They return `{ success: true, ... }` or `{ success: false, error }`; the coupon actions, `linkOrdersAction` and `trackGuestOrderAction` use `message` instead of `error`.
+
+### cart — `src/features/cart/cart-actions.js`
+
+| Action | Access | Purpose |
 |---|---|---|
-| `/api/admin/dashboard` | GET | KPI summary stats |
-| `/api/admin/chart` | GET | Revenue/orders time-series data |
-| `/api/admin/products` | GET/POST | Product list + create |
-| `/api/admin/products/[id]` | GET/PUT/DELETE | Product CRUD |
-| `/api/admin/orders` | GET | Order list with status filter |
-| `/api/admin/orders/[id]` | GET/PUT | Order detail + update |
-| `/api/admin/coupons` | GET/POST | Coupon management |
-| `/api/admin/users` | GET | User list |
-| `/api/admin/vendors` | GET/POST/PUT/DELETE | Vendor CRUD |
-| `/api/admin/reviews` | GET/DELETE | Review moderation |
-| `/api/admin/notifications` | GET/PATCH | Notification center |
-| `/api/admin/generate-seo` | POST | Gemini AI SEO generator |
-| `/api/admin/debug-db` | GET | DB connection health check |
+| `updateAbandonedCartStatusAction` | `editOrders` | Change an abandoned cart's status |
+
+### category — `src/features/category/category-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `createCategoryAction`, `updateCategoryAction`, `deleteCategoryAction` | `editProducts` | Category CRUD |
+| `reorderCategoriesAction` | `editProducts` | Save the order |
+
+### coupon — `src/features/coupon/coupon-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `validateCouponAction` | public | Check a code at checkout |
+| `createCouponAction`, `updateCouponAction`, `deleteCouponAction` | `editProducts` | Coupon CRUD |
+
+### feedback — `src/features/feedback/feedback-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `submitFeedbackAction` | public, rate-limited | Send website feedback |
+| `updateFeedbackStatusAction`, `deleteFeedbackAction` | `viewCustomers` | Moderate feedback |
+
+### home — `src/features/home/home-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `updateHomePageAction` | `editProducts` | Save the homepage sections |
+| `updateCoverPhotosAction` | `editProducts` | Save the hero slides |
+
+### invoice — `src/features/invoice/invoice-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `getCustomerPreviousBalanceAction` | `viewOrders` | Reads used by the invoice screens |
+| `getNextInvoiceNumberAction` | `editOrders` | Take the next number |
+| `createInvoiceAction`, `updateInvoiceAction`, `updateInvoiceStatusAction`, `bulkMarkInvoicesSentAction` | `editOrders` | Create and change invoices |
+| `deleteInvoiceAction`, `restoreInvoiceAction`, `bulkDeleteInvoicesAction`, `bulkRestoreInvoicesAction`, `emptyInvoiceTrashAction` | `editOrders` | Trash |
+| `recordPaymentAction` | `editOrders` | Record a payment |
+| `quickCreateDraftProductAction` | `editOrders` | Add a draft product from the invoice form |
+| `createManualCustomerAction`, `updateManualCustomerAction`, `deleteManualCustomerAction` | `viewCustomers` | Manual customer CRUD |
+
+### newsletter — `src/features/newsletter/newsletter-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `subscribeToNewsletterAction` | public, rate-limited | Save an email address |
+| `removeNewsletterSubscriberAction` | `viewCustomers` | Remove a subscriber |
+
+### notification — `src/features/notification/notification-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `markNotificationsReadAction` | any admin | Mark one or all as read |
+| `sendTestNotificationAction` | `manageSettings` | Send a test of a message template |
+
+### order — `src/features/order/order-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `submitOrderAction` | public, rate-limited | Place an order |
+| `trackGuestOrderAction` | public | Find an order by order ID + phone |
+| `getLastOrderDetailsAction`, `linkOrdersAction` | session | Prefill checkout; link guest orders |
+| `createDraftOrderAction`, `updateOrderAction`, `bulkUpdateOrderStatusAction` | `editOrders` | Create and change orders |
+| `deleteOrderAction`, `bulkDeleteOrdersAction`, `restoreOrderAction`, `hardDeleteOrderAction`, `emptyTrashAction` | `editOrders` | Trash |
+| `markBankPaymentReceivedAction`, `refundOrderAction` | `editOrders` | Payments and refunds |
+| `bookCourierAction`, `linkCourierParcelAction` | `editOrders` | NOC courier |
+| `addOrderNoteAction` | `editOrders` | Internal note |
+
+### product — `src/features/product/product-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `fetchMoreProductsAction` | public | Next page of the catalog |
+| `requestRestockAction` | public | "Notify me" request |
+| `addToWishlistAction`, `removeFromWishlistAction`, `mergeWishlistAction` | session | Wishlist |
+| `getProductDetailsAction` | `viewProducts` | One product for quick view |
+| `createProductAction`, `updateProductAction`, `patchProductAction`, `cloneProductAction`, `deleteProductAction` | `editProducts` | Product CRUD |
+| `toggleProductLiveAction` | `editProducts` | Visibility |
+| `bulkUpdateProductsAction`, `bulkEditProductsAction` | `editProducts` | Bulk changes |
+| `saveFeaturedOrderAction`, `updateLimitedOffersAction` | `editProducts` | Featured products and limited offers |
+| `updateStockRequestStatus` | `editProducts` | Restock request status |
+| `generateProductSeoAction` | `editProducts` | Gemini AI SEO generator |
+
+### review — `src/features/review/review-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `submitReviewAction`, `submitOrderReviewsAction` | session or guest order token, rate-limited | Review delivered products |
+| `updateReviewAction` | `editProducts` | Moderation |
+
+### settings — `src/features/settings/settings-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `updateStoreSettingsAction` | `manageSettings` | Used by every admin settings form |
+
+### user — `src/features/user/user-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `updateUserSettingsAction` | session | Save the shopper's own profile |
+| `updateUserAccessAction` | `viewCustomers` | Disable, enable or force logout |
+| `addAdminEmailAction`, `removeAdminEmailAction` | owner only | Admin emails |
+| `saveStaffMemberAction`, `updateStaffMemberAction`, `removeStaffMemberAction` | owner only | Staff members |
+
+"Owner only" means an email listed in `ADMIN_EMAIL` or `ADMIN_EMAILS`.
+
+### vendor — `src/features/vendor/vendor-actions.js`
+
+| Action | Access | Purpose |
+|---|---|---|
+| `createVendorAction`, `updateVendorAction`, `deleteVendorAction` | `editProducts` | Vendor CRUD |
+| `linkVendorProductAction`, `unlinkVendorProductAction` | `editProducts` | Link products to a vendor |
 
 ---
 
 ## Store Pages (Route Map)
 
+Files are relative to `src/app/`.
+
 | URL Pattern | File | Type | Description |
 |---|---|---|---|
-| `/` | `(store)/(content)/page.js` | RSC | Home page |
-| `/products` | `(store)/(content)/products/page.js` | RSC | Product catalog |
-| `/products/[id]` | `(store)/(content)/products/[id]/page.js` | RSC | Product detail |
-| `/deals` | `(store)/(content)/deals/page.js` | RSC | Discounted products |
-| `/orders` | `(store)/(content)/orders/page.js` | RSC | My orders |
+| `/` | `(store)/page.js` | RSC | Home page |
+| `/products` | `(store)/(shop)/products/(catalog)/page.js` | RSC | Product catalog |
+| `/products/[id]` | `(store)/(shop)/products/[id]/page.jsx` | RSC | Product detail |
+| `/search` | `(store)/(shop)/search/page.js` | RSC | Search results |
+| `/categories` | `(store)/(content)/categories/page.js` | RSC | All categories |
+| `/cart` | `(store)/(content)/cart/page.js` | RSC | Cart |
+| `/checkout` | `(store)/(checkout-shell)/checkout/page.js` | RSC | Checkout form |
+| `/orders` | `(store)/(content)/orders/(list)/page.js` | RSC | My orders / guest tracking |
 | `/orders/[id]` | `(store)/(content)/orders/[id]/page.js` | RSC | Order detail |
 | `/wishlist` | `(store)/(content)/wishlist/page.js` | RSC | Wishlist |
-| `/checkout` | `(store)/(checkout-shell)/checkout/page.js` | RSC | Checkout form |
-| `/auth` | `(store)/(content)/auth/page.js` | RSC | Sign-in page |
-| `/[slug]` | `(store)/(content)/[slug]/page.js` | RSC | Custom pages (About, Privacy, etc.) |
-| `/about-us` | Static redirect | — | → Settings customPage |
-| `/privacy-policy` | Hardcoded | — | Settings customPage |
-| `/refund-policy` | Hardcoded | — | Settings customPage |
-| `/shipping-policy` | Hardcoded | — | Settings customPage |
 | `/settings` | `(store)/(content)/settings/page.js` | RSC | User account settings |
+| `/auth/signin` | `auth/signin/page.js` | RSC | Sign-in page |
+| `/[slug]` | `(store)/(content)/[slug]/page.js` | RSC | Custom pages and URL redirects |
+| `/about-us` | `(store)/(content)/about-us/page.js` | RSC | Settings customPage |
+| `/privacy-policy` | `(store)/(content)/privacy-policy/page.js` | RSC | Settings customPage |
+| `/refund-policy` | `(store)/(content)/refund-policy/page.js` | RSC | Settings customPage |
+| `/shipping-policy` | `(store)/(content)/shipping-policy/page.js` | RSC | Settings customPage |
+| `/terms-of-service` | `(store)/(content)/terms-of-service/page.js` | RSC | Settings customPage |
+| `/faq` | `(store)/(content)/faq/page.jsx` | RSC | FAQ |
+| `/contact-us` | `(store)/(content)/contact-us/page.jsx` | RSC | Contact details |
+| `/contact`, `/faqs`, `/privacy`, `/terms` | `(store)/(content)/` | Redirect | → the pages above |
 
 ---
 
 ## Admin Pages (Route Map)
 
+Files are relative to `src/app/`.
+
 | URL Pattern | File | Description |
 |---|---|---|
 | `/admin` | `admin/page.js` | Dashboard with KPIs + chart |
-| `/admin/login` | `admin/login/page.js` | Admin login form |
+| `/admin/login` | `(admin-login)/admin/login/page.js` | Admin login form |
+| `/admin/live-traffic` | `admin/live-traffic/page.jsx` | Live visitors |
 | `/admin/products` | `admin/products/page.js` | Product list + management |
-| `/admin/orders` | `admin/orders/page.js` | Order list + filters |
-| `/admin/orders/[id]` | `admin/orders/[id]/page.js` | Order detail |
+| `/admin/products/add` | `admin/products/add/page.js` | New product |
+| `/admin/products/edit/[id]` | `admin/products/edit/[id]/page.js` | Edit product |
 | `/admin/categories` | `admin/categories/page.js` | Category CRUD |
-| `/admin/home-page` | `admin/home-page/page.js` | DnD homepage builder |
-| `/admin/marketing` | `admin/marketing/page.js` | Coupons + promotions |
-| `/admin/users` | `admin/users/page.js` | User management |
 | `/admin/vendors` | `admin/vendors/page.js` | Vendor CRUD |
 | `/admin/reviews` | `admin/reviews/page.js` | Review moderation |
-| `/admin/analytics` | `admin/analytics/page.js` | Charts + analytics |
-| `/admin/notifications` | `admin/notifications/page.js` | Notification history |
-| `/admin/settings` | `admin/settings/page.js` | Store settings editor |
-| `/admin/shipping` | `admin/shipping/page.js` | Shipping rates |
-| `/admin/stock` | `admin/stock/page.js` | Stock requests |
-| `/admin/roles` | `admin/roles/page.js` | Admin email management |
-| `/admin/pages` | `admin/pages/page.js` | Custom page editor |
-| `/admin/store-setup` | `admin/store-setup/page.js` | Initial store config |
+| `/admin/restock-requests` | `admin/restock-requests/page.js` | Stock requests |
 | `/admin/top-performing-products` | `admin/top-performing-products/page.js` | Product performance |
+| `/admin/orders` | `admin/orders/page.js` | Order list + filters |
+| `/admin/orders/[id]` | `admin/orders/[id]/page.js` | Order detail |
+| `/admin/abandoned-carts` | `admin/abandoned-carts/page.js` | Abandoned carts |
+| `/admin/invoices` | `admin/invoices/page.js` | Invoice list |
+| `/admin/invoices/new` | `admin/invoices/new/page.js` | New invoice |
+| `/admin/invoices/[id]` | `admin/invoices/[id]/page.js` | Invoice view |
+| `/admin/invoices/[id]/edit` | `admin/invoices/[id]/edit/page.js` | Edit invoice |
+| `/admin/payments` | `admin/payments/page.js` | Payments received |
+| `/admin/users` | `admin/users/page.js` | User management |
+| `/admin/users/[id]` | `admin/users/[id]/page.js` | Customer detail |
+| `/admin/manual-customers` | `admin/manual-customers/page.js` | Manual customers |
+| `/admin/feedback` | `admin/feedback/page.js` | Website feedback |
+| `/admin/newsletter` | `admin/newsletter/page.js` | Newsletter subscribers |
+| `/admin/notifications` | `admin/notifications/page.jsx` | Notification history |
+| `/admin/marketing/coupons` | `admin/marketing/coupons/page.js` | Coupons (`create` and `edit/[id]` below it) |
+| `/admin/marketing/campaigns` | `admin/marketing/campaigns/page.js` | Special offers |
+| `/admin/marketing/featured` | `admin/marketing/featured/page.js` | Featured products |
+| `/admin/marketing/limited-offers` | `admin/marketing/limited-offers/page.js` | Limited time offers |
+| `/admin/marketing/social` | `admin/marketing/social/page.js` | Social links + tracking |
+| `/admin/home-page` | `admin/home-page/page.js` | DnD homepage builder |
+| `/admin/cover-photos` | `admin/cover-photos/page.js` | Hero slides |
+| `/admin/custom-pages` | `admin/custom-pages/page.js` | Custom page editor |
+| `/admin/website/general` | `admin/website/general/page.js` | General information |
+| `/admin/website/navigation` | `admin/website/navigation/page.js` | Menu + URL redirects |
+| `/admin/store-setup` | `admin/store-setup/page.js` | Store branding |
+| `/admin/settings` | `admin/settings/page.js` | Store settings (`payment`, `whatsapp`, `email`, `dark-mode` below it) |
+| `/admin/shipping` | `admin/shipping/page.js` | Shipping rates |
+| `/admin/roles/access` | `admin/roles/access/page.js` | Admin emails and staff |
 
 ---
 
@@ -383,38 +593,42 @@ All route handlers are in `src/app/api/`. They use a consistent pattern:
 
 ### Store-Facing Components
 
+Paths are relative to `src/`.
+
 | Component | Purpose |
 |---|---|
-| `LayoutWrapper.jsx` | Navbar + Footer shell, announcement bar |
-| `Navbar.jsx` | Desktop + mobile navigation, search, cart, user menu |
-| `CartDrawer.jsx` | Slide-out cart with pricing + coupon |
-| `ProductCard.jsx` | Product grid card (RSC-compatible, slots for client buttons) |
-| `ProductGridClient.jsx` | Client-side filtered product grid |
-| `ProductActions.jsx` | Add to cart, wishlist, stock request on product page |
-| `ProductGallery.jsx` | Embla carousel image viewer |
-| `HeroSlider.jsx` | Embla hero banner with autoplay |
-| `CategoryIconCarousel.jsx` | Horizontal category scroll |
-| `HomeClientWrapper.jsx` | Home page interactivity boundary |
-| `SearchField.jsx` | Debounced product search |
-| `AuthModal.jsx` | Google sign-in modal |
-| `ReviewModal.jsx` | Product review submission form |
-| `CartContext.jsx` | Cart state provider (3 split contexts) |
-| `WishlistContext.jsx` | Wishlist state + DB sync provider |
-| `TrackingScripts.jsx` | fbq + ttq pixel injection |
-| `FloatingWhatsApp.jsx` | Fixed WhatsApp CTA button |
-| `MobileBottomNav.jsx` | Mobile app-like bottom navigation |
+| `components/StoreShell.jsx` | Cached store frame: loads categories + settings |
+| `components/LayoutWrapper.jsx` | Navbar + Footer shell |
+| `components/Navbar.jsx` | Desktop + mobile navigation, search, cart, user menu |
+| `components/MobileBottomNav.jsx` | Mobile app-like bottom navigation |
+| `features/cart/components/CartDrawer.jsx` | Slide-out cart |
+| `features/cart/providers/CartContext.jsx` | Cart state provider (3 split contexts) |
+| `features/checkout/components/CheckoutClient.jsx` | Checkout form with pricing + coupon |
+| `features/product/components/ProductCard.jsx` | Product grid card |
+| `features/product/components/ProductsInfiniteGrid.jsx` | Catalog grid with infinite scroll |
+| `features/product/components/ProductActions.jsx` | Add to cart and stock request on product page |
+| `features/product/components/ProductGallery.jsx` | Embla carousel image viewer |
+| `features/product/components/SearchField.jsx` | Search input |
+| `features/product/providers/WishlistContext.jsx` | Wishlist state + DB sync provider |
+| `features/home/components/HomeSections.jsx` | Loads and renders the homepage sections |
+| `features/home/components/HeroSlider.jsx` | Hero banner with autoplay |
+| `features/newsletter/components/NewsletterForm.jsx` | Newsletter sign-up on the homepage |
+| `features/review/components/ReviewModal.jsx` | Product review submission form |
+| `features/user/components/GoogleSignInButton.jsx` | Google sign-in |
+| `features/analytics/components/TrackingScripts.jsx` | fbq + ttq pixel injection |
 
 ### Admin-Specific Components
 
 | Component | Purpose |
 |---|---|
-| `AdminLayoutShell.jsx` | Sidebar nav, responsive admin chrome |
-| `AdminDashboardSkeleton.jsx` | Loading skeleton for dashboard |
-| `AdminNotificationCenter.jsx` | Bell icon + notification dropdown |
-| `AdminReviewsDialog.jsx` | Review moderation dialog |
-| `DashboardChart.jsx` | Recharts area/bar chart |
-| `HomePageBuilderWrapper.jsx` | DnD section builder (dnd-kit) |
-| `ProductQuickViewDialog.jsx` | Inline product edit dialog |
+| `components/admin/AdminShell.jsx` | Loads session + settings for the admin frame |
+| `components/admin/AdminLayoutShell.jsx` | Sidebar nav, responsive admin chrome |
+| `features/notification/components/admin/AdminNotificationCenter.jsx` | Bell icon + notification dropdown |
+| `features/dashboard/components/admin/DashboardChart.jsx` | Recharts area chart |
+| `features/home/components/admin/HomePageBuilderClient.jsx` | DnD section builder (dnd-kit) |
+| `features/order/components/admin/AdminOrdersClient.jsx` | Order list, filters and bulk actions |
+| `features/product/components/admin/ProductForm.jsx` | Add/edit product form |
+| `features/product/components/admin/ProductQuickViewDialog.jsx` | Inline product edit dialog |
 
 ---
 

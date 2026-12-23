@@ -1,5 +1,6 @@
 'use client';
 
+import { withKeys } from '@/lib/withKeys';
 import dynamic from 'next/dynamic';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useMediaQuery, useMounted } from '@/hooks/useClientState';
@@ -19,23 +20,23 @@ import {
   User,
 } from 'lucide-react';
 
-import { useCartActions, useCartUi } from '@/context/CartContext';
+import { useCartActions, useCartUi } from '@/features/cart/providers/CartContext';
 import { useIsPageInUse } from '@/hooks/useIsPageInUse';
 import { Button } from '@/components/ui/button';
 import { SITE_NAME } from '@/lib/siteSeo';
 import StoreLogo from '@/components/StoreLogo';
 import { cn } from '@/lib/utils';
 
-import AnnouncementMarquee from '@/components/AnnouncementMarquee';
+import AnnouncementMarquee from '@/features/settings/components/AnnouncementMarquee';
 import Link from '@/components/IntentLink';
 import MobileBottomNav from '@/components/MobileBottomNav';
-import MyWishlistButton from '@/components/MyWishlistButton';
+import MyWishlistButton from '@/features/product/components/MyWishlistButton';
 import NavbarAutoHide from '@/components/NavbarAutoHide';
-import NavbarCartButton from '@/components/NavbarCartButton';
+import NavbarCartButton from '@/features/cart/components/NavbarCartButton';
 import NavbarMenuButton from '@/components/NavbarMenuButton';
-import NavbarSearchPanel from '@/components/NavbarSearchPanel';
-import SearchField from '@/components/SearchField';
-import NavbarDesktopAccountControl from '@/components/NavbarDesktopAccountControl';
+import NavbarSearchPanel from '@/features/product/components/NavbarSearchPanel';
+import SearchField from '@/features/product/components/SearchField';
+import NavbarDesktopAccountControl from '@/features/user/components/NavbarDesktopAccountControl';
 
 // Desktop navigation items: hover tint, pressed state and keyboard focus ring.
 const deskNavClass =
@@ -59,7 +60,7 @@ function NavPending() {
 }
 
 
-const MobileSearchOverlay = dynamic(() => import('@/components/MobileSearchOverlay'), {
+const MobileSearchOverlay = dynamic(() => import('@/features/product/components/MobileSearchOverlay'), {
   ssr: false,
 });
 
@@ -99,11 +100,12 @@ const BUILT_IN_MENU_LABELS = ['Home', 'Categories', 'All Products', 'Wishlist', 
 function ExtraMenuLinks({ items, pathname = '' }) {
   if (!Array.isArray(items)) return null;
 
-  return items
-    .filter((item) => item?.isEnabled !== false && !BUILT_IN_MENU_LABELS.includes(item.label))
-    .map((item, index) => (
+  const customItems = items.filter((item) => item?.isEnabled !== false && !BUILT_IN_MENU_LABELS.includes(item.label));
+
+  return withKeys(customItems, (item) => `${item.label}-${item.url}`)
+    .map(({ item, key }) => (
       <Link
-        key={index}
+        key={key}
         href={item.url}
         target={item.openInNewTab ? '_blank' : undefined}
         rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
@@ -251,7 +253,7 @@ function NavbarContent({
   return (
     <>
       <NavbarAutoHide isPanelOpen={isSearchOpen || isAccountDrawerOpen} />
-      <div className="navbar-shell sticky top-0 z-[200] translate-y-0 overflow-visible bg-card shadow-[0_1px_0_color-mix(in_oklab,var(--color-border)_72%,white)] transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] will-change-transform in-data-[nav-hidden=true]:-translate-y-full">
+      <div className="navbar-shell sticky top-0 z-[200] translate-y-0 overflow-visible bg-card shadow-[0_1px_0_color-mix(in_oklab,var(--color-border)_72%,white)] transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-full">
       {showAnnouncementBar ? (
         <div className="relative flex min-h-7 md:min-h-8 items-center bg-primary py-1 md:py-1.5 text-primary-foreground shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)] before:absolute before:-top-px before:left-0 before:right-0 before:h-px before:bg-primary before:content-['']">
           <AnnouncementMarquee items={announcementItems} />

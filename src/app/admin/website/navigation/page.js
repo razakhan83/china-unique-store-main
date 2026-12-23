@@ -1,14 +1,14 @@
-import { requireAdmin } from '@/lib/requireAdmin';
-import { getStoreSettings } from '@/lib/data';
-import AdminNavigationClient from './AdminNavigationClient';
+import { Suspense } from 'react';
+import { AdminNavigation, AdminNavigationSkeleton } from '@/features/settings/components/admin/AdminNavigation';
 
 export const metadata = {
   title: 'Navigation & URL Redirects | Admin',
 };
 
-export default async function NavigationPage() {
-  await requireAdmin({ permission: 'manageSettings' });
-  const settings = await getStoreSettings();
-
-  return <AdminNavigationClient initialSettings={settings} />;
+export default function NavigationPage() {
+  return (
+    <Suspense fallback={<AdminNavigationSkeleton />}>
+      <AdminNavigation />
+    </Suspense>
+  );
 }

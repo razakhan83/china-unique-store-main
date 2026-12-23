@@ -1,4 +1,4 @@
-import { getCatalogFeed } from '@/lib/data';
+import { getCatalogFeed } from '@/features/product/product-queries';
 
 export async function GET(request) {
   const feed = await getCatalogFeed(request.nextUrl.origin);

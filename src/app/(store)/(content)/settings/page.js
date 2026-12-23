@@ -1,10 +1,6 @@
 import { Suspense } from 'react';
-import { redirect } from 'next/navigation';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
-import SettingsFormSkeleton from '@/components/SettingsFormSkeleton';
-import SettingsClient from './SettingsClient';
-import { connection } from 'next/server';
+
+import { UserSettings, UserSettingsSkeleton } from '@/features/user/components/UserSettings';
 
 export const metadata = {
   title: 'User Settings',
@@ -15,22 +11,11 @@ export const metadata = {
 export default function SettingsPage() {
   return (
     <main className="min-h-screen bg-background" data-store-reveal>
-      <Suspense fallback={<SettingsFormSkeleton />}>
+      <Suspense fallback={<UserSettingsSkeleton />}>
         <div className="store-fade">
-          <SettingsContent />
+          <UserSettings />
         </div>
       </Suspense>
     </main>
   );
-}
-
-async function SettingsContent() {
-  await connection();
-  const session = await getServerSession(authOptions);
-
-  if (!session) {
-    redirect('/');
-  }
-
-  return <SettingsClient />;
 }

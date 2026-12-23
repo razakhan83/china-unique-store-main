@@ -1,21 +1,18 @@
-import { loadInvoiceById } from '@/lib/invoiceQueries';
-import InvoiceViewClient from './InvoiceViewClient';
-import { notFound } from 'next/navigation';
-import { requireAdmin } from '@/lib/requireAdmin';
+import { Suspense } from 'react';
 
-export async function generateMetadata({ params }) {
-  await requireAdmin({ permission: 'viewOrders' });
-  const { id } = await params;
-  const invoice = await loadInvoiceById(id);
-  if (!invoice) return { title: 'Invoice Not Found' };
-  return { title: `Invoice ${invoice.invoiceNumber} | China Unique Admin` };
+import { InvoiceDetail, InvoiceDetailSkeleton } from '@/features/invoice/components/admin/InvoiceDetail';
+import { getInvoiceMetadata } from '@/features/invoice/invoice-metadata';
+
+export function generateMetadata({ params }) {
+  return params.then(({ id }) => getInvoiceMetadata(id));
 }
 
-export default async function InvoiceDetailPage({ params }) {
-  await requireAdmin({ permission: 'viewOrders' });
-  const { id } = await params;
-  const invoice = await loadInvoiceById(id);
-  if (!invoice) notFound();
-
-  return <InvoiceViewClient invoice={invoice} />;
+export default function InvoiceDetailPage({ params }) {
+  return (
+    <Suspense fallback={<InvoiceDetailSkeleton />}>
+      {params.then(({ id }) => (
+        <InvoiceDetail id={id} />
+      ))}
+    </Suspense>
+  );
 }
