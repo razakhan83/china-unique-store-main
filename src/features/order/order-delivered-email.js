@@ -24,7 +24,8 @@ export async function sendOrderDeliveredEmail({ order }) {
         'X-Click-Tracking': 'off',
       },
     });
-    console.log(`Customer Delivered email triggered for ${order.orderId}:`, customerEmailResult);
+    // Resend returns failures instead of throwing them.
+    if (customerEmailResult.error) console.error(`Failed to send delivered email for ${order.orderId}:`, customerEmailResult.error);
     return customerEmailResult;
   } catch (emailError) {
     console.error(`Failed to send delivered email for ${order?.orderId}:`, emailError);

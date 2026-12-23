@@ -531,12 +531,10 @@ export async function toggleProductLiveAction(productId, nextValue) {
 
     const isLive = isTrue(nextValue);
 
-    const updateResult = await Product.updateOne(
+    await Product.updateOne(
       { _id: product._id },
       { $set: { showOnStore: isLive } }
     );
-
-    console.log(`toggleProductLiveAction: updated ${product._id} to ${isLive}. Matched: ${updateResult.matchedCount}, Modified: ${updateResult.modifiedCount}`);
 
     updateTag(productTags.all);
     if (product.slug) {

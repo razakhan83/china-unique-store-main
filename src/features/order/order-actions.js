@@ -157,7 +157,8 @@ async function sendOrderEmails({ order, customerName, userEmail }) {
           'X-Click-Tracking': 'off',
         },
       });
-      console.log(`Admin email notification triggered for ${order.orderId}:`, adminEmailResult);
+      // Resend returns failures instead of throwing them.
+      if (adminEmailResult.error) console.error(`Failed to send admin email for ${order.orderId}:`, adminEmailResult.error);
     }
 
     if (userEmail) {
@@ -173,7 +174,7 @@ async function sendOrderEmails({ order, customerName, userEmail }) {
           'X-Click-Tracking': 'off',
         },
       });
-      console.log(`Customer 'Thank You' email triggered for ${order.orderId}:`, customerEmailResult);
+      if (customerEmailResult.error) console.error(`Failed to send customer email for ${order.orderId}:`, customerEmailResult.error);
     }
   } catch (emailError) {
     console.error(`Failed to send emails for ${order.orderId}:`, emailError);

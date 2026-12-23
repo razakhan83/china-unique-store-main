@@ -41,12 +41,6 @@ async function createConnection() {
   const startedAt = performance.now();
 
   return mongoose.connect(MONGODB_URI, connectionOptions)
-    .then((mongooseInstance) => {
-      if (isDev) {
-        console.log(`[DB] MongoDB connected in ${Math.round(performance.now() - startedAt)}ms`);
-      }
-      return mongooseInstance;
-    })
     .catch((err) => {
       console.error(`[DB] MongoDB connection error after ${Math.round(performance.now() - startedAt)}ms:`, err.message);
       cached.promise = null;

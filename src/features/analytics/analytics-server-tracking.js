@@ -31,8 +31,6 @@ if (!ENV_META_TOKEN) {
     '[Meta CAPI] CRITICAL: META_CONVERSIONS_API_ACCESS_TOKEN environment variable is missing! ' +
     'Server events will fail or depend on DB settings. Please define META_CONVERSIONS_API_ACCESS_TOKEN in env.'
   );
-} else {
-  console.log('[Meta CAPI] Access token configured from environment.');
 }
 
 function sha256(value) {
