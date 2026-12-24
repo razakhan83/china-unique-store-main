@@ -5,7 +5,6 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, RETURN_WINDOW_DAYS } from '@/features/settings/settings-policy';
 import Image from 'next/image';
 import { ArrowUpRight, CircleHelp, FileText, Lock, Phone, RotateCcw, Store, Truck } from 'lucide-react';
-import FaqAccordion from '@/features/settings/components/FaqAccordion';
 import { settingsTags } from '@/features/settings/settings-cache';
 import { DEFAULT_CUSTOM_PAGES, getCustomPageBySlug } from '@/features/settings/settings-custom-pages';
 import { getStoreCustomPageBySlug, getStoreSettings } from '@/features/settings/settings-queries';
@@ -23,120 +22,10 @@ const PAGE_META = {
   'shipping-policy': { Icon: Truck, label: 'Shipping' },
 };
 
-/* 15 comprehensive Q&As for the standalone /faq page */
-const FULL_FAQ = [
-  {
-    id: 'f1',
-    question: 'What kind of products do you sell?',
-    answer:
-      'We sell a wide range of kitchen appliances, home décor, personal care gadgets, lighting, storage solutions, baby products, tools, and lifestyle accessories through our suppliers.',
-  },
-  {
-    id: 'f2',
-    question: 'How do I browse and shop on the website?',
-    answer:
-      'Use the top navigation or search bar to find products by category or keyword. Click any product to see details, images, and pricing. Add to cart and proceed to checkout: the whole process takes under 2 minutes.',
-  },
-  {
-    id: 'f3',
-    question: 'Can I search for a specific product?',
-    answer:
-      'Yes. The search bar at the top of every page lets you search by product name, category, or keyword. Results update in real time as you type.',
-  },
-  {
-    id: 'f4',
-    question: 'Do you deliver all over Pakistan?',
-    answer:
-      `Yes, we ship to all major cities and towns across Pakistan including Karachi, Lahore, Islamabad, Rawalpindi, Faisalabad, Multan, Peshawar, and beyond. Delivery typically takes ${DELIVERY_DAYS_MAJOR_CITIES} working days in major cities and ${DELIVERY_DAYS_OTHER_CITIES} elsewhere.`,
-  },
-  {
-    id: 'f5',
-    question: 'How much does delivery cost?',
-    answer:
-      'Delivery charges depend on your location and order size. Exact charges are shown at checkout before you confirm your order. We also run free shipping promotions on qualifying orders.',
-  },
-  {
-    id: 'f6',
-    question: 'What payment methods do you accept?',
-    answer:
-      'We accept Cash on Delivery (COD) across Pakistan: you pay when the parcel arrives at your door. Bank Deposit is offered at checkout when it is switched on. We do not take card payments.',
-  },
-  {
-    id: 'f7',
-    question: 'Is it safe to order online from your store?',
-    answer:
-      'Our website uses HTTPS encryption. For COD orders you share no card details: just your name, phone and address. We do not sell your information.',
-  },
-  {
-    id: 'f8',
-    question: 'Can I save products to buy later?',
-    answer:
-      'Yes, use the wishlist button (heart icon) on any product to save it. You can view and manage your wishlist from the account menu. Wishlist syncs across your session.',
-  },
-  {
-    id: 'f9',
-    question: 'How do I track my order?',
-    answer:
-      'Once your order ships, the tracking number appears on your order page under "My Orders", and our team can share it with you on WhatsApp.',
-  },
-  {
-    id: 'f10',
-    question: 'What if I receive a wrong or damaged item?',
-    answer:
-      `Contact us on WhatsApp within ${RETURN_WINDOW_DAYS} days of delivery with your order number and a photo or video of the item. We will review it and arrange a replacement or refund as described in our Refund Policy.`,
-  },
-  {
-    id: 'f11',
-    question: 'Can I cancel or change my order after placing it?',
-    answer:
-      'Yes, but only before the order is dispatched. Message us on WhatsApp as soon as possible with your order number. Once the parcel has shipped, cancellation is not possible.',
-  },
-  {
-    id: 'f12',
-    question: 'Are your products authentic and good quality?',
-    answer:
-      'We describe every product with its real photos and specifications. If an item arrives damaged, incorrect or not as described, contact us and we will resolve it under our Refund Policy.',
-  },
-  {
-    id: 'f13',
-    question: 'Do you offer deals or discounts?',
-    answer:
-      'Yes. Check the Deals section on our website for current promotions, and follow us on Instagram for announcements.',
-  },
-  {
-    id: 'f14',
-    question: 'Do you offer wholesale or bulk ordering?',
-    answer:
-      'Yes, we supply retailers, resellers, and wholesalers. Chat with us on WhatsApp with your product requirements and quantities. Send us the products and quantities you need and we will reply with wholesale pricing.',
-  },
-  {
-    id: 'f15',
-    question: 'How do I contact customer support?',
-    answer:
-      'The fastest way is WhatsApp or a direct call using the official store number shown at the bottom of this page. We also welcome visits to our Karachi shop during business hours.',
-  },
-];
-
 function getContentBlocks(content = '') {
   return String(content || '')
     .split(/\n{2,}/)
     .map((b) => b.trim())
-    .filter(Boolean);
-}
-
-function getFaqItems(content = '') {
-  return String(content || '')
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map((block, index) => {
-      const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      if (!lines.length) return null;
-      const question = lines[0].replace(/^q\s*:\s*/i, '').trim();
-      const answer = lines.slice(1).join(' ').replace(/^a\s*:\s*/i, '').trim();
-      if (!question || !answer) return null;
-      return { id: `faq-${index + 1}`, question, answer };
-    })
     .filter(Boolean);
 }
 
@@ -226,9 +115,6 @@ function CustomPageContent({ page, settings }) {
     .replace(/\[Your Brand Name\]/gi, storeName || 'China Unique Store');
 
   const blocks = getContentBlocks(rawContent);
-  const cmsItems = page?.slug === 'faq' ? getFaqItems(rawContent) : [];
-  const isFaqPage = page?.slug === 'faq';
-  const faqItems = isFaqPage ? (cmsItems.length > 0 ? cmsItems : FULL_FAQ) : [];
 
   return (
     <div className="bg-background pb-24 pt-14 md:pt-18">
@@ -275,29 +161,7 @@ function CustomPageContent({ page, settings }) {
         <div className="mt-8 mb-8 h-px bg-border" />
 
         {/* ── Body ── */}
-        {isFaqPage ? (
-          /* FAQ page */
-          <div>
-            <FaqAccordion items={faqItems} />
-
-            <div className="mt-12 border-t border-border pt-8">
-              <p className="text-sm text-muted-foreground">
-                Still have a question? Call{' '}
-                <a href={telHref} className="font-semibold text-foreground underline underline-offset-4 hover:text-primary">
-                  {displayPhone}
-                </a>
-                {' '}or{' '}
-                <a
-                  href={whatsappUrl || '#'}
-                  className="font-semibold text-foreground underline underline-offset-4 hover:text-primary"
-                >
-                  message us on WhatsApp
-                </a>
-                {' '}for fast assistance.
-              </p>
-            </div>
-          </div>
-        ) : rawContent?.trim() ? (
+        {rawContent?.trim() ? (
           /* Policy / About / Custom page */
           <article className="text-[15px] leading-[1.85] text-foreground/80">
             {/<[a-z][\s\S]*>/i.test(rawContent) ? (

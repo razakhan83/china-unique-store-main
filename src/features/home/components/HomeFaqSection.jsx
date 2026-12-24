@@ -23,7 +23,7 @@ export default function HomeFaqSection({ whatsappUrl = '' }) {
 
         {/* ── Clean Accordion Items (No Numbers) ── */}
         <div className="rounded-2xl border border-border bg-card p-2 sm:p-4 shadow-none divide-y divide-border/60">
-          <Accordion defaultValue="h1" className="w-full">
+          <Accordion defaultValue={['h1']} className="w-full">
             {HOME_FAQS.map((faq) => (
               <AccordionItem
                 key={faq.id}
