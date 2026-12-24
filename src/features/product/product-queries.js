@@ -1,4 +1,5 @@
 import 'server-only';
+import { notFound } from 'next/navigation';
 import { productTags } from '@/features/product/product-cache';
 import { categoryTags } from '@/features/category/category-cache';
 import { settingsTags } from '@/features/settings/settings-cache';
@@ -16,7 +17,6 @@ import { activeDiscountMongoFilter, isDiscountActive, isStorefrontDiscountVisibl
 import mongooseConnect from '@/lib/mongooseConnect';
 import { getVendors, normalizeVendorSnapshot } from '@/features/vendor/vendor-queries';
 import { getSiteUrl } from '@/lib/siteUrl';
-import { SITE_NAME } from '@/lib/siteSeo';
 import { getProductCategories, getProductCategoryNames, normalizeCategoryId } from '@/features/product/product-categories';
 import { getPrimaryProductImage, normalizeProductImages } from '@/features/product/product-images';
 import { measureDataAccess } from '@/lib/measureDataAccess';
@@ -507,8 +507,12 @@ export async function getProductBySlug(slug) {
   }
 }
 
-/** The product page reads the product in several sections and its metadata; this shares one lookup. */
-export const getProductForPage = cache(getProductBySlug);
+/** The product page reads the product in several sections; this shares one lookup. Shows the 404 page for an unknown product. */
+export const getProductForPage = cache(async (slug) => {
+  const product = await getProductBySlug(slug);
+  if (!product) notFound();
+  return product;
+});
 
 /** The address part of every product customers can open, for the quick check in proxy.js. */
 export async function getStoreProductSlugs() {
@@ -581,38 +585,24 @@ export async function getRelatedProducts({ category = '', excludeSlug = '', limi
 export async function getCatalogFeed(siteUrlOverride = '') {
   'use cache';
   cacheLife('foreverish');
-  cacheTag(productTags.all, productTags.lists, settingsTags.all, categoryTags.all, productTags.feeds);
+  cacheTag(productTags.all, productTags.lists, settingsTags.all, categoryTags.all);
 
-  try {
-    return await measureDataAccess('getCatalogFeed', async () => {
-      const siteUrl = getCatalogSiteUrl(siteUrlOverride);
-      const [products, settings] = await Promise.all([
-        getLiveProductsRaw(),
-        getSettingsRaw(),
-      ]);
+  return measureDataAccess('getCatalogFeed', async () => {
+    const siteUrl = getCatalogSiteUrl(siteUrlOverride);
+    const [products, settings] = await Promise.all([
+      getLiveProductsRaw(),
+      getSettingsRaw(),
+    ]);
 
-      const items = products.map((product) => buildCatalogFeedItem(product, siteUrl, settings.storeName));
+    const items = products.map((product) => buildCatalogFeedItem(product, siteUrl, settings.storeName));
 
-      return {
-        generatedAt: new Date().toISOString(),
-        storeName: settings.storeName,
-        currency: 'PKR',
-        items,
-      };
-    });
-  } catch (error) {
-    if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE === 'phase-production-build') {
-      console.warn('[BUILD] MongoDB connection failed while building catalog feed, returning an empty feed.');
-      return {
-        generatedAt: new Date().toISOString(),
-        storeName: SITE_NAME,
-        currency: 'PKR',
-        items: [],
-      };
-    }
-
-    throw error;
-  }
+    return {
+      generatedAt: new Date().toISOString(),
+      storeName: settings.storeName,
+      currency: 'PKR',
+      items,
+    };
+  });
 }
 
 /** Categories straight from the database, for admin screens that must show the latest edit. */
@@ -928,10 +918,10 @@ const findCategoriesById = async () => {
   return new Map(categories.map((category) => [String(category._id), category]));
 };
 
-/** The product for the admin form, or null. Vendors hold purchase prices and phone numbers: never send this to shoppers. */
+/** The product for the admin form, or the 404 page. Vendors hold purchase prices and phone numbers: never send this to shoppers. */
 export async function getProductForEditor(id) {
   const product = await getEditableProduct(id);
-  if (!product) return null;
+  if (!product) notFound();
 
   const { vendors, discountType, discountEndsAt } =
     (await Product.findById(product._id).select('vendors discountType discountEndsAt').lean()) || {};

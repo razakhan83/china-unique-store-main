@@ -1,6 +1,5 @@
 'use server';
 
-import { orderTags } from '@/features/order/order-cache';
 import { dashboardTags } from '@/features/dashboard/dashboard-cache';
 import { productTags } from '@/features/product/product-cache';
 import { revalidatePath, updateTag } from 'next/cache';
@@ -418,7 +417,6 @@ export async function submitOrderAction(input) {
       }
 
       try {
-        updateTag(orderTags.all);
         updateTag(dashboardTags.all);
         for (const item of normalizedItems) {
           if (item.slug) {
@@ -854,7 +852,6 @@ export async function createDraftOrderAction(input = {}) {
       adminEmail: session?.user?.email,
     });
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
 
@@ -1019,7 +1016,6 @@ export async function updateOrderAction(id, updates) {
       });
     }
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
 
@@ -1171,7 +1167,6 @@ export async function bulkUpdateOrderStatusAction({
       });
     }
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
 
@@ -1183,7 +1178,6 @@ export async function bulkUpdateOrderStatusAction({
     };
   } catch (error) {
     // Orders before the failing one are already saved.
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
     return toFailure(error, 'Failed to bulk update orders:', 'Could not update the selected orders. Refresh the page and try again.');
@@ -1235,7 +1229,6 @@ export async function deleteOrderAction(id) {
       adminEmail: session?.user?.email,
     });
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
     return { success: true };
@@ -1320,7 +1313,6 @@ export async function bulkDeleteOrdersAction(orderIds) {
     }));
     await OrderLog.insertMany(logDocs, { ordered: false }).catch(() => {});
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
 
@@ -1379,7 +1371,6 @@ export async function restoreOrderAction(id) {
       adminEmail: session?.user?.email,
     });
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
     return { success: true };
@@ -1405,7 +1396,6 @@ export async function hardDeleteOrderAction(id) {
       await Order.deleteOne({ _id: recordId });
     });
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
     return { success: true };
@@ -1426,7 +1416,6 @@ export async function emptyTrashAction() {
       await syncOrderStock(trashed._id);
     }
     const result = await Order.deleteMany({ isDeleted: true });
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
     return { success: true, deletedCount: result.deletedCount || 0 };
@@ -1490,7 +1479,6 @@ export async function markBankPaymentReceivedAction(id) {
     });
     if (!order) return { success: false, error: 'This order has no bank payment waiting for verification.' };
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
     revalidatePath('/admin/orders');
     revalidatePath(`/admin/orders/${order._id}`);
@@ -1679,7 +1667,6 @@ export async function bookCourierAction(input = {}) {
 
     // Revalidate caches
     try {
-      updateTag(orderTags.all);
       updateTag(dashboardTags.all);
       revalidatePath('/admin/orders');
     } catch (revErr) {
@@ -1794,7 +1781,6 @@ export async function linkCourierParcelAction(input = {}) {
     await saveOrderWithStock(order, { publishing: wasDraft });
 
     try {
-      updateTag(orderTags.all);
       updateTag(dashboardTags.all);
       revalidatePath('/admin/orders');
       revalidatePath(`/admin/orders/${order._id}`);
@@ -1938,7 +1924,6 @@ export async function refundOrderAction(orderId, { amount: requestedAmount, reas
       adminEmail: session?.user?.email || '',
     });
 
-    updateTag(orderTags.all);
     updateTag(dashboardTags.all);
 
     return JSON.parse(JSON.stringify({

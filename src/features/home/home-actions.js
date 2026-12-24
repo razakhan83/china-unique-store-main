@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { getServerSession } from 'next-auth';
 import { homeTags } from '@/features/home/home-cache';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/features/home/home-sections';
 import { authOptions } from '@/features/user/user-auth';
 import { hasPermission } from '@/features/user/user-permissions';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { ensureAssetBlurData } from '@/lib/serverImageBlur';
 import CoverPhoto from '@/models/CoverPhoto';
@@ -208,16 +209,13 @@ export async function updateHomePageAction(payload) {
     ).lean();
 
     updateTag(homeTags.storefront);
-    revalidateTag(homeTags.page, 'max');
-    revalidateTag(homeTags.sections, 'max');
-    revalidatePath('/');
 
     return {
       success: true,
       data: JSON.parse(JSON.stringify(serializeHomePageDocument(homePage))),
     };
   } catch (error) {
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateHomePageAction failed', 'Could not save the home page. Please try again.');
   }
 }
 
@@ -293,12 +291,9 @@ export async function updateCoverPhotosAction(payload) {
     ).lean();
 
     updateTag(homeTags.storefront);
-    revalidateTag(homeTags.coverPhotos, 'max');
-    updateTag(homeTags.sections);
-    revalidatePath('/');
 
     return { success: true, data: JSON.parse(JSON.stringify(coverPhoto)) };
   } catch (error) {
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateCoverPhotosAction failed', 'Could not save the cover photos. Please try again.');
   }
 }

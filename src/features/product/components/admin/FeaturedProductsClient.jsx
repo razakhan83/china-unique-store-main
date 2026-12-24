@@ -44,6 +44,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { patchProductAction, saveFeaturedOrderAction } from '@/features/product/product-actions';
+import { productKeys } from '@/features/product/product-cache';
 import { getPrimaryProductImage } from '@/features/product/product-images';
 import { cn } from '@/lib/utils';
 
@@ -196,11 +197,7 @@ export default function FeaturedProductsClient({ initialFeatured = [] }) {
 
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      const q = searchQuery.trim();
-      const url = q
-        ? `/api/admin/products/catalog?q=${encodeURIComponent(q)}&limit=40`
-        : '/api/admin/products/catalog?limit=40';
-      fetch(url, { signal: controller.signal })
+      fetch(productKeys.catalog(searchQuery.trim(), 40), { signal: controller.signal })
         .then(readJson)
         .then((data) => {
           if (data.products) setSearchResults(data.products);

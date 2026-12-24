@@ -1,7 +1,7 @@
 import Image from 'next/image';
 
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
-import { PageIntroSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { PageIntroSkeleton } from '@/components/admin/AdminSkeletons';
 import { requireAdmin } from '@/features/user/user-guards';
 
 export async function AdminDarkModeSettings() {

@@ -1,11 +1,19 @@
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import InvoiceFormClient from '@/features/invoice/components/admin/InvoiceFormClient';
+import { getInvoiceForPage } from '@/features/invoice/invoice-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 import { cn } from '@/lib/utils';
 
 export async function NewInvoice() {
   await requireAdmin({ permission: 'viewOrders' });
   return <InvoiceFormClient isEdit={false} />;
+}
+
+export async function EditInvoice({ id }) {
+  await requireAdmin({ permission: 'viewOrders' });
+  const invoice = await getInvoiceForPage(id);
+
+  return <InvoiceFormClient initialInvoice={invoice} isEdit={true} />;
 }
 
 function InvoiceFieldSkeleton({ control = 'h-8 max-md:h-11', className }) {

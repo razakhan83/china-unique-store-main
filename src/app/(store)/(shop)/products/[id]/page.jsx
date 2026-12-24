@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import { ProductBreadcrumb } from '@/features/product/components/ProductBreadcrumb';
-import { ProductDetailSkeleton, ProductHero, ProductRatingSummary } from '@/features/product/components/ProductHero';
+import { ProductDetailSkeleton, ProductHero, ProductRatingSummary, ProductRatingSummarySkeleton } from '@/features/product/components/ProductHero';
 import { ProductStructuredData } from '@/features/product/components/ProductStructuredData';
 import { ProductTabs, ProductTabsSkeleton } from '@/features/product/components/ProductTabs';
 import { RelatedProducts, RelatedProductsSkeleton } from '@/features/product/components/RelatedProducts';
@@ -35,7 +35,7 @@ export default function ProductPage({ params }) {
               <ProductHero
                 slug={id}
                 rating={
-                  <Suspense>
+                  <Suspense fallback={<ProductRatingSummarySkeleton />}>
                     <ProductRatingSummary slug={id} />
                   </Suspense>
                 }

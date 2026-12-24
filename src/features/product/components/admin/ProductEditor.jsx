@@ -1,3 +1,4 @@
+import { FormFieldSkeleton } from '@/components/admin/AdminSkeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import AddProductClient from '@/features/product/components/admin/AddProductClient';
 import EditProductClient from '@/features/product/components/admin/EditProductClient';
@@ -13,10 +14,7 @@ export async function EditProduct({ id }) {
   await requireAdmin({ permission: 'viewProducts' });
 
   const [product, options] = await Promise.all([
-    getProductForEditor(id).catch((error) => {
-      console.error('Failed to load the product to edit:', error);
-      return null; // The client half says so and goes back to the list.
-    }),
+    getProductForEditor(id),
     getProductFormOptions(),
   ]);
 
@@ -151,15 +149,6 @@ export function ProductEditorSkeleton({ edit = false }) {
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-function FormFieldSkeleton({ tall = false }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-28 rounded-md" />
-      <Skeleton className={`rounded-xl ${tall ? 'h-24' : 'h-11'}`} />
     </div>
   );
 }

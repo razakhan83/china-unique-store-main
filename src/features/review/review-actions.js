@@ -12,6 +12,7 @@ import { reviewTags } from '@/features/review/review-cache';
 import { normalizeEmail } from '@/features/user/user-admin-emails';
 import { authOptions } from '@/features/user/user-auth';
 import { requireApiAdmin } from '@/features/user/user-guards';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { reviewSchema } from '@/lib/validation';
@@ -34,6 +35,12 @@ const orderReviewsSchema = z.object({
       }),
     )
     .max(200),
+});
+
+const reviewChangeSchema = z.object({
+  id: z.string('Review ID is required').min(1, 'Review ID is required'),
+  status: z.enum(['Approved', 'Rejected'], 'Invalid status').optional(),
+  showOnHome: z.boolean().optional(),
 });
 
 /** Same limit the proxy puts on /api/reviews. Returns the error to send back, or null. */
@@ -195,8 +202,7 @@ export async function submitReviewAction(payload) {
 
     return { success: true, data: JSON.parse(JSON.stringify(review)) };
   } catch (error) {
-    console.error('Review submission error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'submitReviewAction failed', 'Could not save your review. Please try again.');
   }
 }
 
@@ -309,8 +315,7 @@ export async function submitOrderReviewsAction(payload) {
       ...(errors.length > 0 ? { errors } : {}),
     };
   } catch (error) {
-    console.error('Bulk review error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'submitOrderReviewsAction failed', 'Could not save your reviews. Please try again.');
   }
 }
 
@@ -319,12 +324,9 @@ export async function updateReviewAction(payload) {
   try {
     const auth = await requireApiAdmin({ permission: 'editProducts' });
     if (auth.error) return await auth.error.json();
-    const { status, showOnHome } = payload;
-    const id = String(payload.id || '');
-
-    if (!id) {
-      return { success: false, error: 'Review ID is required' };
-    }
+    const parsed = reviewChangeSchema.safeParse(payload);
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+    const { id, status, showOnHome } = parsed.data;
 
     await mongooseConnect();
 
@@ -354,7 +356,6 @@ export async function updateReviewAction(payload) {
 
       refreshReviews(result.productId?.toString?.() || result.productId);
       updateTag(homeTags.storefront);
-      updateTag(homeTags.page);
 
       return {
         success: true,
@@ -365,10 +366,6 @@ export async function updateReviewAction(payload) {
 
     // Handle status change
     if (status) {
-      if (!['Approved', 'Rejected'].includes(status)) {
-        return { success: false, error: 'Invalid status' };
-      }
-
       const updatePayload = {
         status,
         isApproved: status === 'Approved',
@@ -384,7 +381,6 @@ export async function updateReviewAction(payload) {
       }
 
       refreshReviews(result.productId?.toString?.() || result.productId);
-      updateTag(homeTags.page);
 
       return { success: true, message: `Review ${status.toLowerCase()} successfully` };
     }

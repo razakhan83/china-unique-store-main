@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
 import { Star } from 'lucide-react';
 
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import ProductActions, { ProductSocialActions, ProductWhatsAppTextLink } from '@/features/product/components/ProductActions';
+import { ProductBreadcrumbSkeleton } from '@/features/product/components/ProductBreadcrumb';
 import ProductGallery from '@/features/product/components/ProductGallery';
 import ProductMetaTags from '@/features/product/components/ProductMetaTags';
 import { ProductTabsSkeleton } from '@/features/product/components/ProductTabs';
@@ -47,7 +47,6 @@ function getClientProduct(product) {
 /** Photos, name, price and buy buttons. `rating` is shown under the name and may load later. */
 export async function ProductHero({ slug, rating }) {
   const [product, settings] = await Promise.all([getProductForPage(slug), getStoreSettings()]);
-  if (!product) notFound();
 
   const categoryLabel = getProductCategories(product)[0]?.name || '';
   const price = getSellingPrice(product);
@@ -157,7 +156,6 @@ export async function ProductHero({ slug, rating }) {
 
 export async function ProductRatingSummary({ slug }) {
   const product = await getProductForPage(slug);
-  if (!product) return null;
 
   const reviewSummary = await getProductReviewSummaryOrEmpty(product._id);
 
@@ -214,7 +212,9 @@ export function ProductDetailSkeleton() {
   return (
     <>
       <div className="container mx-auto max-w-7xl px-4 pb-0 pt-1 md:pt-7">
-        <SkeletonLines className="hidden pb-1 text-sm md:block" widths={['33rem']} />
+        <div className="hidden pb-1 md:block">
+          <ProductBreadcrumbSkeleton />
+        </div>
       </div>
 
       <div className="container mx-auto max-w-7xl px-4 pb-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset)+3.5rem)] pt-0 md:pb-8 md:pt-4">
@@ -287,5 +287,14 @@ export function ProductDetailSkeleton() {
         <ProductTabsSkeleton />
       </div>
     </>
+  );
+}
+
+export function ProductRatingSummarySkeleton() {
+  return (
+    <div aria-hidden="true" className="-mt-1 flex h-5 w-fit items-center gap-2">
+      <Skeleton className="h-4 w-20 rounded-full" />
+      <Skeleton className="h-3.5 w-16 rounded-full" />
+    </div>
   );
 }

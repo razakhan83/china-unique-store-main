@@ -1,24 +1,19 @@
 import { cacheLife, cacheTag } from 'next/cache';
-import { notFound } from 'next/navigation';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import FaqPageClient from '@/features/settings/components/FaqPageClient';
 import { settingsTags } from '@/features/settings/settings-cache';
-import { getStoreCustomPageBySlug, getStoreSettings } from '@/features/settings/settings-queries';
+import { getVisibleCustomPage, getStoreSettings } from '@/features/settings/settings-queries';
 import { withKeys } from '@/lib/withKeys';
 
 export async function FaqPage() {
   'use cache';
   cacheLife('foreverish');
-  cacheTag(settingsTags.customPages, settingsTags.all);
+  cacheTag(settingsTags.all);
 
   const [page, settings] = await Promise.all([
-    getStoreCustomPageBySlug('faq'),
+    getVisibleCustomPage('faq'),
     getStoreSettings(),
   ]);
-
-  if (!page || page.isEnabled === false) {
-    notFound();
-  }
 
   return (
     <FaqPageClient

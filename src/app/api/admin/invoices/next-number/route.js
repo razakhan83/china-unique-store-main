@@ -1,20 +1,17 @@
-import { hasPermission } from '@/features/user/user-permissions';
-import { NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/features/user/user-auth';
-import { getNextInvoiceNumberAction } from '@/features/invoice/invoice-actions';
+import { connection, NextResponse } from 'next/server';
+import { previewNextInvoiceNumber } from '@/features/invoice/invoice-number';
+import { requireApiAdmin } from '@/features/user/user-guards';
 
+/** Shown in the new invoice form. The real number is taken when the invoice is saved. */
 export async function GET() {
+  await connection(); // Outside the try, so the build does not log it as an error.
   try {
-    const session = await getServerSession(authOptions);
-    if (!hasPermission(session, 'viewOrders')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const { error } = await requireApiAdmin({ permission: 'editOrders' });
+    if (error) return error;
 
-    const result = await getNextInvoiceNumberAction();
-    if (!result.success) return NextResponse.json({ error: result.error }, { status: 500 });
-    return NextResponse.json({ nextNumber: result.nextNumber });
+    return NextResponse.json({ nextNumber: await previewNextInvoiceNumber() });
   } catch (error) {
-    return NextResponse.json({ error: error.message || 'Failed to fetch next invoice number' }, { status: 500 });
+    console.error('Failed to preview the next invoice number:', error);
+    return NextResponse.json({ error: 'Failed to fetch next invoice number' }, { status: 500 });
   }
 }

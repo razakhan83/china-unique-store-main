@@ -205,30 +205,26 @@ const HOME_COLLECTION_LOADERS = {
     const products = new Map(picked.map((product) => [product._id, product]));
 
     if (products.size < limit) {
-      try {
-        const topSold = await Order.aggregate([
-          { $unwind: '$items' },
-          { $group: { _id: '$items.productId', totalSold: { $sum: '$items.quantity' } } },
-          { $sort: { totalSold: -1 } },
-          { $limit: Math.max(limit * 3, 20) },
-        ]);
-        // Orders refer to a product by its id or, in older ones, by its slug.
-        const keys = topSold.map((entry) => String(entry._id || '')).filter(Boolean);
-        const isObjectId = (key) => /^[0-9a-fA-F]{24}$/.test(key);
-        const sold = keys.length === 0 ? [] : await loadProducts(
-          findProductCards({
-            $or: [{ _id: { $in: keys.filter(isObjectId) } }, { slug: { $in: keys.filter((key) => !isObjectId(key)) } }],
-          }),
-        );
-        const byKey = new Map(sold.flatMap((product) => [[product._id, product], [product.slug, product]]));
+      const topSold = await Order.aggregate([
+        { $unwind: '$items' },
+        { $group: { _id: '$items.productId', totalSold: { $sum: '$items.quantity' } } },
+        { $sort: { totalSold: -1 } },
+        { $limit: Math.max(limit * 3, 20) },
+      ]);
+      // Orders refer to a product by its id or, in older ones, by its slug.
+      const keys = topSold.map((entry) => String(entry._id || '')).filter(Boolean);
+      const isObjectId = (key) => /^[0-9a-fA-F]{24}$/.test(key);
+      const sold = keys.length === 0 ? [] : await loadProducts(
+        findProductCards({
+          $or: [{ _id: { $in: keys.filter(isObjectId) } }, { slug: { $in: keys.filter((key) => !isObjectId(key)) } }],
+        }),
+      );
+      const byKey = new Map(sold.flatMap((product) => [[product._id, product], [product.slug, product]]));
 
-        for (const key of keys) {
-          if (products.size >= limit) break;
-          const product = byKey.get(key);
-          if (product) products.set(product._id, product);
-        }
-      } catch (error) {
-        console.error('[DATA] Error aggregating best sellers:', error.message);
+      for (const key of keys) {
+        if (products.size >= limit) break;
+        const product = byKey.get(key);
+        if (product) products.set(product._id, product);
       }
     }
 
@@ -361,271 +357,258 @@ export async function getStorefrontHomePage() {
   cacheLife('foreverish');
   cacheTag(homeTags.storefront, categoryTags.all, productTags.all, productTags.lists);
 
-  try {
-    const [homePage, categories] = await Promise.all([getHomePageRaw(), getCategoriesRaw()]);
-    const activeCategories = categories.filter(
-      (category) => category.isEnabled !== false && category.id !== 'special-offers',
+  const [homePage, categories] = await Promise.all([getHomePageRaw(), getCategoriesRaw()]);
+  const activeCategories = categories.filter(
+    (category) => category.isEnabled !== false && category.id !== 'special-offers',
+  );
+  const categoryMap = new Map(categories.map((category) => [category._id, category]));
+  const categorySectionIds = homePage.sections
+    .filter((section) => section.isEnabled !== false && section.type === 'ProductGridByCategory')
+    .map((section) => section.categoryId)
+    .filter(Boolean);
+  const collectionSections = homePage.sections.filter(
+    (section) => section.isEnabled !== false && section.type === 'ProductCollection',
+  );
+  const collectionLimitMap = new Map();
+  collectionSections.forEach((section) => {
+    const currentLimit = Number(collectionLimitMap.get(section.collectionKey) || 0);
+    collectionLimitMap.set(
+      section.collectionKey,
+      Math.max(currentLimit, Number(section.productLimit || 8)),
     );
-    const categoryMap = new Map(categories.map((category) => [category._id, category]));
-    const categorySectionIds = homePage.sections
-      .filter((section) => section.isEnabled !== false && section.type === 'ProductGridByCategory')
-      .map((section) => section.categoryId)
-      .filter(Boolean);
-    const collectionSections = homePage.sections.filter(
-      (section) => section.isEnabled !== false && section.type === 'ProductCollection',
-    );
-    const collectionLimitMap = new Map();
-    collectionSections.forEach((section) => {
-      const currentLimit = Number(collectionLimitMap.get(section.collectionKey) || 0);
-      collectionLimitMap.set(
-        section.collectionKey,
-        Math.max(currentLimit, Number(section.productLimit || 8)),
-      );
-    });
-    const findSection = (type) => homePage.sections.find((section) => section.isEnabled !== false && section.type === type);
-    const reviewSection = findSection('CustomerReviews');
-    const [categoryProducts, collectionProductsMap, limitedOfferProducts, testimonials] = await Promise.all([
-      getProductsForHomeCategorySectionsRaw(categorySectionIds),
-      getProductsForHomeCollectionSectionsRaw(
-        collectionSections.map((section) => section.collectionKey),
-        collectionLimitMap,
-      ),
-      findSection('LimitedTimeOffers') ? getLimitedOfferCards() : [],
-      reviewSection ? getStorefrontTestimonials(reviewSection.reviewLimit || 10).catch(() => []) : [],
-    ]);
-    const productsByCategoryId = new Map();
-    const requestedCategoryIds = new Set(categorySectionIds);
+  });
+  const findSection = (type) => homePage.sections.find((section) => section.isEnabled !== false && section.type === type);
+  const reviewSection = findSection('CustomerReviews');
+  const [categoryProducts, collectionProductsMap, limitedOfferProducts, testimonials] = await Promise.all([
+    getProductsForHomeCategorySectionsRaw(categorySectionIds),
+    getProductsForHomeCollectionSectionsRaw(
+      collectionSections.map((section) => section.collectionKey),
+      collectionLimitMap,
+    ),
+    findSection('LimitedTimeOffers') ? getLimitedOfferCards() : [],
+    reviewSection ? getStorefrontTestimonials(reviewSection.reviewLimit || 10) : [],
+  ]);
+  const productsByCategoryId = new Map();
+  const requestedCategoryIds = new Set(categorySectionIds);
 
-    for (const product of categoryProducts) {
-      const cardItem = toProductCardItem(product);
+  for (const product of categoryProducts) {
+    const cardItem = toProductCardItem(product);
 
-      for (const category of getProductCategories(product)) {
-        const categoryId = String(category._id || '');
-        if (!categoryId || !requestedCategoryIds.has(categoryId)) continue;
+    for (const category of getProductCategories(product)) {
+      const categoryId = String(category._id || '');
+      if (!categoryId || !requestedCategoryIds.has(categoryId)) continue;
 
-        if (!productsByCategoryId.has(categoryId)) {
-          productsByCategoryId.set(categoryId, []);
-        }
+      if (!productsByCategoryId.has(categoryId)) {
+        productsByCategoryId.set(categoryId, []);
+      }
 
-        const items = productsByCategoryId.get(categoryId);
-        if (!items.some((item) => item._id === cardItem._id)) {
-          items.push(cardItem);
-        }
+      const items = productsByCategoryId.get(categoryId);
+      if (!items.some((item) => item._id === cardItem._id)) {
+        items.push(cardItem);
       }
     }
+  }
 
-    const sections = homePage.sections
-      .filter((section) => section.isEnabled !== false)
-      .map((section) => {
-        if (section.type === 'HeroSlider') {
-          const slides = Array.isArray(section.slides)
-            ? section.slides.filter((slide) =>
-                Boolean(
-                  slide?.desktopImage?.url ||
-                  slide?.mobileImage?.url ||
-                  slide?.pcSrc ||
-                  slide?.mobileSrc ||
-                  slide?.image ||
-                  slide?.src
-                )
+  const sections = homePage.sections
+    .filter((section) => section.isEnabled !== false)
+    .map((section) => {
+      if (section.type === 'HeroSlider') {
+        const slides = Array.isArray(section.slides)
+          ? section.slides.filter((slide) =>
+              Boolean(
+                slide?.desktopImage?.url ||
+                slide?.mobileImage?.url ||
+                slide?.pcSrc ||
+                slide?.mobileSrc ||
+                slide?.image ||
+                slide?.src
               )
-            : [];
+            )
+          : [];
 
-          return slides.length > 0 ? { ...section, slides } : null;
-        }
+        return slides.length > 0 ? { ...section, slides } : null;
+      }
 
-        if (section.type === 'CategoriesGrid') {
-          return activeCategories.length > 0 ? { ...section, categories: activeCategories } : null;
-        }
+      if (section.type === 'CategoriesGrid') {
+        return activeCategories.length > 0 ? { ...section, categories: activeCategories } : null;
+      }
 
-        if (section.type === 'ProductBanner') {
-          const desktopImages = Array.isArray(section.desktopImages)
-            ? section.desktopImages.filter((item) => item?.image?.url).slice(0, 2)
-            : [];
-          const mobileImage = section.mobileImage?.image?.url ? section.mobileImage : null;
+      if (section.type === 'ProductBanner') {
+        const desktopImages = Array.isArray(section.desktopImages)
+          ? section.desktopImages.filter((item) => item?.image?.url).slice(0, 2)
+          : [];
+        const mobileImage = section.mobileImage?.image?.url ? section.mobileImage : null;
 
-          return desktopImages.length === 2 && mobileImage
-            ? {
-                ...section,
-                desktopImages,
-                mobileImage,
-              }
-            : null;
-        }
-
-        if (section.type === 'ScrollableBannerCarousel') {
-          const carouselBanners = Array.isArray(section.carouselBanners)
-            ? section.carouselBanners.filter((item) => item?.image?.url)
-            : [];
-
-          return carouselBanners.length > 0
-            ? {
-                ...section,
-                carouselBanners,
-              }
-            : null;
-        }
-
-        if (section.type === 'ProductGridByCategory') {
-          const category = categoryMap.get(section.categoryId);
-          if (!category || category.isEnabled === false) return null;
-
-          const limit = Math.min(24, Math.max(1, Number(section.productLimit || category.storefrontProductLimit || 8)));
-          const allCategoryItems = productsByCategoryId.get(section.categoryId) || [];
-          const itemMap = new Map(allCategoryItems.map((item) => [String(item._id), item]));
-          const pinnedIds = Array.isArray(category.featuredProductIds) ? category.featuredProductIds : [];
-          const mode = category.showcaseSelectionMode || 'pinned_first';
-
-          let resolvedProducts = [];
-
-          if (mode === 'curated_only') {
-            for (const pid of pinnedIds) {
-              const matched = itemMap.get(String(pid));
-              if (matched && !resolvedProducts.some((p) => p._id === matched._id)) {
-                resolvedProducts.push(matched);
-                if (resolvedProducts.length >= limit) break;
-              }
+        return desktopImages.length === 2 && mobileImage
+          ? {
+              ...section,
+              desktopImages,
+              mobileImage,
             }
-          } else if (mode === 'latest') {
-            resolvedProducts = allCategoryItems.slice(0, limit);
-          } else {
-            // 'pinned_first'
-            for (const pid of pinnedIds) {
-              const matched = itemMap.get(String(pid));
-              if (matched && !resolvedProducts.some((p) => p._id === matched._id)) {
-                resolvedProducts.push(matched);
-                if (resolvedProducts.length >= limit) break;
-              }
+          : null;
+      }
+
+      if (section.type === 'ScrollableBannerCarousel') {
+        const carouselBanners = Array.isArray(section.carouselBanners)
+          ? section.carouselBanners.filter((item) => item?.image?.url)
+          : [];
+
+        return carouselBanners.length > 0
+          ? {
+              ...section,
+              carouselBanners,
             }
-            if (resolvedProducts.length < limit) {
-              for (const item of allCategoryItems) {
-                if (!resolvedProducts.some((p) => p._id === item._id)) {
-                  resolvedProducts.push(item);
-                  if (resolvedProducts.length >= limit) break;
-                }
+          : null;
+      }
+
+      if (section.type === 'ProductGridByCategory') {
+        const category = categoryMap.get(section.categoryId);
+        if (!category || category.isEnabled === false) return null;
+
+        const limit = Math.min(24, Math.max(1, Number(section.productLimit || category.storefrontProductLimit || 8)));
+        const allCategoryItems = productsByCategoryId.get(section.categoryId) || [];
+        const itemMap = new Map(allCategoryItems.map((item) => [String(item._id), item]));
+        const pinnedIds = Array.isArray(category.featuredProductIds) ? category.featuredProductIds : [];
+        const mode = category.showcaseSelectionMode || 'pinned_first';
+
+        let resolvedProducts = [];
+
+        if (mode === 'curated_only') {
+          for (const pid of pinnedIds) {
+            const matched = itemMap.get(String(pid));
+            if (matched && !resolvedProducts.some((p) => p._id === matched._id)) {
+              resolvedProducts.push(matched);
+              if (resolvedProducts.length >= limit) break;
+            }
+          }
+        } else if (mode === 'latest') {
+          resolvedProducts = allCategoryItems.slice(0, limit);
+        } else {
+          // 'pinned_first'
+          for (const pid of pinnedIds) {
+            const matched = itemMap.get(String(pid));
+            if (matched && !resolvedProducts.some((p) => p._id === matched._id)) {
+              resolvedProducts.push(matched);
+              if (resolvedProducts.length >= limit) break;
+            }
+          }
+          if (resolvedProducts.length < limit) {
+            for (const item of allCategoryItems) {
+              if (!resolvedProducts.some((p) => p._id === item._id)) {
+                resolvedProducts.push(item);
+                if (resolvedProducts.length >= limit) break;
               }
             }
           }
-
-          if (resolvedProducts.length === 0) return null;
-
-          return {
-            ...section,
-            category,
-            products: resolvedProducts,
-          };
         }
 
-        if (section.type === 'LimitedTimeOffers') {
-          const products = limitedOfferProducts.slice(0, 10);
-          if (products.length === 0) return null;
+        if (resolvedProducts.length === 0) return null;
 
-          return {
-            ...section,
-            title: section.title || 'Limited Time Offers',
-            description: section.description || '',
-            products,
-            viewAllHref: '/products?category=special-offers',
-          };
-        }
+        return {
+          ...section,
+          category,
+          products: resolvedProducts,
+        };
+      }
 
-        if (section.type === 'ProductCollection') {
-          const collectionKey = HOME_PAGE_PRODUCT_COLLECTIONS.includes(section.collectionKey)
-            ? section.collectionKey
-            : 'new-arrivals';
-          const config = HOME_PAGE_PRODUCT_COLLECTION_CONFIG[collectionKey];
-          const products = (collectionProductsMap.get(collectionKey) || []).slice(0, section.productLimit || 8);
+      if (section.type === 'LimitedTimeOffers') {
+        const products = limitedOfferProducts.slice(0, 10);
+        if (products.length === 0) return null;
 
-          if (!config || products.length === 0) return null;
+        return {
+          ...section,
+          title: section.title || 'Limited Time Offers',
+          description: section.description || '',
+          products,
+          viewAllHref: '/products?category=special-offers',
+        };
+      }
 
-          return {
-            ...section,
-            collectionKey,
-            title: section.title || config.label,
-            viewAllHref: config.viewAllHref || '',
-            products,
-          };
-        }
+      if (section.type === 'ProductCollection') {
+        const collectionKey = HOME_PAGE_PRODUCT_COLLECTIONS.includes(section.collectionKey)
+          ? section.collectionKey
+          : 'new-arrivals';
+        const config = HOME_PAGE_PRODUCT_COLLECTION_CONFIG[collectionKey];
+        const products = (collectionProductsMap.get(collectionKey) || []).slice(0, section.productLimit || 8);
 
-        if (section.type === 'VideoCatalog') {
-          const pcVideo = section.pcVideo?.url ? section.pcVideo : null;
-          const mobileVideo = section.mobileVideo?.url ? section.mobileVideo : null;
+        if (!config || products.length === 0) return null;
 
-          return pcVideo || mobileVideo
-            ? {
-                ...section,
-                pcVideo,
-                mobileVideo,
-              }
-            : null;
-        }
+        return {
+          ...section,
+          collectionKey,
+          title: section.title || config.label,
+          viewAllHref: config.viewAllHref || '',
+          products,
+        };
+      }
 
-        if (section.type === 'CustomerReviews') {
-          return {
-            ...section,
-          };
-        }
+      if (section.type === 'VideoCatalog') {
+        const pcVideo = section.pcVideo?.url ? section.pcVideo : null;
+        const mobileVideo = section.mobileVideo?.url ? section.mobileVideo : null;
 
-        return null;
-      })
-      .filter(Boolean);
+        return pcVideo || mobileVideo
+          ? {
+              ...section,
+              pcVideo,
+              mobileVideo,
+            }
+          : null;
+      }
 
-    const finalSections = sections
-      .map((section) => {
-        if (section.type === 'CustomerReviews') {
-          if (testimonials.length === 0) return null;
-          return {
-            ...section,
-            reviews: testimonials,
-          };
-        }
-        return section;
-      })
-      .filter(Boolean);
+      if (section.type === 'CustomerReviews') {
+        return {
+          ...section,
+        };
+      }
 
-    return { sections: withoutAdminFields(finalSections) };
-  } catch (error) {
-    if (process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE === 'phase-production-build') {
-      console.warn('[BUILD] MongoDB connection failed while building homepage, returning empty sections.');
-      return { sections: [] };
-    }
+      return null;
+    })
+    .filter(Boolean);
 
-    throw error;
-  }
+  const finalSections = sections
+    .map((section) => {
+      if (section.type === 'CustomerReviews') {
+        if (testimonials.length === 0) return null;
+        return {
+          ...section,
+          reviews: testimonials,
+        };
+      }
+      return section;
+    })
+    .filter(Boolean);
+
+  return { sections: withoutAdminFields(finalSections) };
 }
 
 /** Not tied to orders, because then every order would make the next homepage visitor wait. */
 export async function getStoreStats() {
   'use cache';
   cacheLife('hours');
+  cacheTag(homeTags.stats);
 
-  try {
-    await mongooseConnect();
-    // Only numbers that can be proven from the database: delivered orders, the distinct
-    // phone numbers behind them, and approved customer reviews.
-    const Review = (await import('@/models/Review')).default;
-    const deliveredFilter = { status: 'Delivered', isDraft: { $ne: true }, isDeleted: { $ne: true } };
-    const approvedReviews = approvedReviewFilter;
+  await mongooseConnect();
+  // Only numbers that can be proven from the database: delivered orders, the distinct
+  // phone numbers behind them, and approved customer reviews.
+  const Review = (await import('@/models/Review')).default;
+  const deliveredFilter = { status: 'Delivered', isDraft: { $ne: true }, isDeleted: { $ne: true } };
+  const approvedReviews = approvedReviewFilter;
 
-    const [deliveredOrders, customersAgg, reviewCount, positiveReviewCount] = await Promise.all([
-      Order.countDocuments(deliveredFilter).exec(),
-      Order.aggregate([
-        { $match: { ...deliveredFilter, customerPhone: { $nin: [null, ''] } } },
-        { $group: { _id: { $substrCP: ['$customerPhone', 0, 64] } } },
-        { $count: 'count' },
-      ]),
-      Review.countDocuments(approvedReviews).exec(),
-      Review.countDocuments({ ...approvedReviews, rating: { $gte: 4 } }).exec(),
-    ]);
+  const [deliveredOrders, customersAgg, reviewCount, positiveReviewCount] = await Promise.all([
+    Order.countDocuments(deliveredFilter).exec(),
+    Order.aggregate([
+      { $match: { ...deliveredFilter, customerPhone: { $nin: [null, ''] } } },
+      { $group: { _id: { $substrCP: ['$customerPhone', 0, 64] } } },
+      { $count: 'count' },
+    ]),
+    Review.countDocuments(approvedReviews).exec(),
+    Review.countDocuments({ ...approvedReviews, rating: { $gte: 4 } }).exec(),
+  ]);
 
-    return {
-      deliveredOrders: Math.max(0, Number(deliveredOrders) || 0),
-      customers: Math.max(0, Number(customersAgg[0]?.count) || 0),
-      reviewCount: Math.max(0, Number(reviewCount) || 0),
-      positiveReviewCount: Math.max(0, Number(positiveReviewCount) || 0),
-    };
-  } catch (error) {
-    console.error('Failed to fetch store stats:', error);
-    return { deliveredOrders: 0, customers: 0, reviewCount: 0, positiveReviewCount: 0 };
-  }
+  return {
+    deliveredOrders: Math.max(0, Number(deliveredOrders) || 0),
+    customers: Math.max(0, Number(customersAgg[0]?.count) || 0),
+    reviewCount: Math.max(0, Number(reviewCount) || 0),
+    positiveReviewCount: Math.max(0, Number(positiveReviewCount) || 0),
+  };
 }

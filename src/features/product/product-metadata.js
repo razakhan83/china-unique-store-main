@@ -1,7 +1,7 @@
 import 'server-only';
 import { getProductCategories } from '@/features/product/product-categories';
 import { formatPrice, getSellingPrice } from '@/features/product/product-pricing';
-import { getProductForPage, getProductPrerenderParams } from '@/features/product/product-queries';
+import { getProductBySlug, getProductPrerenderParams } from '@/features/product/product-queries';
 import { getProductReviewSummaryOrEmpty } from '@/features/product/product-review-summary';
 import { getProductSocialShareImage } from '@/lib/cloudinaryImage';
 import { stripHtmlTags } from '@/lib/richText';
@@ -191,7 +191,7 @@ export function getProductJsonLd({ product, reviewSummary = null }) {
 }
 
 export async function getProductMetadata(slug) {
-  const product = await getProductForPage(slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     return {

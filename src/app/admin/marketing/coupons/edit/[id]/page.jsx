@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 
-import { CouponFormSkeleton } from '@/features/coupon/components/admin/CreateCoupon';
-import { EditCoupon } from '@/features/coupon/components/admin/EditCoupon';
+import { CouponFormSkeleton, EditCoupon } from '@/features/coupon/components/admin/CouponEditor';
 
 export default function EditCouponPage({ params }) {
   return (

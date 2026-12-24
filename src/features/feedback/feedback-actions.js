@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/features/user/user-auth';
 import { requireApiAdmin } from '@/features/user/user-guards';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { checkRateLimit } from '@/lib/rateLimit';
 import Feedback from '@/models/Feedback';
@@ -104,8 +105,7 @@ export async function updateFeedbackStatusAction(id, status) {
     await refreshFeedbackPage();
     return { success: true, message: `Feedback marked as ${status}` };
   } catch (err) {
-    console.error('Error updating feedback status:', err);
-    return { success: false, error: err.message || 'Failed to update feedback' };
+    return actionFailure(err, 'updateFeedbackStatusAction failed', 'Failed to update feedback');
   }
 }
 
@@ -127,7 +127,6 @@ export async function deleteFeedbackAction(id) {
     await refreshFeedbackPage();
     return { success: true, message: 'Feedback deleted successfully' };
   } catch (err) {
-    console.error('Error deleting feedback:', err);
-    return { success: false, error: err.message || 'Failed to delete feedback' };
+    return actionFailure(err, 'deleteFeedbackAction failed', 'Failed to delete feedback');
   }
 }

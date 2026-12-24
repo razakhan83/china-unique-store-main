@@ -1,7 +1,6 @@
 import { Suspense } from 'react';
 
-import { EditInvoice } from '@/features/invoice/components/admin/EditInvoice';
-import { InvoiceFormSkeleton } from '@/features/invoice/components/admin/NewInvoice';
+import { EditInvoice, InvoiceFormSkeleton } from '@/features/invoice/components/admin/InvoiceEditor';
 
 export const metadata = {
   title: 'Edit Invoice | China Unique Admin',

@@ -6,12 +6,12 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { SkeletonLines } from '@/components/ui/skeleton';
 import { getProductCategories } from '@/features/product/product-categories';
 import { getProductForPage } from '@/features/product/product-queries';
 
 export async function ProductBreadcrumb({ slug }) {
   const product = await getProductForPage(slug);
-  if (!product) return null;
 
   const primaryCategory = getProductCategories(product)[0];
 
@@ -42,4 +42,8 @@ export async function ProductBreadcrumb({ slug }) {
       </BreadcrumbList>
     </Breadcrumb>
   );
+}
+
+export function ProductBreadcrumbSkeleton() {
+  return <SkeletonLines className="text-sm" widths={['33rem']} />;
 }

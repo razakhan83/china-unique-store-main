@@ -1,4 +1,5 @@
 import 'server-only';
+import { notFound } from 'next/navigation';
 import { escapeRegex } from '@/lib/escapeRegex';
 
 import { cache } from 'react';
@@ -148,6 +149,13 @@ export const loadInvoiceById = cache(async (id) => {
     })),
   };
 });
+
+/** For the invoice pages: shows the 404 page when there is no such invoice. */
+export async function getInvoiceForPage(id) {
+  const invoice = await loadInvoiceById(id);
+  if (!invoice) notFound();
+  return invoice;
+}
 
 /** Recorded payments, newest first, optionally of one invoice. */
 export async function loadPayments({ invoiceId = null, limit = 50 } = {}) {

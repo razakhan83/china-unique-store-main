@@ -6,7 +6,7 @@ import {
 } from '@/components/admin/AdminSkeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminSocialSettingsClient from '@/features/settings/components/admin/AdminSocialSettingsClient';
-import { FormFieldSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { FormFieldSkeleton } from '@/components/admin/AdminSkeletons';
 import { getAdminSettings } from '@/features/settings/settings-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 

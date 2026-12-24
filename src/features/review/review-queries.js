@@ -1,7 +1,7 @@
 import 'server-only';
 import { approvedReviewFilter } from '@/features/review/review-status';
 import { reviewTags } from '@/features/review/review-cache';
-import { homeTags } from '@/features/home/home-cache';
+import { productTags } from '@/features/product/product-cache';
 import { escapeRegex } from '@/lib/escapeRegex';
 import mongoose from 'mongoose';
 import { cacheLife, cacheTag } from 'next/cache';
@@ -13,7 +13,8 @@ import { measureDataAccess } from '@/lib/measureDataAccess';
 export async function getStorefrontTestimonials(limit = 10) {
   'use cache';
   cacheLife('foreverish');
-  cacheTag(reviewTags.all, reviewTags.testimonials, homeTags.page);
+  // Shows the name and photo of each product, so product edits refresh it too.
+  cacheTag(reviewTags.all, reviewTags.testimonials, productTags.all, productTags.lists);
 
   await mongooseConnect();
   const Review = (await import('@/models/Review')).default;

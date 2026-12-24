@@ -1,7 +1,7 @@
 'use client';
 
 import { scrollBehavior } from '@/lib/motion';
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, ChevronRight, Loader2, Search, Tag, X } from "lucide-react";
 
@@ -71,9 +71,7 @@ export default function ProductsPageHeaderClient({
   const router = useRouter();
   const intentProps = useIntentPrefetch();
   const categoryNavRef = useRef(null);
-  const { setCategoryPending } = useProductsNavigationFeedback();
-  const [isPending, startTransition] = useTransition();
-  const [pendingCategoryId, setPendingCategoryId] = useState(null);
+  const { pendingCategoryId, startCategoryTransition } = useProductsNavigationFeedback();
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
   const categoryButtons = [
@@ -82,7 +80,7 @@ export default function ProductsPageHeaderClient({
       .filter(c => c.id !== 'special-offers' && c.id !== 'new-arrivals' && c.slug !== 'special-offers' && c.slug !== 'new-arrivals' && c.id !== 'featured' && c.id !== 'best-sellers')
       .map(c => ({ ...c, icon: Tag })),
   ];
-  const effectiveActiveCategory = (isPending ? pendingCategoryId : null) ?? activeCategory;
+  const effectiveActiveCategory = pendingCategoryId ?? activeCategory;
   const pageTitle = buildTitle(activeCategory, categories, searchTerm, price);
 
   useEffect(() => {
@@ -132,12 +130,6 @@ export default function ProductsPageHeaderClient({
     });
   }, [activeCategory]);
 
-  useEffect(() => {
-    if (!isPending) {
-      setCategoryPending(null, false);
-    }
-  }, [isPending, setCategoryPending]);
-
   function centerCategoryPill(target) {
     const nav = categoryNavRef.current;
     if (!nav || !(target instanceof HTMLElement)) return;
@@ -151,10 +143,7 @@ export default function ProductsPageHeaderClient({
   function handleCategoryClick(categoryId, href, event) {
     const target = event.currentTarget;
     centerCategoryPill(target);
-    setPendingCategoryId(categoryId);
-    setCategoryPending(categoryId, true);
-
-    startTransition(() => {
+    startCategoryTransition(categoryId, () => {
       router.push(href, { scroll: false });
     });
   }
@@ -203,7 +192,7 @@ export default function ProductsPageHeaderClient({
           >
             {categoryButtons.map((category) => {
               const isActive = effectiveActiveCategory === category.id;
-              const isLoading = isPending && pendingCategoryId === category.id;
+              const isLoading = pendingCategoryId === category.id;
               const href = buildCategoryHref(category.id, searchTerm, sort);
               return (
                 <button

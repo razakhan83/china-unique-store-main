@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 
+import { ErrorBoundary } from '@/components/ui/error-boundary';
 import ProductsActiveFilters from '@/features/product/components/ProductsActiveFilters';
 import { ProductsGridSkeleton } from '@/features/product/components/ProductsInfiniteGrid';
 import { ProductsNavigationFeedbackProvider } from '@/features/product/components/ProductsNavigationFeedback';
@@ -46,11 +47,14 @@ export default function ProductsPage({ searchParams }) {
               <Suspense fallback={<ProductsGridSkeleton />}>
                 {filtersPromise.then((filters) => (
                   // The key shows the placeholder again for every new filter, while the rest of the page stays.
-                  <Suspense key={getProductFiltersKey(filters)} fallback={<ProductsGridSkeleton />}>
-                    <div className="store-fade">
-                      <ProductsResults {...filters} />
-                    </div>
-                  </Suspense>
+                  // It also clears an error: on its own the boundary only resets when the path changes.
+                  <ErrorBoundary key={getProductFiltersKey(filters)} title="Products could not load">
+                    <Suspense fallback={<ProductsGridSkeleton />}>
+                      <div className="store-fade">
+                        <ProductsResults {...filters} />
+                      </div>
+                    </Suspense>
+                  </ErrorBoundary>
                 ))}
               </Suspense>
             </div>

@@ -128,13 +128,6 @@ function makeOrderId() {
   return `ORD-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
 }
 
-export async function getNextInvoiceNumberAction() {
-  return runAction('Failed to fetch next invoice number', async () => {
-    await assertAdmin(true);
-    return { success: true, nextNumber: await takeNextInvoiceNumber() };
-  });
-}
-
 async function takeNextPaymentNumber() {
   const counter = await Counter.findOneAndUpdate(
     { _id: 'payment_number' },

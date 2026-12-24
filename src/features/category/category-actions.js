@@ -1,8 +1,9 @@
 'use server';
 
-import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 import { getServerSession } from 'next-auth';
 import mongoose from 'mongoose';
+import { z } from 'zod';
 import { categoryTags } from '@/features/category/category-cache';
 import { homeTags } from '@/features/home/home-cache';
 import { productTags } from '@/features/product/product-cache';
@@ -10,9 +11,43 @@ import { authOptions } from '@/features/user/user-auth';
 import { hasPermission } from '@/features/user/user-permissions';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { generateBlurDataURLFromDataUrl, generateBlurDataURLFromRemoteUrl } from '@/lib/imagePlaceholders';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Category from '@/models/Category';
 import Product from '@/models/Product';
+
+const text = z.string().nullish().transform((value) => value ?? undefined);
+const limit = z.union([z.number(), z.string()]).optional();
+const flag = z.union([z.boolean(), z.enum(['true', 'false'])]).optional();
+const REQUIRED_NAME = 'Category name is required';
+
+const categoryFields = {
+  image: text,
+  imagePublicId: text,
+  blurDataURL: text,
+  imageDataUrl: text,
+  secondaryImage: text,
+  secondaryImagePublicId: text,
+  secondaryBlurDataURL: text,
+  secondaryImageDataUrl: text,
+  tertiaryImage: text,
+  tertiaryImagePublicId: text,
+  tertiaryBlurDataURL: text,
+  tertiaryImageDataUrl: text,
+  bgColor: text,
+  sortOrder: limit,
+  isEnabled: flag,
+  showOnHome: flag,
+  storefrontProductLimit: limit,
+  featuredProductIds: z.array(z.string()).optional(),
+  showcaseSelectionMode: z.string().optional(),
+};
+const categoryName = z.string(REQUIRED_NAME).trim().min(1, REQUIRED_NAME);
+const newCategorySchema = z.object({ ...categoryFields, name: categoryName });
+const categoryChangesSchema = z.object({ ...categoryFields, name: categoryName.optional() });
+const categoryOrderSchema = z.object({
+  orderedIds: z.array(z.string().refine((id) => mongoose.Types.ObjectId.isValid(id))),
+});
 
 function slugifyCategory(name = '') {
   return String(name)
@@ -29,7 +64,8 @@ function toPlain(value) {
 }
 
 function toSaveError(error) {
-  return { success: false, error: error.code === 11000 ? 'Category already exists' : error.message };
+  if (error.code === 11000) return { success: false, error: 'Category already exists' };
+  return actionFailure(error, 'Saving a category failed', 'Could not save the category. Please try again.');
 }
 
 export async function createCategoryAction(payload) {
@@ -40,12 +76,10 @@ export async function createCategoryAction(payload) {
     }
 
     await mongooseConnect();
-    const body = payload && typeof payload === 'object' ? payload : {};
-    const name = String(body.name || '').trim();
-
-    if (!name) {
-      return { success: false, error: 'Category name is required' };
-    }
+    const parsed = newCategorySchema.safeParse(payload);
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+    const body = parsed.data;
+    const { name } = body;
 
     // Auto-assign sortOrder to end of list
     const count = await Category.countDocuments();
@@ -102,10 +136,8 @@ export async function createCategoryAction(payload) {
       isEnabled: body.isEnabled !== false,
       showOnHome: body.showOnHome !== false,
     });
-    revalidateTag(categoryTags.all, 'max');
+    updateTag(categoryTags.all);
     updateTag(homeTags.storefront);
-    updateTag(homeTags.sections);
-    revalidatePath('/');
 
     return {
       success: true,
@@ -137,11 +169,9 @@ export async function reorderCategoriesAction(payload) {
     }
 
     await mongooseConnect();
-    const orderedIds = payload?.orderedIds;
-
-    if (!Array.isArray(orderedIds) || !orderedIds.every((id) => mongoose.Types.ObjectId.isValid(String(id)))) {
-      return { success: false, error: 'Invalid data format' };
-    }
+    const parsed = categoryOrderSchema.safeParse(payload);
+    if (!parsed.success) return { success: false, error: 'Invalid data format' };
+    const { orderedIds } = parsed.data;
 
     // Bulk update the sortOrder for each category based on its index in the array
     const bulkOps = orderedIds.map((id, index) => ({
@@ -180,7 +210,9 @@ export async function updateCategoryAction(id, payload) {
       return { success: false, error: 'Category ID is required' };
     }
 
-    const body = payload && typeof payload === 'object' ? payload : {};
+    const parsed = categoryChangesSchema.safeParse(payload);
+    if (!parsed.success) return { success: false, error: parsed.error.issues[0].message };
+    const body = parsed.data;
 
     const existingCategory = await Category.findById(String(id));
     if (!existingCategory) {
@@ -230,11 +262,7 @@ export async function updateCategoryAction(id, payload) {
       }
     }
 
-    const nextName = body.name !== undefined ? String(body.name || '').trim() : existingCategory.name;
-
-    if (!nextName) {
-      return { success: false, error: 'Category name is required' };
-    }
+    const nextName = body.name ?? existingCategory.name;
 
     existingCategory.name = nextName;
     existingCategory.slug = slugifyCategory(nextName);
@@ -276,7 +304,6 @@ export async function updateCategoryAction(id, payload) {
     await existingCategory.save();
     updateTag(categoryTags.all);
     updateTag(homeTags.storefront);
-    updateTag(homeTags.page);
     updateTag(productTags.all);
 
     const productCount = await Product.countDocuments({ Category: existingCategory._id });
@@ -327,11 +354,10 @@ export async function deleteCategoryAction(id) {
 
     await Category.findByIdAndDelete(categoryToDelete._id);
 
-    revalidateTag(categoryTags.all, 'max');
-    updateTag(homeTags.sections);
-    revalidatePath('/');
+    updateTag(categoryTags.all);
+    updateTag(homeTags.storefront);
     return { success: true, message: 'Category deleted' };
   } catch (error) {
-    return { success: false, error: error.message };
+    return actionFailure(error, 'deleteCategoryAction failed', 'Could not delete the category. Please try again.');
   }
 }

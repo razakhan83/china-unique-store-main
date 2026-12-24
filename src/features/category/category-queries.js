@@ -110,27 +110,22 @@ export async function getStoreCategories() {
 
 /** The categories on the public "Shop by Category" page. */
 export async function getCategoriesPageItems() {
-  try {
-    await mongooseConnect();
+  await mongooseConnect();
 
-    const categories = await Category.find({ isEnabled: true, slug: { $ne: 'special-offers' } })
-      .sort({ sortOrder: 1, name: 1 })
-      .lean();
+  const categories = await Category.find({ isEnabled: true, slug: { $ne: 'special-offers' } })
+    .sort({ sortOrder: 1, name: 1 })
+    .lean();
 
-    return categories.map((cat, idx) => ({
-      _id: cat._id.toString(),
-      id: cat.slug || cat._id.toString(),
-      name: cat.name,
-      slug: cat.slug,
-      image: cat.image || '',
-      secondaryImage: cat.secondaryImage || '',
-      tertiaryImage: cat.tertiaryImage || '',
-      index: idx,
-    }));
-  } catch (error) {
-    console.error('Failed to load categories page data:', error);
-    return [];
-  }
+  return categories.map((cat, idx) => ({
+    _id: cat._id.toString(),
+    id: cat.slug || cat._id.toString(),
+    name: cat.name,
+    slug: cat.slug,
+    image: cat.image || '',
+    secondaryImage: cat.secondaryImage || '',
+    tertiaryImage: cat.tertiaryImage || '',
+    index: idx,
+  }));
 }
 
 /** Number of products per category id. */

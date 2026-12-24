@@ -1,5 +1,4 @@
 import 'server-only';
-import { DEFAULT_CUSTOM_PAGES, getCustomPageBySlug } from '@/features/settings/settings-custom-pages';
 import { getStoreCustomPageBySlug, getStoreSettings } from '@/features/settings/settings-queries';
 import { pageMetadata } from '@/lib/siteSeo';
 import { isStaticStoreSlug } from '@/lib/storeRoutes';
@@ -15,17 +14,8 @@ export async function getTextPageMetadata(slug, fallbackTitle) {
   });
 }
 
-export async function getAboutUsMetadata() {
-  try {
-    return await getTextPageMetadata('about-us', 'About Us');
-  } catch {
-    const fallbackPage = getCustomPageBySlug(DEFAULT_CUSTOM_PAGES, 'about-us');
-    return pageMetadata({
-      canonical: '/about-us',
-      title: fallbackPage?.seoTitle || 'About Us',
-      description: fallbackPage?.seoDescription || '',
-    });
-  }
+export function getAboutUsMetadata() {
+  return getTextPageMetadata('about-us', 'About Us');
 }
 
 export async function getFaqMetadata() {

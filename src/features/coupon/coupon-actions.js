@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { getServerSession } from 'next-auth';
 
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { checkRateLimit } from '@/lib/rateLimit';
 import Coupon from '@/models/Coupon';
@@ -103,8 +104,7 @@ export async function createCouponAction(data) {
       return { success: false, error: 'A coupon with this code already exists' };
     }
 
-    console.error('Error creating coupon:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'createCouponAction failed', 'Could not create the coupon. Please try again.');
   }
 }
 

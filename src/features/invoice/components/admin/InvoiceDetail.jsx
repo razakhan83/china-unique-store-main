@@ -1,14 +1,11 @@
-import { notFound } from 'next/navigation';
-
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import InvoiceViewClient from '@/features/invoice/components/admin/InvoiceViewClient';
-import { loadInvoiceById } from '@/features/invoice/invoice-queries';
+import { getInvoiceForPage } from '@/features/invoice/invoice-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 
 export async function InvoiceDetail({ id }) {
   await requireAdmin({ permission: 'viewOrders' });
-  const invoice = await loadInvoiceById(id);
-  if (!invoice) notFound();
+  const invoice = await getInvoiceForPage(id);
 
   return <InvoiceViewClient invoice={invoice} />;
 }
