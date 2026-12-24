@@ -3,7 +3,6 @@ import 'server-only';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import mongoose from 'mongoose';
 import { dashboardTags } from '@/features/dashboard/dashboard-cache';
-import { orderTags } from '@/features/order/order-cache';
 import { trackNocParcel, fetchNocPortalDashboard } from '@/features/order/order-courier';
 import { saveOrderWithStock } from '@/features/order/order-inventory';
 import { isBankPaymentPending, BANK_PENDING_MESSAGE } from '@/features/order/order-payment';
@@ -415,7 +414,6 @@ export async function syncCourierStatus(orderIds) {
 
   if (changedCount > 0) {
     try {
-      revalidateTag(orderTags.all, { expire: 0 });
       revalidateTag(dashboardTags.all, { expire: 0 });
       revalidatePath('/admin/orders');
     } catch (revErr) {
@@ -575,7 +573,6 @@ export async function syncNocSheetRows(parsedRows) {
   }
 
   if (updatedCount > 0) {
-    revalidateTag(orderTags.all, { expire: 0 });
     revalidateTag(dashboardTags.all, { expire: 0 });
     revalidatePath('/admin/orders');
   }

@@ -1,9 +1,7 @@
 /** Cache tags for this feature. Queries and the writes that refresh them both read these. */
 export const homeTags = {
   storefront: 'home-page-v3',
-  page: 'home-page',
-  sections: 'home-sections',
-  coverPhotos: 'cover-photos',
+  stats: 'store-stats',
 };
 
 /** Every part of the home page is rebuilt in the background once a day, so the order and review counts stay current. */

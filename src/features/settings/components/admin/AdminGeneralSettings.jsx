@@ -1,7 +1,7 @@
 import { AdminBannerSkeleton, AdminFieldSkeleton, AdminSectionSkeleton } from '@/components/admin/AdminSkeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminGeneralSettingsClient from '@/features/settings/components/admin/AdminGeneralSettingsClient';
-import { FormFieldSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { FormFieldSkeleton } from '@/components/admin/AdminSkeletons';
 import { getAdminSettings } from '@/features/settings/settings-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 

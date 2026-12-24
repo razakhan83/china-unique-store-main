@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useTransition } from "react";
 
 import { ProductsGridSkeleton } from "@/features/product/components/ProductsInfiniteGrid";
 import { cn } from "@/lib/utils";
@@ -8,32 +8,20 @@ import { cn } from "@/lib/utils";
 const ProductsNavigationFeedbackContext = createContext(null);
 
 export function ProductsNavigationFeedbackProvider({ children }) {
-  const [pendingCategoryId, setPendingCategoryId] = useState(null);
-  const [manualPending, setManualPending] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [clickedCategoryId, setClickedCategoryId] = useState(null);
 
-  const setCategoryPending = useCallback((categoryId, pending) => {
-    setPendingCategoryId((current) => {
-      if (pending) {
-        return categoryId;
-      }
+  // The transition ends when the new results are ready, so a finished click needs no clean-up.
+  const pendingCategoryId = isPending ? clickedCategoryId : null;
 
-      if (categoryId === null || current === categoryId) {
-        return null;
-      }
-
-      return current;
-    });
+  const startCategoryTransition = useCallback((categoryId, navigate) => {
+    setClickedCategoryId(categoryId);
+    startTransition(navigate);
   }, []);
 
   const value = useMemo(
-    () => ({
-      pendingCategoryId,
-      isPending: pendingCategoryId !== null || manualPending,
-      manualPending,
-      setCategoryPending,
-      setManualPending,
-    }),
-    [manualPending, pendingCategoryId, setCategoryPending]
+    () => ({ isPending, pendingCategoryId, startCategoryTransition }),
+    [isPending, pendingCategoryId, startCategoryTransition]
   );
 
   return (

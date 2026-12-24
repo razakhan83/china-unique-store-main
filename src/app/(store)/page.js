@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
+import { ErrorBoundary } from '@/components/ui/error-boundary';
 import AfterFirstPaint from '@/features/home/components/AfterFirstPaint';
-import HomeBelowFold, { HomeStats } from '@/features/home/components/HomeBelowFold';
+import HomeBelowFold, { HomeBelowFoldSkeleton, HomeStats, HomeStatsSkeleton } from '@/features/home/components/HomeBelowFold';
 import HomeProductMarquee, { HomeProductMarqueeSkeleton } from '@/features/home/components/HomeProductMarquee';
 import HomeSections from '@/features/home/components/HomeSections';
 import { HOME_PRODUCT_SLIDER_CSS } from '@/features/home/home-product-slider-css';
@@ -26,19 +27,31 @@ export default function HomePage() {
       <AfterFirstPaint>
         <HomeSections isLowerPart />
         <div data-store-reveal>
-          <Suspense>
-            <div className="store-fade">
-              <HomeStats />
-              <div id="store-marquee-wrapper" data-store-reveal>
-                <Suspense fallback={<HomeProductMarqueeSkeleton />}>
-                  <div className="store-fade">
-                    <HomeProductMarquee />
-                  </div>
-                </Suspense>
+          <ErrorBoundary title="Store highlights could not load">
+            <Suspense
+              fallback={
+                <>
+                  <HomeStatsSkeleton />
+                  <HomeProductMarqueeSkeleton />
+                  <HomeBelowFoldSkeleton />
+                </>
+              }
+            >
+              <div className="store-fade">
+                <HomeStats />
+                <div id="store-marquee-wrapper" data-store-reveal>
+                  <ErrorBoundary title="Trending products could not load">
+                    <Suspense fallback={<HomeProductMarqueeSkeleton />}>
+                      <div className="store-fade">
+                        <HomeProductMarquee />
+                      </div>
+                    </Suspense>
+                  </ErrorBoundary>
+                </div>
+                <HomeBelowFold />
               </div>
-              <HomeBelowFold />
-            </div>
-          </Suspense>
+            </Suspense>
+          </ErrorBoundary>
         </div>
       </AfterFirstPaint>
     </>

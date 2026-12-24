@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminSettingsClient from '@/features/settings/components/admin/AdminSettingsClient';
-import { FormFieldSkeleton, PageIntroSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { FormFieldSkeleton, PageIntroSkeleton } from '@/components/admin/AdminSkeletons';
 import { getAdminSettings } from '@/features/settings/settings-queries';
 import { getConfiguredAdminEmails, isAdminEmail } from '@/features/user/user-admin-emails';
 import { requireAdmin } from '@/features/user/user-guards';

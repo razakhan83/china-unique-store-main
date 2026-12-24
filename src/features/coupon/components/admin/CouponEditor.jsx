@@ -1,12 +1,25 @@
 import { AdminFieldSkeleton } from '@/components/admin/AdminSkeletons';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
+import CouponUnavailable from '@/features/coupon/components/admin/CouponUnavailable';
 import CreateCouponForm from '@/features/coupon/components/admin/CreateCouponForm';
+import EditCouponForm from '@/features/coupon/components/admin/EditCouponForm';
+import { getCouponById } from '@/features/coupon/coupon-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 
 export async function CreateCoupon() {
   await requireAdmin({ permission: 'viewProducts' });
   return <CreateCouponForm />;
+}
+
+export async function EditCoupon({ id }) {
+  await requireAdmin({ permission: 'viewProducts' });
+  const coupon = await getCouponById(id).catch((error) => {
+    console.error('Error fetching coupon:', error);
+    return null;
+  });
+
+  return coupon ? <EditCouponForm coupon={coupon} /> : <CouponUnavailable />;
 }
 
 /** Used by the create and edit pages, which show the same form. */

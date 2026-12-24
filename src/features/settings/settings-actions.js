@@ -4,9 +4,10 @@ import { dashboardTags } from '@/features/dashboard/dashboard-cache';
 import { settingsTags } from '@/features/settings/settings-cache';
 import { homeTags } from '@/features/home/home-cache';
 import { hasPermission } from '@/features/user/user-permissions';
-import { revalidatePath, updateTag } from 'next/cache';
+import { updateTag } from 'next/cache';
 
 import { authOptions } from '@/features/user/user-auth';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { mergeCustomPages } from '@/features/settings/settings-custom-pages';
 import { storeSettingsSchema } from '@/features/settings/settings-validation';
@@ -95,12 +96,9 @@ export async function updateStoreSettingsAction(payload) {
     updateTag(homeTags.storefront);
     updateTag(settingsTags.all); // the admin forms and the checkout must read the saved values next
     if (updates.lowStockThreshold !== undefined) updateTag(dashboardTags.all);
-    updateTag(homeTags.sections);
-    revalidatePath('/');
 
     return { success: true, data: JSON.parse(JSON.stringify(serializeAdminSettings(settings))) };
   } catch (error) {
-    console.error('Failed to update store settings:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateStoreSettingsAction failed', 'Could not save the settings. Please try again.');
   }
 }

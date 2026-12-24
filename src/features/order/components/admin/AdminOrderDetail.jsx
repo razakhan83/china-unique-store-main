@@ -1,4 +1,3 @@
-import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 
 import { Skeleton } from '@/components/ui/skeleton';
@@ -30,10 +29,6 @@ export async function AdminOrderDetail({ id }) {
     getOrderLogs(id),
     getAdminSettings(),
   ]);
-
-  if (!order) {
-    notFound();
-  }
 
   const courierEventsPromise = loadCourierEvents(order);
 

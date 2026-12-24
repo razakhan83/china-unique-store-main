@@ -1,4 +1,5 @@
 import 'server-only';
+import { notFound } from 'next/navigation';
 import { escapeRegex } from '@/lib/escapeRegex';
 import mongoose from 'mongoose';
 import Order from '@/models/Order';
@@ -319,10 +320,11 @@ export async function getAdminUsersPage({
   };
 }
 
+/** One customer with all their orders. Shows the 404 page when there is no such customer. */
 export async function getCustomerDetail(idOrPhoneOrEmail) {
   await mongooseConnect();
   const rawId = decodeURIComponent(String(idOrPhoneOrEmail || '').trim());
-  if (!rawId) return null;
+  if (!rawId) notFound();
 
   const matchConditions = [
     { customerEmail: rawId },
@@ -346,7 +348,7 @@ export async function getCustomerDetail(idOrPhoneOrEmail) {
   }).sort({ createdAt: -1 }).lean();
 
   if (orders.length === 0 && !userRecord) {
-    return null;
+    notFound();
   }
 
   const firstOrder = orders[orders.length - 1];

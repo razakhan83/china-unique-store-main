@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import AdminNotificationTemplatesClient from '@/features/settings/components/admin/AdminNotificationTemplatesClient';
-import { PageIntroSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { PageIntroSkeleton } from '@/components/admin/AdminSkeletons';
 import { getStoreSettings } from '@/features/settings/settings-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 

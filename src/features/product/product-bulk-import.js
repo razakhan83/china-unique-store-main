@@ -136,7 +136,6 @@ export async function importProductsFromFile(file) {
     revalidateTag(productTags.all, { expire: 0 });
     revalidateTag(dashboardTags.all, { expire: 0 });
     revalidateTag(categoryTags.all, { expire: 0 });
-    revalidateTag(homeTags.sections, { expire: 0 });
     revalidatePath('/admin/products');
 
     return { 

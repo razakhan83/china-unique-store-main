@@ -1,4 +1,6 @@
-import { Cart } from '@/features/cart/components/Cart';
+import { Suspense } from 'react';
+
+import { Cart, CartSkeleton } from '@/features/cart/components/Cart';
 
 export const metadata = {
   title: 'Shopping Cart',
@@ -10,7 +12,9 @@ export default function CartPage() {
   return (
     <main className="min-h-screen bg-background pb-16 pt-6 sm:pt-8">
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Cart />
+        <Suspense fallback={<CartSkeleton />}>
+          <Cart />
+        </Suspense>
       </div>
     </main>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { markNotificationsReadAction } from '@/features/notification/notification-actions';
+import { notificationKeys } from '@/features/notification/notification-cache';
 import { readJson } from '@/lib/readResponse';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocalStorage } from '@/hooks/useClientState';
@@ -53,9 +54,9 @@ export default function AdminNotificationCenter() {
     }
   };
 
-  // Poll every 5 seconds if live is enabled
+  // Poll every 30 seconds if live is enabled
   const { data, error, isLoading, mutate } = useSWR(
-    '/api/admin/notifications', 
+    notificationKeys.list,
     fetcher, 
     { 
       refreshInterval: liveEnabled ? 30000 : 0,
@@ -67,24 +68,30 @@ export default function AdminNotificationCenter() {
   const loading = isLoading && !data;
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
-  const markAsRead = useCallback(async (id) => {
+  // SWR puts the previous list back if this fails, and reloads the list either way.
+  const markRead = useCallback(async (payload, matches) => {
     try {
-      // Optimistic update
-      mutate(
-        (current) => current?.data
-          ? { ...current, data: current.data.map((n) => (n._id === id ? { ...n, isRead: true } : n)) }
-          : current,
-        false
+      await mutate(
+        async () => {
+          const result = await markNotificationsReadAction(payload);
+          if (!result?.success) throw new Error(result?.error || 'Could not update notifications');
+        },
+        {
+          optimisticData: (current) => current?.data
+            ? { ...current, data: current.data.map((n) => (matches(n) ? { ...n, isRead: true } : n)) }
+            : current,
+          populateCache: false,
+          rollbackOnError: true,
+        }
       );
-      
-      await markNotificationsReadAction({ id });
-      
-      // Revalidate
-      mutate();
     } catch (error) {
-      console.error('Failed to mark notification as read', error);
+      console.error('Failed to mark notifications as read', error);
+      toast.error(error.message || 'Could not update notifications', { position: 'top-right' });
     }
   }, [mutate]);
+
+  const markAsRead = useCallback((id) => markRead({ id }, (n) => n._id === id), [markRead]);
+  const markAllRead = () => markRead({ all: true }, () => true);
 
   // Detect new notifications and show toast
   useEffect(() => {
@@ -183,32 +190,6 @@ export default function AdminNotificationCenter() {
   async function handleRefresh() {
     await mutate();
     toast.success('Notifications refreshed', { position: 'top-right' });
-  }
-
-  async function markAllRead() {
-    try {
-      // Optimistic update
-      mutate(
-        currentData => {
-          if (!currentData) return currentData;
-          return {
-            ...currentData,
-            data: currentData.data.map((n) => ({ ...n, isRead: true }))
-          };
-        },
-        false
-      );
-      
-      const result = await markNotificationsReadAction({ all: true });
-      
-      if (result.success) {
-        toast.success('All notifications marked as read', { position: 'top-right' });
-      }
-      
-      mutate();
-    } catch (error) {
-       console.error('Failed to mark all as read', error);
-    }
   }
 
   return (

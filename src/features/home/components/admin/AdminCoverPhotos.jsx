@@ -1,3 +1,4 @@
+import { PageIntroSkeleton, FormFieldSkeleton } from '@/components/admin/AdminSkeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import CoverPhotosClient from '@/features/home/components/admin/CoverPhotosClient';
 import { getAdminCoverPhotos } from '@/features/home/home-queries';
@@ -8,27 +9,6 @@ export default async function AdminCoverPhotos() {
   const coverPhotos = await getAdminCoverPhotos();
 
   return <CoverPhotosClient initialSlides={coverPhotos} />;
-}
-
-function PageIntroSkeleton({ titleWidth = 'w-56', descriptionWidth = 'w-80', action = false }) {
-  return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex flex-col gap-2">
-        <Skeleton className={`h-8 rounded-lg ${titleWidth}`} />
-        <Skeleton className={`h-4 rounded-md ${descriptionWidth}`} />
-      </div>
-      {action ? <Skeleton className="h-10 w-36 rounded-xl" /> : null}
-    </div>
-  );
-}
-
-function FormFieldSkeleton({ tall = false }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-28 rounded-md" />
-      <Skeleton className={`rounded-xl ${tall ? 'h-24' : 'h-11'}`} />
-    </div>
-  );
 }
 
 export function AdminCoverPhotosSkeleton() {

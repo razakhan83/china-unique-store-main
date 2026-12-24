@@ -1,7 +1,7 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminShippingClient from '@/features/settings/components/admin/AdminShippingClient';
-import { FormFieldSkeleton, PageIntroSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { FormFieldSkeleton, PageIntroSkeleton } from '@/components/admin/AdminSkeletons';
 import { getAdminSettings } from '@/features/settings/settings-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 

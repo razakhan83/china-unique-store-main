@@ -3,7 +3,6 @@ import { getProductForPage } from '@/features/product/product-queries';
 
 export async function ProductStructuredData({ slug }) {
   const product = await getProductForPage(slug);
-  if (!product) return null;
 
   const jsonLd = getProductJsonLd({ product, reviewSummary: null });
   return (

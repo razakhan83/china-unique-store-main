@@ -19,7 +19,6 @@ async function getRelatedProductsOrNone(input) {
 /** Other products from the same category. */
 export async function RelatedProducts({ slug }) {
   const product = await getProductForPage(slug);
-  if (!product) return null;
 
   const primaryCategory = getProductCategories(product)[0];
   const relatedProducts = await getRelatedProductsOrNone({

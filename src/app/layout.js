@@ -154,6 +154,7 @@ export default function RootLayout({ children }) {
         />
         <AuthProvider>
           {children}
+          {/* Renders nothing on the page, so it has no fallback. */}
           <Suspense>
             <VisitorTracker />
           </Suspense>

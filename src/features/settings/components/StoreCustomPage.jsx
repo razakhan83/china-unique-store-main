@@ -8,7 +8,7 @@ import { ArrowUpRight, CircleHelp, FileText, Lock, Phone, RotateCcw, Store, Truc
 import FaqAccordion from '@/features/settings/components/FaqAccordion';
 import { settingsTags } from '@/features/settings/settings-cache';
 import { DEFAULT_CUSTOM_PAGES, getCustomPageBySlug } from '@/features/settings/settings-custom-pages';
-import { getStoreCustomPageBySlug, getStoreSettings } from '@/features/settings/settings-queries';
+import { getStoreCustomPageBySlug, getStoreSettings, getVisibleCustomPage } from '@/features/settings/settings-queries';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import { createWhatsAppUrl } from '@/lib/whatsapp';
 import { formatStorePhone, resolveStorePhone, storePhoneTelHref } from '@/features/settings/settings-contact';
@@ -153,13 +153,9 @@ function SectionHeading({ children }) {
 export async function StoreCustomPage({ slug }) {
   'use cache';
   cacheLife('foreverish');
-  cacheTag(settingsTags.customPages, settingsTags.all);
+  cacheTag(settingsTags.all);
 
-  const [page, settings] = await Promise.all([getStoreCustomPageBySlug(slug), getStoreSettings()]);
-
-  if (!page || page.isEnabled === false) {
-    notFound();
-  }
+  const [page, settings] = await Promise.all([getVisibleCustomPage(slug), getStoreSettings()]);
 
   return <CustomPageContent page={page} settings={settings} />;
 }
@@ -168,15 +164,9 @@ export async function StoreCustomPage({ slug }) {
 export async function AboutUsPage() {
   'use cache';
   cacheLife('foreverish');
-  cacheTag(settingsTags.customPages, settingsTags.all);
+  cacheTag(settingsTags.all);
 
-  let page = null;
-  let settings = null;
-  try {
-    [page, settings] = await Promise.all([getStoreCustomPageBySlug('about-us'), getStoreSettings()]);
-  } catch {
-    // Fall through to the built-in page below.
-  }
+  const [page, settings] = await Promise.all([getStoreCustomPageBySlug('about-us'), getStoreSettings()]);
 
   return <CustomPageContent page={page || getCustomPageBySlug(DEFAULT_CUSTOM_PAGES, 'about-us')} settings={settings} />;
 }
@@ -185,7 +175,7 @@ export async function AboutUsPage() {
 export async function StoreCustomPageOrRedirect({ slug }) {
   'use cache';
   cacheLife('foreverish');
-  cacheTag(settingsTags.customPages, settingsTags.all);
+  cacheTag(settingsTags.all);
 
   if (!slug || isStaticStoreSlug(slug)) {
     notFound();

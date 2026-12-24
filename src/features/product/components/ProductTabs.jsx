@@ -11,7 +11,6 @@ const DESCRIPTION_FALLBACK =
 /** Description and reviews. */
 export async function ProductTabs({ slug }) {
   const product = await getProductForPage(slug);
-  if (!product) return null;
 
   const reviewSummary = await getProductReviewSummaryOrEmpty(product._id);
 

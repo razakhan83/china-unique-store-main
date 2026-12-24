@@ -1,3 +1,4 @@
+import { FormFieldSkeleton } from '@/components/admin/AdminSkeletons';
 import { Skeleton } from '@/components/ui/skeleton';
 import HomePageBuilderClient from '@/features/home/components/admin/HomePageBuilderClient';
 import { getAdminHomePageBuilderData } from '@/features/home/home-queries';
@@ -8,15 +9,6 @@ export default async function AdminHomePageBuilder() {
   const data = await getAdminHomePageBuilderData();
 
   return <HomePageBuilderClient initialSections={data.sections} availableCategories={data.categories} />;
-}
-
-function FormFieldSkeleton({ tall = false }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-28 rounded-md" />
-      <Skeleton className={`rounded-xl ${tall ? 'h-24' : 'h-11'}`} />
-    </div>
-  );
 }
 
 export function AdminHomePageBuilderSkeleton() {

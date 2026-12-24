@@ -1,4 +1,5 @@
 import 'server-only';
+import { notFound } from 'next/navigation';
 import { getAccountOrderFilter } from '@/features/order/order-ownership';
 import { escapeRegex } from '@/lib/escapeRegex';
 import mongoose from 'mongoose';
@@ -312,7 +313,7 @@ export async function getUserOrders(email) {
 export async function getOrderById(id) {
   await mongooseConnect();
   const order = await Order.findById(String(id || '')).lean();
-  if (!order) return null;
+  if (!order) notFound();
 
   const productIdentifiers = Array.from(
     new Set(

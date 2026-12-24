@@ -420,6 +420,8 @@ export default function InvoiceFormClient({
 
   // Invoice fields
   const [invoiceNumber, setInvoiceNumber] = useState(initialInvoice?.invoiceNumber || '');
+  // Sent as blank unless someone types a number, so the server takes the next free one on save.
+  const [nextNumber, setNextNumber] = useState('');
   const [location, setLocation] = useState(initialInvoice?.location || 'Unique Items Collection');
   const [invoiceDate, setInvoiceDate] = useState(
     initialInvoice?.invoiceDate
@@ -468,19 +470,19 @@ export default function InvoiceFormClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [createLinkedOrder, setCreateLinkedOrder] = useState(true); // default ON
 
-  // Fetch next invoice number on create
+  // Show the number a new invoice will get
   useEffect(() => {
-    if (!isEdit && !invoiceNumber) {
+    if (!isEdit) {
       const controller = new AbortController();
       fetch('/api/admin/invoices/next-number', { signal: controller.signal })
         .then(readJson)
         .then((d) => {
-          if (!controller.signal.aborted && d?.nextNumber) setInvoiceNumber(current => current || d.nextNumber);
+          if (!controller.signal.aborted && d?.nextNumber) setNextNumber(d.nextNumber);
         })
         .catch(() => {});
       return () => controller.abort();
     }
-  }, [isEdit, invoiceNumber]);
+  }, [isEdit]);
 
   // Click-outside for customer dropdown
   useEffect(() => {
@@ -692,8 +694,8 @@ export default function InvoiceFormClient({
             <h2 className="text-sm font-bold text-zinc-900">
               {isEdit ? 'Edit Invoice' : 'New Invoice'}
             </h2>
-            {invoiceNumber && (
-              <p className="text-[10px] text-zinc-400 font-medium">{invoiceNumber}</p>
+            {(invoiceNumber || nextNumber) && (
+              <p className="text-[10px] text-zinc-400 font-medium">{invoiceNumber || nextNumber}</p>
             )}
           </div>
         </div>
@@ -782,6 +784,7 @@ export default function InvoiceFormClient({
             <input id="invoice-number"
               type="text"
               value={invoiceNumber}
+              placeholder={nextNumber}
               onChange={(e) => setInvoiceNumber(e.target.value)}
               className="w-full h-8 px-2.5 rounded-lg border border-zinc-300 text-xs font-bold outline-none focus:border-emerald-500"
             />

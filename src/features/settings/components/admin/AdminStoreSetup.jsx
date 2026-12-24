@@ -1,7 +1,7 @@
 import { AdminFieldSkeleton, AdminSectionSkeleton, AdminToggleSkeleton } from '@/components/admin/AdminSkeletons';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import AdminStoreSetupClient from '@/features/settings/components/admin/AdminStoreSetupClient';
-import { PageIntroSkeleton } from '@/features/settings/components/admin/settingsShared';
+import { PageIntroSkeleton } from '@/components/admin/AdminSkeletons';
 import { getAdminSettings } from '@/features/settings/settings-queries';
 import { requireAdmin } from '@/features/user/user-guards';
 

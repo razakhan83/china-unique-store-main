@@ -21,12 +21,21 @@ import {
 import { refreshProduct } from '@/features/product/product-refresh';
 import { generateProductSeo } from '@/features/product/product-seo-generator';
 import { formatSeoKeywords } from '@/features/product/product-seo-keywords';
+import {
+  bulkEditSchema,
+  bulkUpdateSchema,
+  featuredOrderSchema,
+  productFormSchema,
+  productIdSchema,
+  productPatchSchema,
+} from '@/features/product/product-validation';
 import { settingsTags } from '@/features/settings/settings-cache';
 import { normalizeEmail, normalizePhone } from '@/features/user/user-admin-emails';
 import { authOptions } from '@/features/user/user-auth';
 import { DEMO_MODE_MESSAGE, getAdminSession, NO_PERMISSION_MESSAGE } from '@/features/user/user-guards';
 import { hasPermission } from '@/features/user/user-permissions';
 import { buildProductVendorSnapshots, normalizeVendorSnapshot } from '@/features/vendor/vendor-queries';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { checkRateLimit } from '@/lib/rateLimit';
 import { ensureProductImagesBlur } from '@/lib/serverImageBlur';
@@ -39,7 +48,6 @@ import User from '@/models/User';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SETTINGS_KEY = 'site-settings';
-const STOCK_STATUSES = ['In Stock', 'Out of Stock'];
 const RATE_LIMIT_MESSAGE = 'Too many requests. Please slow down and try again shortly.';
 
 const moreProductsSchema = z.object({
@@ -63,6 +71,7 @@ const restockRequestSchema = z.object({
 // ---------------------------------------------------------------------------
 
 const fail = (error) => ({ success: false, error });
+const failInput = (parsed) => fail(parsed.error.issues[0].message);
 
 /** For actions open to everyone: true when this visitor calls one too often. */
 async function isRateLimited(name, limit) {
@@ -121,17 +130,9 @@ const toObjectIds = (value) => listOrEmpty(value).map(String).filter((id) => mon
 /** Everything that shows a product after it was edited: its page, the lists, the home page and the dashboard. */
 function refreshEditedProduct(product, previousSlug = null) {
   refreshProduct(product, { previousSlug, everyPage: product?.showOnStore === false });
-  for (const key of new Set([previousSlug, product?.slug, product?._id?.toString()])) {
-    if (key) revalidatePath(`/products/${key}`);
-  }
   updateTag(dashboardTags.all);
   updateTag(homeTags.storefront);
-  updateTag(homeTags.sections);
-
-  // Also revalidate generic paths just in case
   revalidatePath('/admin/products');
-  revalidatePath('/products');
-  revalidatePath('/');
 }
 
 function setProductFields(query, fields) {
@@ -170,14 +171,16 @@ export async function getProductDetailsAction(productId) {
     const session = await getServerSession(authOptions);
     if (!hasPermission(session, 'viewProducts')) return { success: false, error: 'Unauthorized access' };
 
+    const parsedId = productIdSchema.safeParse(productId);
+    if (!parsedId.success) return failInput(parsedId);
+
     await mongooseConnect();
-    const product = await Product.findById(String(productId)).populate('Category').lean();
+    const product = await Product.findById(parsedId.data).populate('Category').lean();
     if (!product) return { success: false, error: 'Product not found' };
 
     return { success: true, product: toPlain(product) };
   } catch (error) {
-    console.error('getProductDetailsAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'getProductDetailsAction failed', 'Could not load the product.');
   }
 }
 
@@ -188,16 +191,10 @@ export async function createProductAction(payload) {
 
     await mongooseConnect();
 
-    const body = toPlain(payload);
+    const parsed = productFormSchema.safeParse(toPlain(payload));
+    if (!parsed.success) return failInput(parsed);
+    const body = parsed.data;
     const { Name, Price, Images, StockStatus, compareAtPrice } = body;
-
-    if (!Name || !Price || !body.Category) {
-      return fail('Please provide Name, Price, and Category');
-    }
-
-    if (!Images || !Array.isArray(Images) || Images.length === 0) {
-      return fail('Please provide at least one product image');
-    }
 
     const categoryArray = await keepExistingCategories([body.Category].flat().filter(Boolean));
     if (categoryArray.length === 0) {
@@ -274,12 +271,10 @@ export async function createProductAction(payload) {
     refreshProduct(product);
     updateTag(dashboardTags.all);
     updateTag(homeTags.storefront);
-    updateTag(homeTags.sections);
 
     return { success: true, data: toSavedProduct(product) };
   } catch (error) {
-    console.error('createProductAction error:', error.message);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'createProductAction failed', 'Could not create the product. Please try again.');
   }
 }
 
@@ -291,12 +286,12 @@ export async function updateProductAction(id, payload) {
 
     await mongooseConnect();
 
-    const body = toPlain(payload);
+    const input = toPlain(payload) || {};
     const existingProduct = await Product.findOne(resolveProductQuery(id));
     if (!existingProduct) return fail('Product not found');
 
-    if (Object.keys(body).length === 1 && Object.hasOwn(body, 'showOnStore')) {
-      existingProduct.showOnStore = isTrue(body.showOnStore);
+    if (Object.keys(input).length === 1 && Object.hasOwn(input, 'showOnStore')) {
+      existingProduct.showOnStore = isTrue(input.showOnStore);
       await existingProduct.save();
       refreshEditedProduct(existingProduct);
       return {
@@ -305,12 +300,9 @@ export async function updateProductAction(id, payload) {
       };
     }
 
-    if (Object.keys(body).length > 1) {
-      if (!body.Name || !body.Price) return fail('Please provide Name and Price');
-      if (!body.Images || !Array.isArray(body.Images) || body.Images.length === 0) {
-        return fail('Please provide at least one product image');
-      }
-    }
+    const parsed = productFormSchema.safeParse(input);
+    if (!parsed.success) return failInput(parsed);
+    const body = parsed.data;
 
     const categoryArray = await keepExistingCategories(
       Array.isArray(body.Category) ? body.Category : [body.Category].filter(Boolean),
@@ -381,8 +373,7 @@ export async function updateProductAction(id, payload) {
 
     return { success: true, data: toSavedProduct(existingProduct) };
   } catch (error) {
-    console.error('updateProductAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateProductAction failed', 'Could not save the product. Please try again.');
   }
 }
 
@@ -394,15 +385,15 @@ export async function patchProductAction(id, payload) {
 
     await mongooseConnect();
 
-    const body = toPlain(payload);
+    const parsed = productPatchSchema.safeParse(toPlain(payload));
+    if (!parsed.success) return failInput(parsed);
+    const body = parsed.data;
     const query = resolveProductQuery(id);
 
     if (body.stockQuantity !== undefined) {
       const nextQuantity = Math.max(0, Number(body.stockQuantity) || 0);
       const quantityStatus = nextQuantity > 0 ? 'In Stock' : 'Out of Stock';
-      const nextStatus = body.StockStatus === 'In Stock' || body.StockStatus === 'Out of Stock'
-        ? body.StockStatus
-        : quantityStatus;
+      const nextStatus = body.StockStatus || quantityStatus;
 
       const updatedProduct = await setProductFields(query, { stockQuantity: nextQuantity, StockStatus: nextStatus });
       if (!updatedProduct) return fail('Product not found');
@@ -420,8 +411,6 @@ export async function patchProductAction(id, payload) {
 
     // Handle StockStatus toggle
     if (body.StockStatus !== undefined) {
-      if (!STOCK_STATUSES.includes(body.StockStatus)) return fail('Invalid stock status.');
-
       const updatedProduct = await setProductFields(query, { StockStatus: body.StockStatus });
       if (!updatedProduct) return fail('Product not found');
 
@@ -493,8 +482,7 @@ export async function patchProductAction(id, payload) {
       },
     };
   } catch (error) {
-    console.error('patchProductAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'patchProductAction failed', 'Could not update the product. Please try again.');
   }
 }
 
@@ -506,7 +494,9 @@ export async function saveFeaturedOrderAction(productIds) {
 
     await mongooseConnect();
 
-    const ids = listOrEmpty(toPlain(productIds));
+    const parsed = featuredOrderSchema.safeParse(productIds);
+    if (!parsed.success) return failInput(parsed);
+    const ids = parsed.data;
     const updatedProducts = await Promise.all(
       ids.map((id, index) => setProductFields(resolveProductQuery(id), { featuredPriority: ids.length - index })),
     );
@@ -514,8 +504,7 @@ export async function saveFeaturedOrderAction(productIds) {
 
     return { success: true };
   } catch (error) {
-    console.error('saveFeaturedOrderAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'saveFeaturedOrderAction failed', 'Could not save the order. Please try again.');
   }
 }
 
@@ -524,9 +513,12 @@ export async function toggleProductLiveAction(productId, nextValue) {
     const accessError = await getEditError();
     if (accessError) return { success: false, error: accessError };
 
+    const parsedId = productIdSchema.safeParse(productId);
+    if (!parsedId.success) return failInput(parsedId);
+
     await mongooseConnect();
 
-    const product = await Product.findById(String(productId)).lean();
+    const product = await Product.findById(parsedId.data).lean();
     if (!product) return { success: false, error: 'Product not found' };
 
     const isLive = isTrue(nextValue);
@@ -542,12 +534,10 @@ export async function toggleProductLiveAction(productId, nextValue) {
     }
     updateTag(productTags.detail(product._id.toString()));
     updateTag(dashboardTags.all);
-    updateTag(homeTags.sections);
 
     return { success: true, showOnStore: isLive };
   } catch (error) {
-    console.error('toggleProductLiveAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'toggleProductLiveAction failed', 'Could not update product visibility.');
   }
 }
 
@@ -556,9 +546,12 @@ export async function deleteProductAction(productId) {
     const accessError = await getEditError();
     if (accessError) return { success: false, error: accessError };
 
+    const parsedId = productIdSchema.safeParse(productId);
+    if (!parsedId.success) return failInput(parsedId);
+
     await mongooseConnect();
 
-    const product = await Product.findById(String(productId)).lean();
+    const product = await Product.findById(parsedId.data).lean();
     if (!product) return { success: false, error: 'Product not found' };
 
     const activeOrderCount = await Order.countDocuments({
@@ -583,12 +576,10 @@ export async function deleteProductAction(productId) {
     }
     updateTag(productTags.detail(product._id.toString()));
     updateTag(dashboardTags.all);
-    updateTag(homeTags.sections);
 
     return { success: true };
   } catch (error) {
-    console.error('deleteProductAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'deleteProductAction failed', 'Could not delete the product. Please try again.');
   }
 }
 
@@ -598,11 +589,12 @@ export async function cloneProductAction(id) {
     const accessError = await getAdminError('editProducts');
     if (accessError) return { success: false, error: accessError };
 
-    if (!id) return fail('Product ID is required.');
+    const parsedId = productIdSchema.safeParse(id);
+    if (!parsedId.success) return failInput(parsedId);
 
     await mongooseConnect();
 
-    const original = await Product.findById(String(id)).lean();
+    const original = await Product.findById(parsedId.data).lean();
     if (!original) return fail('Original product not found.');
 
     const cloneName = `Copy of ${original.Name}`;
@@ -669,8 +661,7 @@ export async function cloneProductAction(id) {
       product: toPlain({ ...clonedProduct.toObject(), _id: clonedProduct._id.toString() }),
     };
   } catch (error) {
-    console.error('cloneProductAction error:', error);
-    return fail(error.message);
+    return actionFailure(error, 'cloneProductAction failed', 'Could not copy the product. Please try again.');
   }
 }
 
@@ -692,19 +683,15 @@ export async function generateProductSeoAction(payload) {
 // ---------------------------------------------------------------------------
 
 /** Publishes, hides, restocks or deletes the selected products. */
-export async function bulkUpdateProductsAction({ action, productIds } = {}) {
+export async function bulkUpdateProductsAction(payload) {
   try {
     const accessError = await getAdminError('editProducts');
     if (accessError) return { success: false, error: accessError };
 
-    if (!action || !['live', 'hidden', 'in-stock', 'out-of-stock', 'delete'].includes(action)) {
-      return fail('Invalid action provided.');
-    }
-
-    // An empty filter would change, or delete, every product.
-    const ids = toObjectIds(productIds);
-    if (ids.length === 0) return fail('Please select at least one product.');
-    const filter = { _id: { $in: ids } };
+    const parsed = bulkUpdateSchema.safeParse(payload);
+    if (!parsed.success) return failInput(parsed);
+    const { action, productIds } = parsed.data;
+    const filter = { _id: { $in: productIds } };
 
     await mongooseConnect();
 
@@ -726,12 +713,10 @@ export async function bulkUpdateProductsAction({ action, productIds } = {}) {
     updateTag(productTags.all);
     updateTag(dashboardTags.all);
     updateTag(homeTags.storefront);
-    updateTag(homeTags.sections);
 
     return { success: true, message: `Successfully updated ${result.modifiedCount} product(s).` };
   } catch (error) {
-    console.error('bulkUpdateProductsAction error:', error);
-    return fail(error.message);
+    return actionFailure(error, 'bulkUpdateProductsAction failed', 'Could not update the products. Please try again.');
   }
 }
 
@@ -741,12 +726,9 @@ export async function bulkEditProductsAction(payload) {
     const accessError = await getAdminError('editProducts');
     if (accessError) return { success: false, error: accessError };
 
-    const { productIds, price, compareAtPrice, stockQuantity, StockStatus, discountPercentage } = toPlain(payload);
-
-    const ids = toObjectIds(productIds);
-    if (ids.length === 0) {
-      return fail('Please select at least one product.');
-    }
+    const parsed = bulkEditSchema.safeParse(payload);
+    if (!parsed.success) return failInput(parsed);
+    const { productIds, price, compareAtPrice, stockQuantity, StockStatus, discountPercentage } = parsed.data;
 
     await mongooseConnect();
 
@@ -794,12 +776,11 @@ export async function bulkEditProductsAction(payload) {
       return fail('No valid price or stock fields provided to update.');
     }
 
-    const result = await Product.updateMany({ _id: { $in: ids } }, { $set: updateFields });
+    const result = await Product.updateMany({ _id: { $in: productIds } }, { $set: updateFields });
 
     updateTag(productTags.all);
     updateTag(dashboardTags.all);
     updateTag(homeTags.storefront);
-    updateTag(homeTags.sections);
 
     return {
       success: true,
@@ -808,8 +789,7 @@ export async function bulkEditProductsAction(payload) {
       updates: updateFields,
     };
   } catch (error) {
-    console.error('bulkEditProductsAction error:', error);
-    return fail(error.message);
+    return actionFailure(error, 'bulkEditProductsAction failed', 'Could not update the products. Please try again.');
   }
 }
 
@@ -848,7 +828,6 @@ export async function updateLimitedOffersAction(productIds) {
 
     updateTag(settingsTags.all);
     updateTag(homeTags.storefront);
-    revalidateTag(homeTags.page, 'max');
     revalidateTag(productTags.all, 'max');
 
     return { success: true, productIds: ids };
@@ -878,8 +857,7 @@ export async function updateStockRequestStatus(requestId, newStatus) {
     revalidatePath('/admin/restock-requests');
     return { success: true };
   } catch (error) {
-    console.error('Failed to update stock request status:', error);
-    return fail(error.message);
+    return actionFailure(error, 'updateStockRequestStatus failed', 'Could not update the request. Please try again.');
   }
 }
 
@@ -909,8 +887,7 @@ export async function fetchMoreProductsAction(filters) {
       page: result.page,
     };
   } catch (error) {
-    console.error('fetchMoreProductsAction error:', error);
-    return fail(error?.message || 'Failed to load products');
+    return actionFailure(error, 'fetchMoreProductsAction failed', 'Failed to load products');
   }
 }
 
@@ -965,8 +942,7 @@ export async function requestRestockAction(payload) {
 
     return { success: true, message: 'We will let you know when this product is back in stock.' };
   } catch (error) {
-    console.error('requestRestockAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'requestRestockAction failed', 'Could not save your request. Please try again.');
   }
 }
 

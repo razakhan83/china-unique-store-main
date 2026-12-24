@@ -4,7 +4,6 @@ import { ImagePlus, Loader2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Field, FieldContent, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 
 export function SettingSection({ icon: Icon, title, description, children }) {
@@ -112,26 +111,5 @@ export function LogoUploadCard({
         />
       </FieldContent>
     </Field>
-  );
-}
-
-export function PageIntroSkeleton({ titleWidth = 'w-56', descriptionWidth = 'w-80', action = false }) {
-  return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex flex-col gap-2">
-        <Skeleton className={`h-8 rounded-lg ${titleWidth}`} />
-        <Skeleton className={`h-4 rounded-md ${descriptionWidth}`} />
-      </div>
-      {action ? <Skeleton className="h-10 w-36 rounded-xl" /> : null}
-    </div>
-  );
-}
-
-export function FormFieldSkeleton({ tall = false }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-28 rounded-md" />
-      <Skeleton className={`rounded-xl ${tall ? 'h-24' : 'h-11'}`} />
-    </div>
   );
 }

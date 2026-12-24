@@ -1,6 +1,7 @@
 'use client';
 
 import { markNotificationsReadAction } from '@/features/notification/notification-actions';
+import { notificationKeys } from '@/features/notification/notification-cache';
 import { readJson } from '@/lib/readResponse';
 import useSWR from 'swr';
 import Link from 'next/link';
@@ -29,44 +30,35 @@ const COLOR_MAP = {
 const fetcher = (url) => fetch(url).then(readJson);
 
 export default function AdminNotificationsClient({ initialData }) {
-  const { data, error, isLoading, mutate } = useSWR('/api/admin/notifications', fetcher, { fallbackData: initialData });
+  const { data, error, isLoading, mutate } = useSWR(notificationKeys.list, fetcher, { fallbackData: initialData });
 
   const notifications = data?.success ? data.data : [];
   const loading = isLoading && !data;
 
-  async function markAsRead(id) {
+  // SWR puts the previous list back if this fails, and reloads the list either way.
+  async function markRead(payload, matches) {
     try {
-      mutate(
-        { ...data, data: notifications.map((n) => (n._id === id ? { ...n, isRead: true } : n)) },
-        false
+      await mutate(
+        async () => {
+          const result = await markNotificationsReadAction(payload);
+          if (!result?.success) throw new Error(result?.error || 'Could not update notifications');
+        },
+        {
+          optimisticData: (current = data) => current?.data
+            ? { ...current, data: current.data.map((n) => (matches(n) ? { ...n, isRead: true } : n)) }
+            : current,
+          populateCache: false,
+          rollbackOnError: true,
+        }
       );
-      
-      await markNotificationsReadAction({ id });
-      
-      mutate();
     } catch (error) {
-      console.error('Failed to mark notification as read', error);
+      console.error('Failed to mark notifications as read', error);
+      toast.error(error.message || 'Could not update notifications');
     }
   }
 
-  async function markAllRead() {
-    try {
-      mutate(
-        { ...data, data: notifications.map((n) => ({ ...n, isRead: true })) },
-        false
-      );
-      
-      const result = await markNotificationsReadAction({ all: true });
-      
-      if (result.success) {
-        toast.success('All notifications marked as read');
-      }
-      
-      mutate();
-    } catch (error) {
-       console.error('Failed to mark all as read', error);
-    }
-  }
+  const markAsRead = (id) => markRead({ id }, (n) => n._id === id);
+  const markAllRead = () => markRead({ all: true }, () => true);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">

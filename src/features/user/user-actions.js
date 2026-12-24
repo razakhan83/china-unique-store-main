@@ -9,6 +9,7 @@ import { authOptions } from '@/features/user/user-auth';
 import { DEMO_MODE_MESSAGE, NO_PERMISSION_MESSAGE } from '@/features/user/user-guards';
 import { hasPermission } from '@/features/user/user-permissions';
 import { ROLE_PRESETS } from '@/features/user/user-staff-roles';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { userProfileSchema } from '@/lib/validation';
 import Settings from '@/models/Settings';
@@ -90,8 +91,7 @@ export async function addAdminEmailAction(rawEmail) {
     refreshAdminAccess();
     return { success: true, data: toPlain(settings.adminEmails) };
   } catch (error) {
-    console.error('addAdminEmailAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'addAdminEmailAction failed', 'Could not add the admin email. Please try again.');
   }
 }
 
@@ -112,8 +112,7 @@ export async function removeAdminEmailAction(rawEmail) {
     refreshAdminAccess();
     return { success: true, data: toPlain(settings?.adminEmails || []) };
   } catch (error) {
-    console.error('removeAdminEmailAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'removeAdminEmailAction failed', 'Could not remove the admin email. Please try again.');
   }
 }
 
@@ -171,8 +170,7 @@ export async function saveStaffMemberAction(payload) {
       staffMembers: toPlain(settings.staffMembers),
     };
   } catch (error) {
-    console.error('saveStaffMemberAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'saveStaffMemberAction failed', 'Could not save the staff member. Please try again.');
   }
 }
 
@@ -217,8 +215,7 @@ export async function updateStaffMemberAction(payload) {
       staffMembers: toPlain(settings.staffMembers),
     };
   } catch (error) {
-    console.error('updateStaffMemberAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateStaffMemberAction failed', 'Could not update the staff member. Please try again.');
   }
 }
 
@@ -252,8 +249,7 @@ export async function removeStaffMemberAction(payload) {
       staffMembers: toPlain(settings.staffMembers),
     };
   } catch (error) {
-    console.error('removeStaffMemberAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'removeStaffMemberAction failed', 'Could not remove the staff member. Please try again.');
   }
 }
 
@@ -281,8 +277,7 @@ export async function updateUserAccessAction(id, payload) {
     revalidatePath('/admin/users');
     return { success: true, data: toPlain(user) };
   } catch (error) {
-    console.error('updateUserAccessAction error:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateUserAccessAction failed', 'Could not update the user. Please try again.');
   }
 }
 

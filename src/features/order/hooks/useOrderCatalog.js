@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import useSWR from 'swr';
+import { productKeys } from '@/features/product/product-cache';
 import { readJson } from '@/lib/readResponse';
 
 async function loadCatalog(url) {
@@ -18,10 +19,7 @@ export function useOrderCatalog(enabled, search, initialProducts) {
 
   // Separate cache keys keep slower responses from replacing a newer search.
   const ready = enabled && (!query || settledQuery === query);
-  const url = query
-    ? `/api/admin/products/catalog?q=${encodeURIComponent(query)}&limit=40`
-    : '/api/admin/products/catalog?limit=40';
-  const { data } = useSWR(ready ? url : null, loadCatalog, {
+  const { data } = useSWR(ready ? productKeys.catalog(query, 40) : null, loadCatalog, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   });

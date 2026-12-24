@@ -1,5 +1,3 @@
-import { notFound } from 'next/navigation';
-
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import CustomerDetailView from '@/features/user/components/admin/CustomerDetailView';
@@ -9,10 +7,6 @@ import { getCustomerDetail } from '@/features/user/user-queries';
 export async function CustomerDetail({ id }) {
   await requireAdmin({ permission: 'viewCustomers' });
   const customer = await getCustomerDetail(id);
-
-  if (!customer) {
-    notFound();
-  }
 
   return <CustomerDetailView customer={customer} />;
 }

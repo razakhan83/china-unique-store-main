@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { getServerSession } from 'next-auth';
 
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import Product from '@/models/Product';
 import Vendor from '@/models/Vendor';
@@ -63,8 +64,7 @@ export async function createVendorAction(body) {
 
     return { success: true, data: serializeVendor(vendor.toObject()) };
   } catch (error) {
-    console.error('createVendorAction failed:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'createVendorAction failed', 'Could not create the vendor. Please try again.');
   }
 }
 
@@ -131,12 +131,10 @@ export async function updateVendorAction(vendorId, body) {
     updateTag(dashboardTags.all);
     revalidatePath('/admin/settings');
     revalidatePath('/admin/products');
-    revalidatePath('/products');
 
     return { success: true, data: serializeVendor(vendor.toObject()) };
   } catch (error) {
-    console.error('updateVendorAction failed:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'updateVendorAction failed', 'Could not save the vendor. Please try again.');
   }
 }
 
@@ -162,12 +160,10 @@ export async function deleteVendorAction(vendorId) {
     updateTag(dashboardTags.all);
     revalidatePath('/admin/settings');
     revalidatePath('/admin/products');
-    revalidatePath('/products');
 
     return { success: true };
   } catch (error) {
-    console.error('deleteVendorAction failed:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'deleteVendorAction failed', 'Could not delete the vendor. Please try again.');
   }
 }
 
@@ -235,8 +231,7 @@ export async function linkVendorProductAction(vendorId, body) {
       data: JSON.parse(JSON.stringify(serializeVendorProduct(product.toObject(), activeVendor.toObject(), id))),
     };
   } catch (error) {
-    console.error('linkVendorProductAction failed:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'linkVendorProductAction failed', 'Could not link the product. Please try again.');
   }
 }
 
@@ -280,7 +275,6 @@ export async function unlinkVendorProductAction(vendorId, body) {
       data: JSON.parse(JSON.stringify(serializeVendorProduct(product.toObject(), activeVendor.toObject(), id))),
     };
   } catch (error) {
-    console.error('unlinkVendorProductAction failed:', error);
-    return { success: false, error: error.message };
+    return actionFailure(error, 'unlinkVendorProductAction failed', 'Could not unlink the product. Please try again.');
   }
 }

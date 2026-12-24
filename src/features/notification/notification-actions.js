@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { getStoreSettings } from '@/features/settings/settings-queries';
 import { requireApiAdmin } from '@/features/user/user-guards';
+import { actionFailure } from '@/lib/actionFailure';
 import mongooseConnect from '@/lib/mongooseConnect';
 import { SITE_NAME } from '@/lib/siteSeo';
 import Notification from '@/models/Notification';
@@ -126,7 +127,6 @@ export async function sendTestNotificationAction(payload) {
 
     return { success: false, error: 'Unsupported notification channel' };
   } catch (error) {
-    console.error('Test notification error:', error);
-    return { success: false, error: error.message || 'Server error' };
+    return actionFailure(error, 'sendTestNotificationAction failed', 'Could not send the test notification.');
   }
 }
