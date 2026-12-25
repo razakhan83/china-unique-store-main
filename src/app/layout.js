@@ -151,7 +151,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className="bg-background" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head suppressHydrationWarning>
-        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
+        <link rel="preconnect" href="https://res.cloudinary.com" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
       </head>
       <body className={`${fontBody.variable} ${fontHeading.variable} font-sans bg-background text-foreground antialiased`} suppressHydrationWarning>

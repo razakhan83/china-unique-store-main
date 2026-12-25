@@ -103,6 +103,7 @@
 /* Shorter than the tint, so phones, with little space around the cards, still show the drawings. */
 .section-tint-pattern {
   --edge: clamp(2.5rem, 5vw, 5rem);
+  --edge-end: var(--edge);
 }
 .section-tint {
   background-image: linear-gradient(
@@ -120,19 +121,29 @@
   );
 }
 .section-tint-pattern {
-  mask-image: linear-gradient(
+  --fade: linear-gradient(
     to bottom,
     transparent,
     rgb(0 0 0 / 0.16) calc(var(--edge) * 0.25),
     rgb(0 0 0 / 0.5) calc(var(--edge) * 0.5),
     rgb(0 0 0 / 0.84) calc(var(--edge) * 0.75),
     black var(--edge),
-    black calc(100% - var(--edge)),
-    rgb(0 0 0 / 0.84) calc(100% - var(--edge) * 0.75),
-    rgb(0 0 0 / 0.5) calc(100% - var(--edge) * 0.5),
-    rgb(0 0 0 / 0.16) calc(100% - var(--edge) * 0.25),
+    black calc(100% - var(--edge-end)),
+    rgb(0 0 0 / 0.84) calc(100% - var(--edge-end) * 0.75),
+    rgb(0 0 0 / 0.5) calc(100% - var(--edge-end) * 0.5),
+    rgb(0 0 0 / 0.16) calc(100% - var(--edge-end) * 0.25),
     transparent
   );
+  mask-image: var(--fade);
+}
+/* Phones have dots under the cards, centered 3.5rem above the section's end. The drawings thin out around them, so
+   nothing runs through the dots and no edge shows. */
+@media (width < 48rem) {
+  .section-tint-pattern {
+    --edge-end: 5rem;
+    mask-image: var(--fade), radial-gradient(ellipse 50% 5rem at 50% calc(100% - 3.5rem), transparent 40%, rgb(0 0 0 / 0.5) 70%, black);
+    mask-composite: intersect;
+  }
 }
 
 /* Control heights, shared by buttons, inputs and selects so they line up side by side. */

@@ -53,6 +53,3 @@ next-env.d.ts
 .agent/
 .agents/
 
-# end-to-end tests
-/test-results/
-/playwright-report/

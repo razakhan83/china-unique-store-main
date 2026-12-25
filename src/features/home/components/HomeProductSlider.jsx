@@ -133,7 +133,7 @@ export default function HomeProductSlider({ categoryLabel, viewAllHref, children
           </div>
         ))}
       </div>
-      <SliderDots count={count} index={index} onSelect={select} label="products page" className="mx-auto mt-3 w-fit rounded-full bg-(--dots-background) px-2 md:hidden" />
+      <SliderDots count={count} index={index} onSelect={select} label="products page" className="mx-auto mt-3 w-fit md:hidden" />
     </div>
   );
 }

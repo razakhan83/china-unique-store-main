@@ -74,8 +74,7 @@ export const HOME_PRODUCT_SLIDER_CSS = `
     text-indent: 100%;
     white-space: nowrap;
     cursor: pointer;
-    /* The fill keeps the pattern of a tinted row from running through the dots. */
-    background: radial-gradient(circle, currentColor 3px, transparent 3.5px) var(--dots-background, transparent);
+    background: radial-gradient(circle, currentColor 3px, transparent 3.5px);
     color: color-mix(in srgb, var(--color-foreground) 25%, transparent);
   }
 

@@ -17,7 +17,7 @@ export default function HomeProductGridSection({
   const sectionLabel = title || category?.label || 'Products';
 
   return (
-    <section className={cn('home-product-section store-section relative', isTinted ? 'section-tint [--dots-background:var(--color-tint)]' : 'bg-background')}>
+    <section className={cn('home-product-section store-section relative', isTinted ? 'section-tint' : 'bg-background')}>
       {isTinted ? <SectionDoodleBackground categoryLabel={sectionLabel} /> : null}
       <div className="store-container relative">
         <HomeProductSlider
