@@ -16,7 +16,7 @@ export async function ProductBreadcrumb({ slug }) {
   const primaryCategory = getProductCategories(product)[0];
 
   return (
-    <Breadcrumb className="overflow-x-auto">
+    <Breadcrumb>
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink href="/">Home</BreadcrumbLink>
@@ -37,7 +37,7 @@ export async function ProductBreadcrumb({ slug }) {
         ) : null}
         <BreadcrumbSeparator />
         <BreadcrumbItem>
-          <BreadcrumbPage>{product.Name}</BreadcrumbPage>
+          <BreadcrumbPage className="line-clamp-1 wrap-anywhere">{product.Name}</BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>
@@ -45,5 +45,5 @@ export async function ProductBreadcrumb({ slug }) {
 }
 
 export function ProductBreadcrumbSkeleton() {
-  return <SkeletonLines className="text-sm" widths={['33rem']} />;
+  return <SkeletonLines className="text-sm" widths={['20rem']} />;
 }

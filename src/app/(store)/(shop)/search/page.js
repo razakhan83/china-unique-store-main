@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 
 import { ErrorBoundary } from '@/components/ui/error-boundary';
+import ProductsActiveFilters from '@/features/product/components/ProductsActiveFilters';
 import { ProductsGridSkeleton } from '@/features/product/components/ProductsInfiniteGrid';
 import { ProductsNavigationFeedbackProvider } from '@/features/product/components/ProductsNavigationFeedback';
 import { ProductsPageHeader, ProductsPageHeaderSkeleton } from '@/features/product/components/ProductsPageHeader';
@@ -20,7 +21,7 @@ export default function SearchPage({ searchParams }) {
   return (
     <ProductsNavigationFeedbackProvider>
       <div className="products-page-shell">
-        <Suspense fallback={<ProductsPageHeaderSkeleton />}>
+        <Suspense fallback={<ProductsPageHeaderSkeleton hasSearch />}>
           {filtersPromise.then(({ category, search, sort, price }) => (
             <ProductsPageHeader category={category} search={search} sort={sort} price={price} />
           ))}
@@ -30,8 +31,12 @@ export default function SearchPage({ searchParams }) {
             <ProductsToolbar initialSearch={search} initialSort={sort} activeCategory={category} />
           ))}
         </Suspense>
-        <section className="mx-auto w-full max-w-[1600px] overflow-x-hidden px-3 py-2 sm:overflow-x-visible sm:px-6 md:px-8 lg:px-10 xl:px-14">
-          <div className="flex flex-col md:flex-row gap-4 md:gap-6 lg:gap-8 items-start relative">
+        {/* Nothing to show until a filter is applied, so there is no placeholder. */}
+        <Suspense>
+          <ProductsActiveFilters />
+        </Suspense>
+        <section className="store-container overflow-x-hidden py-4 sm:overflow-x-visible md:py-6">
+          <div className="relative flex items-start gap-6 lg:gap-8">
             <Suspense fallback={<ProductsSidebarSkeleton />}>
               {filtersPromise.then(({ category }) => (
                 <ProductsSidebar category={category} />

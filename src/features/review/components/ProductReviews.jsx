@@ -1,7 +1,6 @@
-import Image from 'next/image';
 import { Star } from 'lucide-react';
 
-import { Skeleton } from '@/components/ui/skeleton';
+import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import ProductReviewsClient from '@/features/review/components/ProductReviewsClient';
 import ProductReviewsList from '@/features/review/components/ProductReviewsList';
 import { getApprovedReviews } from '@/features/review/review-queries';
@@ -11,44 +10,35 @@ export default async function ProductReviews({ productId, productName }) {
   const reviews = await getApprovedReviews(productId);
   if (reviews.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-6 md:py-8 px-4 text-center">
-        <div className="relative mb-3.5 w-36 h-28 sm:w-44 sm:h-32">
-          <Image sizes="(min-width: 640px) 176px, 144px"
-            src="/undraw_leave-a-review_uj9v.svg"
-            alt="No reviews yet"
-            fill
-            className="object-contain"
-          />
-        </div>
-        <h3 className="text-base font-semibold text-foreground">No reviews yet</h3>
-        <p className="mt-1 mb-4 text-sm text-muted-foreground max-w-sm">
-          Be the first to review this product and share your experience!
+      <div className="flex flex-col items-start gap-4">
+        <p className="text-base leading-relaxed text-muted-foreground">
+          No reviews yet. You can review this product once your order has been delivered.
         </p>
         <ProductReviewsClient productId={productId} productName={productName} reviewCount={0} />
       </div>
     );
   }
 
-  const averageRating =
-    reviews.length > 0 ? Math.round(reviews.reduce((total, review) => total + review.rating, 0) / reviews.length) : 0;
+  const averageRating = reviews.reduce((total, review) => total + review.rating, 0) / reviews.length;
 
   return (
-    <div className="flex flex-col gap-6 pt-1">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-border/60">
-        <div className="flex items-center gap-3">
-          <div className="flex text-amber-500">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="text-xl font-bold leading-none text-foreground tabular-nums" aria-hidden="true">{averageRating.toFixed(1)}</span>
+          <div className="flex text-rating" role="img" aria-label={`Rated ${averageRating.toFixed(1)} out of 5`}>
             {Array.from({ length: 5 }).map((_, index) => (
-              <Star key={index} className={cn('size-4', index < averageRating ? 'fill-current' : 'text-muted/30')} />
+              <Star key={index} className={cn('size-4 fill-current', index >= Math.round(averageRating) && 'text-border')} />
             ))}
           </div>
-          <span className="text-sm font-semibold text-foreground">
-            {reviews.length} Verified {reviews.length === 1 ? 'Review' : 'Reviews'}
+          <span className="text-sm text-muted-foreground">
+            {reviews.length} verified {reviews.length === 1 ? 'review' : 'reviews'}
           </span>
         </div>
 
         <ProductReviewsClient productId={productId} productName={productName} reviewCount={reviews.length} />
       </div>
-      
+
       <ProductReviewsList reviews={reviews} />
     </div>
   );
@@ -56,22 +46,17 @@ export default async function ProductReviews({ productId, productName }) {
 
 export function ProductReviewsSkeleton() {
   return (
-    <div className="flex flex-col gap-6 pt-1">
-      <div className="flex items-center gap-3 border-b border-border/60 pb-4">
-        <Skeleton className="h-4 w-20 rounded-md" />
-        <Skeleton className="h-4 w-32 rounded-md" />
-      </div>
-      <div className="grid gap-4">
+    <div className="flex flex-col gap-4">
+      <SkeletonLines className="text-xl leading-none" widths={['14rem']} />
+      <div className="divide-y divide-border">
         {Array.from({ length: 3 }, (_, index) => (
-          <div key={index} className="rounded-xl border border-border bg-muted/35 p-4">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Skeleton className="size-8 rounded-lg" />
-                <Skeleton className="h-4 w-28 rounded-md" />
-              </div>
-              <Skeleton className="h-3.5 w-20 rounded-md" />
+          <div key={index} className="flex gap-3 py-4 first:pt-0">
+            <Skeleton className="size-9 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <SkeletonLines className="text-sm" widths={['8rem']} />
+              <SkeletonLines className="text-xs" widths={['5rem']} />
+              <SkeletonLines className="mt-2 text-sm leading-relaxed" widths={['80%']} />
             </div>
-            <Skeleton className="h-4 w-4/5 rounded-md" />
           </div>
         ))}
       </div>

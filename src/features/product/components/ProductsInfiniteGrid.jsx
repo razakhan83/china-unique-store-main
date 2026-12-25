@@ -5,13 +5,18 @@ import { useOnChange } from '@/hooks/useClientState';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { CheckCircle2 } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from '@/components/ui/empty';
 import { SkeletonLines } from '@/components/ui/skeleton';
 import ProductCard, { ProductCardSkeleton } from '@/features/product/components/ProductCard';
 import { fetchMoreProductsAction } from '@/features/product/product-actions';
 
 const PAGE_SIZE = 20;
+// The category list takes a column from 768px on, so the steps differ from a full-width grid.
+const GRID_CLASS = 'grid auto-rows-max grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+const SINGLE_GRID_CLASS = 'grid auto-rows-max grid-cols-1 gap-2.5 sm:grid-cols-4 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5';
+const SINGLE_SIZES = '(min-width: 640px) 25vw, 100vw';
 
 function getProductKey(product) {
   return product.slug || product._id || product.id;
@@ -33,6 +38,7 @@ export default function ProductsInfiniteGrid({
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const sentinelRef = useRef(null);
   // The list a request belongs to. An answer for an earlier filter is thrown away.
@@ -44,6 +50,7 @@ export default function ProductsInfiniteGrid({
     setPage(1);
     setHasMore(initialHasMore);
     setIsLoading(false);
+    setLoadFailed(false);
   });
 
   useEffect(() => {
@@ -52,7 +59,7 @@ export default function ProductsInfiniteGrid({
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
-    if (!sentinel || !hasMore || isLoading) return undefined;
+    if (!sentinel || !hasMore || isLoading || loadFailed) return undefined;
 
     async function loadNextPage() {
       const list = listRef.current;
@@ -73,7 +80,13 @@ export default function ProductsInfiniteGrid({
       });
       if (listRef.current !== list) return;
 
-      const items = response?.success ? response.items : [];
+      if (!response?.success) {
+        setLoadFailed(true);
+        setIsLoading(false);
+        return;
+      }
+
+      const items = response.items;
       // In small steps in the background, so a batch of new cards never interrupts scrolling.
       startTransition(() => {
         setProducts((current) => {
@@ -97,75 +110,57 @@ export default function ProductsInfiniteGrid({
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [category, hasMore, inStockOnly, isLoading, page, price, search, sort]);
+  }, [category, hasMore, inStockOnly, isLoading, loadFailed, page, price, search, sort]);
 
-  // Grid layout class based on toolbar layout toggle
-  let gridClassName;
-  if (layout === '1col') {
-    gridClassName = 'grid auto-rows-max grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
-  } else {
-    gridClassName = 'grid auto-rows-max grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4';
-  }
+  const isSingle = layout === '1col';
 
   if (products.length === 0 && !isLoading) {
     return (
-      <div className="products-page-empty relative mt-4 sm:mt-6 w-full">
-        <div className="rounded-2xl border border-border bg-card p-8 sm:p-12 text-center flex flex-col items-center justify-center">
-          <div className="mb-5 flex items-center justify-center">
-            <Image
-              src="/undraw_no-data_ig65.svg"
-              alt="No products found"
-              width={180}
-              height={140}
-              loading="lazy"
-              className="h-auto w-[150px] sm:w-[180px] object-contain opacity-95 select-none"
-            />
-          </div>
-          <h2 className="text-lg font-bold text-foreground mb-1.5">No products found</h2>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-            {search
-              ? `No products matched your search for "${search}".`
-              : 'Try adjusting your search query, filters, or category to explore other items.'}
-          </p>
-          {search ? (
-            <div className="mt-5">
-              <Link
-                href={category && category !== 'all' ? `/products?category=${category}` : '/products'}
-                className="h-10 px-5 inline-flex items-center justify-center rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-xs sm:text-sm shadow-none transition active:scale-[0.98]"
-              >
-                Clear Search &amp; View All Products
-              </Link>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <Empty className="products-page-empty bg-card py-12">
+        <EmptyHeader>
+          <Image
+            src="/undraw_no-data_ig65.svg"
+            alt=""
+            width={160}
+            height={124}
+            loading="lazy"
+            className="mb-2 h-auto w-40"
+          />
+          <h2 className="type-title max-w-full wrap-anywhere">{search ? `Nothing found for “${search}”` : 'No products found'}</h2>
+          <EmptyDescription>
+            {search ? 'Try a different word, or browse everything.' : 'Try removing a filter or choosing another category.'}
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button render={<Link href="/products" />} nativeButton={false}>
+            View all products
+          </Button>
+        </EmptyContent>
+      </Empty>
     );
   }
 
   return (
     <div className="w-full">
-      {/* Total items badge */}
-      <div className="products-page-results-meta mb-3 flex min-w-0 items-center justify-between gap-3 px-1 sm:mb-4">
-        <p className="text-sm font-medium text-muted-foreground">
-          Showing <span className="font-semibold text-foreground">{products.length}</span> of{' '}
-          <span className="font-semibold text-foreground">{total || products.length}</span> items
-        </p>
-      </div>
+      <p className="products-page-results-meta mb-3 text-sm text-muted-foreground tabular-nums">
+        Showing <span className="font-semibold text-foreground">{products.length}</span> of{' '}
+        <span className="font-semibold text-foreground">{total || products.length}</span> {total === 1 ? 'item' : 'items'}
+      </p>
 
       {/* Main product cards grid. The heading sits between the page title (h1) and the card titles (h3). */}
       <h2 className="sr-only">Products</h2>
-      <div className={gridClassName}>
+      <div className={isSingle ? SINGLE_GRID_CLASS : GRID_CLASS}>
         {products.map((product, index) => (
           <div key={getProductKey(product)} className="products-grid-card w-full min-w-0">
             {/* Two desktop rows are on the first screen, so their images do not wait for the layout. */}
-            <ProductCard product={product} priority={index < 4} eager={index < 8} />
+            <ProductCard product={product} sizes={isSingle ? SINGLE_SIZES : undefined} priority={index < 4} eager={index < 8} />
           </div>
         ))}
 
         {/* Skeleton cards while next batch is in-flight */}
         {isLoading &&
           Array.from({ length: 4 }).map((_, idx) => (
-            <div key={`loading-skeleton-${idx}`} className="w-full min-w-0 animate-pulse">
+            <div key={`loading-skeleton-${idx}`} className="w-full min-w-0">
               <ProductCardSkeleton />
             </div>
           ))}
@@ -176,11 +171,18 @@ export default function ProductsInfiniteGrid({
 
       {/* Loading indicator / End of catalog message */}
       <div className="my-8 flex w-full items-center justify-center">
-        {!isLoading && !hasMore && products.length > 0 ? (
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-muted/30 px-5 py-2.5 text-xs font-medium text-muted-foreground">
-            <CheckCircle2 className="size-4 text-primary" />
-            <span>You&apos;ve viewed all {products.length} products</span>
+        {loadFailed ? (
+          <div role="alert" className="flex flex-col items-center gap-3 text-center">
+            <p className="text-sm text-muted-foreground">More products could not load.</p>
+            <Button type="button" variant="outline" onClick={() => setLoadFailed(false)}>
+              Try again
+            </Button>
           </div>
+        ) : null}
+        {!isLoading && !hasMore && products.length > 0 ? (
+          <p className="text-sm text-muted-foreground">
+            {products.length === 1 ? 'That is the only product here' : `That is all ${products.length} products`}
+          </p>
         ) : null}
       </div>
     </div>
@@ -194,10 +196,8 @@ export default function ProductsInfiniteGrid({
 export function ProductsGridSkeleton() {
   return (
     <div className="min-h-screen w-full">
-      <div className="mb-3 px-1 sm:mb-4">
-        <SkeletonLines className="text-sm" widths={['9.75rem']} />
-      </div>
-      <div className="grid auto-rows-max grid-cols-2 gap-1.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+      <SkeletonLines className="mb-3 text-sm" widths={['9.75rem']} />
+      <div className={GRID_CLASS}>
         {Array.from({ length: 8 }, (_, index) => (
           <ProductCardSkeleton key={index} />
         ))}

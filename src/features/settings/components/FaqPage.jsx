@@ -25,7 +25,7 @@ export async function FaqPage() {
   );
 }
 
-const TAB_WIDTHS = [98, 180, 180, 174];
+const FILTER_WIDTHS = [98, 176, 176, 160];
 // The first two questions wrap on phones.
 const QUESTIONS = [
   { phone: ['90%', '45%'], desktop: '22rem' },
@@ -40,39 +40,32 @@ const QUESTIONS = [
 
 export function FaqPageSkeleton() {
   return (
-    <div className="min-h-screen bg-background pb-20 pt-4 sm:pt-8">
-      <div className="container mx-auto max-w-4xl px-4 sm:px-6">
-        <SkeletonLines className="mb-6 text-xs" widths={['5.25rem']} />
-
-        <div className="mb-8 flex flex-col-reverse items-center justify-between gap-6 border-b border-border/60 pb-8 sm:flex-row sm:gap-8">
-          <div className="w-full space-y-2 max-sm:flex max-sm:flex-col max-sm:items-center sm:max-w-lg">
-            <SkeletonLines className="text-2xl md:text-3xl" widths={['min(20rem, 80vw)']} />
-            <div className="w-full">
-              <SkeletonLines className="text-xs leading-relaxed *:justify-center sm:hidden" widths={['93%', '55%']} />
-              <SkeletonLines className="text-sm leading-relaxed max-sm:hidden" widths={['90%']} />
-            </div>
-          </div>
-          <Skeleton className="aspect-4/3 w-28 shrink-0 sm:w-36 md:w-44" />
+    <div className="min-h-screen bg-background pt-6 pb-16 md:pt-10 md:pb-24">
+      <div className="store-container grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-16">
+        <div>
+          <SkeletonLines className="text-sm" widths={['5.5rem']} />
+          <SkeletonLines className="type-page mt-4 sm:hidden" widths={['85%', '55%']} />
+          <SkeletonLines className="type-page mt-4 hidden sm:block lg:hidden" widths={['14em']} />
+          <SkeletonLines className="type-page mt-4 hidden lg:block" widths={['80%', '55%']} />
+          <SkeletonLines className="mt-3 max-w-md text-base leading-relaxed" widths={['100%', '80%']} />
         </div>
 
-        <div className="mb-8 space-y-4">
-          <Skeleton className="h-[42px] w-full rounded-xl sm:h-[46px]" />
-          <div className="flex gap-2 overflow-hidden pb-1">
-            {withKeys(TAB_WIDTHS, (width) => width).map(({ item: width, key }) => (
-              <Skeleton key={key} className="h-10 shrink-0 rounded-xl" style={{ width }} />
+        <div className="min-w-0">
+          <Skeleton className="h-12 w-full rounded-lg" />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {withKeys(FILTER_WIDTHS, (width) => width).map(({ item: width, key }) => (
+              <Skeleton key={key} className="h-11 rounded-lg" style={{ width }} />
             ))}
           </div>
-        </div>
 
-        <div className="rounded-2xl border border-border bg-card p-2 sm:p-4">
-          {withKeys(QUESTIONS, (question) => question.desktop).map(({ item: question, key }) => (
-            <div key={key} className="px-2 py-1 sm:px-4">
-              <div className="border border-transparent py-3.5 sm:py-4">
-                <SkeletonLines className="text-sm leading-snug sm:hidden" widths={question.phone} />
-                <SkeletonLines className="text-base leading-snug max-sm:hidden" widths={[question.desktop]} />
+          <div className="mt-6 divide-y divide-border border-y border-border">
+            {withKeys(QUESTIONS, (question) => question.desktop).map(({ item: question, key }) => (
+              <div key={key} className="py-[17px]">
+                <SkeletonLines className="text-base sm:hidden" widths={question.phone} />
+                <SkeletonLines className="text-base max-sm:hidden" widths={[question.desktop]} />
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </div>
     </div>

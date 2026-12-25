@@ -3,51 +3,51 @@ import { Clock, Flame, Truck, Star, Zap, Gift } from 'lucide-react';
 export const PRODUCT_TAGS = [
     {
         id: 'limited-stock',
-        label: 'Limited Stock',
+        label: 'Limited stock',
         icon: Clock,
-        color: 'text-amber-600',
-        bgColor: 'bg-amber-50',
-        borderColor: 'border-amber-100/50'
+        color: 'text-warning-foreground',
+        bgColor: 'bg-warning/20',
+        borderColor: 'border-warning/40'
     },
     {
         id: 'hot-selling',
-        label: 'Hot Selling',
+        label: 'Hot selling',
         icon: Flame,
-        color: 'text-rose-600',
-        bgColor: 'bg-rose-50',
-        borderColor: 'border-rose-100/50'
+        color: 'text-primary',
+        bgColor: 'bg-primary/10',
+        borderColor: 'border-primary/15'
     },
     {
         id: 'free-shipping',
-        label: 'Free Shipping',
+        label: 'Free shipping',
         icon: Truck,
-        color: 'text-emerald-600',
-        bgColor: 'bg-emerald-50',
-        borderColor: 'border-emerald-100/50'
+        color: 'text-success',
+        bgColor: 'bg-success/10',
+        borderColor: 'border-success/15'
     },
     {
         id: 'top-rated',
-        label: 'Top Rated',
+        label: 'Top rated',
         icon: Star,
-        color: 'text-yellow-600',
-        bgColor: 'bg-yellow-50',
-        borderColor: 'border-yellow-100/50'
+        color: 'text-warning-foreground',
+        bgColor: 'bg-rating/20',
+        borderColor: 'border-rating/40'
     },
     {
         id: 'new-arrival',
-        label: 'New Arrival',
+        label: 'New arrival',
         icon: Zap,
-        color: 'text-blue-600',
-        bgColor: 'bg-blue-50',
-        borderColor: 'border-blue-100/50'
+        color: 'text-info',
+        bgColor: 'bg-info/10',
+        borderColor: 'border-info/15'
     },
     {
         id: 'special-offer',
-        label: 'Special Offer',
+        label: 'Special offer',
         icon: Gift,
-        color: 'text-purple-600',
-        bgColor: 'bg-purple-50',
-        borderColor: 'border-purple-100/50'
+        color: 'text-primary',
+        bgColor: 'bg-primary/10',
+        borderColor: 'border-primary/15'
     }
 ];
 

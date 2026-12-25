@@ -16,8 +16,18 @@ const HomeVideoCatalog = dynamic(() => import('@/features/home/components/HomeVi
   loading: () => null,
 });
 
-/** `isLowerPart` marks the sections below the first screen, whose images can wait. */
-export default function HomeSectionRenderer({ sections = [], isLowerPart = false }) {
+const PRODUCT_SECTION_TYPES = ['LimitedTimeOffers', 'ProductGridByCategory', 'ProductCollection'];
+
+/** True for the sections that end up as a product row on the page. */
+export function isProductSection(section) {
+  return PRODUCT_SECTION_TYPES.includes(section?.type) && section.products?.length > 0;
+}
+
+/**
+ * `isLowerPart` marks the sections below the first screen, whose images can wait.
+ * Every other product row is tinted; `productSectionsBefore` keeps that going across the two parts.
+ */
+export default function HomeSectionRenderer({ sections = [], isLowerPart = false, productSectionsBefore = 0 }) {
   const safeSections = Array.isArray(sections) ? sections : [];
   if (!safeSections.length) return null;
 
@@ -25,6 +35,8 @@ export default function HomeSectionRenderer({ sections = [], isLowerPart = false
   const firstProductSectionId = safeSections.find(
     (section) => section?.type === 'ProductGridByCategory' || section?.type === 'ProductCollection'
   )?.id;
+  const productSections = safeSections.filter(isProductSection);
+  const isTinted = (section) => (productSectionsBefore + productSections.indexOf(section)) % 2 === 0;
 
   return (
     <>
@@ -84,7 +96,8 @@ export default function HomeSectionRenderer({ sections = [], isLowerPart = false
           return (
             <HomeProductGridSection
               key={section.id}
-              title={section.title || 'Limited Time Offers'}
+              title={section.title || 'Limited time offers'}
+              isTinted={isTinted(section)}
               products={section.products}
               viewAllHref={section.viewAllHref || '/products?category=special-offers'}
             />
@@ -101,6 +114,7 @@ export default function HomeSectionRenderer({ sections = [], isLowerPart = false
               products={section.products}
               viewAllHref={section.viewAllHref}
               priorityCount={priorityCount}
+              isTinted={isTinted(section)}
             />
           );
         }

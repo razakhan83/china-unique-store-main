@@ -1,8 +1,10 @@
 'use client';
 
-import { useTransition } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import { useProductsNavigationFeedback } from '@/features/product/components/ProductsNavigationFeedback';
 import { cn } from '@/lib/utils';
 
 const PRICE_LABELS = {
@@ -14,17 +16,18 @@ const PRICE_LABELS = {
   above5000: 'Above Rs 5,000',
 };
 
-/** The filters currently applied, each removable with one tap. */
+// 36px, with a 44px tap area around it on phones.
+const tapAreaClass = "relative after:absolute after:-inset-1 after:content-[''] md:after:hidden";
+
+/** The filters currently applied, each removable with one tap. The search words have their own chip under the title. */
 export default function ProductsActiveFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
+  const { isPending, startCategoryTransition } = useProductsNavigationFeedback();
 
   const price = searchParams.get('price');
-  const search = searchParams.get('search');
   const chips = [
-    search && { key: 'search', label: `“${search}”` },
     price && price !== 'all' && { key: 'price', label: PRICE_LABELS[price] || price },
     searchParams.get('instock') === 'true' && { key: 'instock', label: 'In stock only' },
   ].filter(Boolean);
@@ -36,30 +39,27 @@ export default function ProductsActiveFilters() {
     keys.forEach((key) => params.delete(key));
     params.delete('page');
     const query = params.toString();
-    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+    startCategoryTransition(null, () => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
   }
 
   return (
-    <div className={cn('mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-2 px-4 pt-2 sm:px-6 md:px-8 lg:px-10 xl:px-14', isPending && 'opacity-60')}>
+    <div className={cn('store-container flex flex-wrap items-center gap-2 pt-3', isPending && 'opacity-60')}>
       {chips.map((chip) => (
-        <button
+        <Button
           key={chip.key}
-          type="button"
+          variant="soft"
+          size="sm"
           onClick={() => remove([chip.key])}
           aria-label={`Remove filter ${chip.label}`}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card pl-3 pr-2 text-xs font-medium text-foreground transition-colors hover:border-primary/40 active:scale-[0.97]"
+          className={cn(tapAreaClass, 'rounded-full')}
         >
           {chip.label}
-          <X className="size-3.5 text-muted-foreground" aria-hidden />
-        </button>
+          <X data-icon="inline-end" aria-hidden />
+        </Button>
       ))}
-      <button
-        type="button"
-        onClick={() => remove(chips.map((chip) => chip.key))}
-        className="h-8 cursor-pointer px-1 text-xs font-semibold text-primary underline-offset-4 hover:underline"
-      >
+      <Button variant="link" size="sm" onClick={() => remove(chips.map((chip) => chip.key))} className={tapAreaClass}>
         Clear all
-      </button>
+      </Button>
     </div>
   );
 }

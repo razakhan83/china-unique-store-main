@@ -3,31 +3,25 @@
 import { withKeys } from '@/lib/withKeys';
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Package, Truck, MessageSquare, CheckCircle2, Star } from 'lucide-react';
+import { Package } from 'lucide-react';
 import CopyButton from '@/features/order/components/CopyButton';
 import InvoiceButton from '@/features/invoice/components/InvoiceButtonWrapper';
 import NocTrackingModal from '@/features/order/components/NocTrackingModal';
 import ReviewModal from '@/features/review/components/ReviewModal';
 import { Button } from '@/components/ui/button';
-import { normalizeOrderStatus } from '@/features/order/order-status';
+import { getCustomerStatusVariant, normalizeOrderStatus } from '@/features/order/order-status';
+import { formatPrice } from '@/features/product/product-pricing';
 import { formatSmartTimeAgo, formatFullDateTime } from '@/lib/timeAgo';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { 
-  Card, 
-  CardHeader, 
-  CardTitle, 
-  CardDescription, 
-  CardContent,
-} from '@/components/ui/card';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+
+function DetailRow({ label, children }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <dt className="shrink-0 text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 text-right break-words tabular-nums">{children}</dd>
+    </div>
+  );
+}
 
 export default function OrderDetailsClient({ order: currentOrder, invoiceBranding }) {
   const [showTrackingModal, setShowTrackingModal] = useState(false);
@@ -107,290 +101,149 @@ export default function OrderDetailsClient({ order: currentOrder, invoiceBrandin
   
   const itemsSubtotal = currentOrder.items.reduce((sum, item) => sum + (Number(item.price || 0) * Number(item.quantity || 1)), 0);
   const deliveryCharges = currentOrder.shippingAmount != null ? currentOrder.shippingAmount : Math.max(0, currentOrder.totalAmount - itemsSubtotal);
+  const trackingNumber = currentOrder.nocThirdPartyNo || currentOrder.nocParcelNo || currentOrder.trackingNumber;
 
   return (
     <>
-      <div className="grid gap-4 md:gap-6 md:grid-cols-3">
-        {/* Left Column */}
-        <div className="flex flex-col gap-4 md:gap-6 md:col-span-2 min-w-0">
-          
-          {/* Delivered / Review Banner if delivered */}
-          {isDelivered && (
-            <div className="rounded-2xl border border-amber-200/80 bg-amber-50/70 p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="size-11 rounded-xl bg-amber-500/10 border border-amber-400/30 flex items-center justify-center shrink-0">
-                  <Star className="size-5 text-amber-600 fill-amber-500" />
-                </div>
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-foreground">
-                    {isAllReviewed ? 'Thank you for your review!' : 'How was your experience?'}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-                    {isAllReviewed 
-                      ? 'Your feedback helps other buyers make informed choices.' 
-                      : 'Your order is delivered! Share your feedback and rate the products.'}
-                  </p>
-                </div>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12 xl:gap-16">
+        <div className="min-w-0">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h2 className="type-title break-all">Order #{currentOrder.orderId}</h2>
+                <Badge variant={getCustomerStatusVariant(rawStatus)}>{displayStatus}</Badge>
               </div>
-              <div>
-                {isAllReviewed ? (
-                  <Button disabled variant="outline" className="bg-white/80 border-border text-muted-foreground/70 rounded-xl h-10 px-5 font-semibold text-xs cursor-not-allowed">
-                    <CheckCircle2 className="size-4 mr-1.5 text-emerald-600" />
-                    Reviewed
-                  </Button>
-                ) : (
-                  <Button 
-                    onClick={() => setShowReviewModal(true)}
-                    className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-10 px-5 font-semibold text-xs shadow-sm transition active:scale-[0.98] w-full sm:w-auto"
-                  >
-                    <MessageSquare className="size-4 mr-1.5" />
-                    Write a Review
-                  </Button>
-                )}
-              </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Placed on {formatFullDateTime(currentOrder.createdAt)} ({formatSmartTimeAgo(currentOrder.createdAt)})
+              </p>
             </div>
-          )}
-
-          {/* Order Header Card */}
-          <Card>
-            <CardHeader className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 space-y-0">
-              <div className="flex flex-col space-y-1.5 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <CardTitle className="text-lg md:text-xl break-all">Order #{currentOrder.orderId}</CardTitle>
-                  <CopyButton text={currentOrder.orderId} className="size-6 text-muted-foreground shrink-0" />
-                </div>
-                <CardDescription className="text-xs sm:text-sm flex items-center gap-1.5 flex-wrap">
-                  <span>Placed on {formatFullDateTime(currentOrder.createdAt)}</span>
-                  <span className="font-semibold text-foreground bg-muted px-1.5 py-0.5 rounded border border-border text-xs">
-                    {formatSmartTimeAgo(currentOrder.createdAt)}
-                  </span>
-                </CardDescription>
-              </div>
-              <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:gap-3 w-full sm:w-auto">
-                <Badge variant="outline" className="px-2.5 py-0.5 text-xs font-semibold bg-blue-50 text-blue-700 border-blue-200">
-                  {displayStatus}
-                </Badge>
-                <InvoiceButton order={currentOrder} branding={invoiceBranding} variant="outline" className="h-8 sm:h-9 text-xs sm:text-sm" />
-              </div>
-            </CardHeader>
-          </Card>
-
-          {/* Items Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Items</CardTitle>
-              <CardDescription>
-                {currentOrder.items.length} item{currentOrder.items.length === 1 ? '' : 's'} in this order.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="px-0 sm:px-6">
-              
-              {/* --- PC VIEW (Native Shadcn Table) --- */}
-              <div className="hidden sm:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[80px]">Image</TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead className="text-right">Qty</TableHead>
-                      <TableHead className="text-right">Price</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {withKeys(currentOrder.items, (item) => item.productId || item.name).map(({ item, key }) => (
-                      <TableRow key={key}>
-                        <TableCell>
-                          <div className="relative size-12 rounded-md bg-muted overflow-hidden">
-                            {item.image ? (
-                               <Image src={item.image} alt={item.name} fill className="object-cover" unoptimized />
-                            ) : (
-                               <div className="flex h-full w-full items-center justify-center">
-                                  <Package className="size-4 text-muted-foreground/50" />
-                               </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {item.name}
-                        </TableCell>
-                        <TableCell className="text-right">{item.quantity}</TableCell>
-                        <TableCell className="text-right">Rs. {Number(item.price || 0).toLocaleString('en-PK')}</TableCell>
-                        <TableCell className="text-right font-medium">Rs. {(Number(item.price || 0) * Number(item.quantity || 1)).toLocaleString('en-PK')}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {/* --- MOBILE VIEW (Flex Layout) --- */}
-              <div className="flex flex-col divide-y sm:hidden">
-                {withKeys(currentOrder.items, (item) => item.productId || item.name).map(({ item, key }) => (
-                  <div key={key} className="flex flex-col gap-3 py-4 px-4 min-w-0">
-                    <div className="flex gap-4 min-w-0">
-                      <div className="relative size-16 rounded-md border bg-muted overflow-hidden shrink-0">
-                        {item.image ? (
-                           <Image src={item.image} alt={item.name} fill className="object-cover" unoptimized />
-                        ) : (
-                           <div className="flex h-full w-full items-center justify-center">
-                              <Package className="size-5 text-muted-foreground/50" />
-                           </div>
-                        )}
-                      </div>
-                      <div className="flex flex-col justify-center min-w-0 flex-1">
-                        <span className="font-medium text-sm line-clamp-2">{item.name}</span>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          Qty: {item.quantity} × Rs. {Number(item.price || 0).toLocaleString('en-PK')}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center text-sm font-medium pt-2 border-t mt-1">
-                      <span className="text-xs text-muted-foreground uppercase">Total</span>
-                      <span>Rs. {(Number(item.price || 0) * Number(item.quantity || 1)).toLocaleString('en-PK')}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right Column */}
-        <div className="flex flex-col gap-4 md:gap-6 md:col-span-1">
-          
-          {/* Courier & Tracking Card */}
-          <div id="shipment-tracking" className="scroll-mt-24">
-          <Card className="border-sky-200 dark:border-sky-900 bg-sky-50/40">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Truck className="size-4 text-sky-600" />
-                Shipment Tracking
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {(() => {
-                const effectiveTracking = currentOrder.nocThirdPartyNo || currentOrder.nocParcelNo || currentOrder.trackingNumber;
-                if (!effectiveTracking) {
-                  return (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Order is currently being prepared. Live tracking activates as soon as your parcel is dispatched.
-                      </p>
-                      <Button
-                        disabled
-                        variant="outline"
-                        className="w-full text-xs h-10 rounded-xl bg-muted text-muted-foreground/70 border-border cursor-not-allowed font-medium"
-                      >
-                        <Truck className="size-4 mr-2" />
-                        Track Package (Preparing)
-                      </Button>
-                    </div>
-                  );
-                }
-
-                return (
-                  <>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Courier:</span>
-                      <span className="font-semibold text-foreground">{currentOrder.courierName || 'NOC Express'}</span>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">Tracking #:</span>
-                      <span className="font-mono font-bold text-sky-700">{effectiveTracking}</span>
-                    </div>
-                    {currentOrder.nocStatus ? (
-                      <div className="flex items-center justify-between text-xs pt-1 border-t border-border/50">
-                        <span className="text-muted-foreground">Latest Update:</span>
-                        <span className="font-semibold text-foreground">
-                          {currentOrder.nocStatus}
-                          {currentOrder.nocStatusTime && (
-                            <span className="font-normal text-muted-foreground ml-1">
-                              ({formatSmartTimeAgo(currentOrder.nocStatusTime)})
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    ) : null}
-                    <Button
-                      onClick={() => setShowTrackingModal(true)}
-                      className="w-full bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-xl h-10 shadow-sm cursor-pointer"
-                    >
-                      <Truck className="size-4 mr-2" />
-                      Track Package
-                    </Button>
-                  </>
-                );
-              })()}
-            </CardContent>
-          </Card>
+            <div className="flex shrink-0 items-center gap-1">
+              <InvoiceButton order={currentOrder} branding={invoiceBranding} />
+              <CopyButton text={currentOrder.orderId} />
+            </div>
           </div>
 
-          {/* Summary Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Subtotal</span>
-                <span>Rs. {itemsSubtotal.toLocaleString('en-PK')}</span>
+          {isDelivered ? (
+            <div className="mt-6 flex flex-col gap-4 rounded-xl bg-primary-soft p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="font-semibold">
+                  {isAllReviewed ? 'Thank you for your review' : 'How was your experience?'}
+                </h3>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {isAllReviewed
+                    ? 'Your feedback helps other buyers make informed choices.'
+                    : 'Your order is delivered. Share your feedback and rate the products.'}
+                </p>
               </div>
-              
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Delivery</span>
-                <span>{deliveryCharges === 0 ? 'Free' : `Rs. ${deliveryCharges.toLocaleString('en-PK')}`}</span>
-              </div>
-
-              {currentOrder.discountAmount > 0 && (
-                <div className="flex items-center justify-between text-sm text-green-600">
-                  <span>Discount</span>
-                  <span>-Rs. {currentOrder.discountAmount.toLocaleString('en-PK')}</span>
-                </div>
+              {isAllReviewed ? (
+                <Badge variant="success" className="self-start sm:self-center">Reviewed</Badge>
+              ) : (
+                <Button onClick={() => setShowReviewModal(true)}>Write a review</Button>
               )}
+            </div>
+          ) : null}
 
-              <Separator />
-
-              <div className="flex items-center justify-between font-medium">
-                <span>Total</span>
-                <span className="text-lg tabular-nums">Rs. {currentOrder.totalAmount.toLocaleString('en-PK')}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Shipping Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Shipping Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="text-sm">
-                <div className="font-medium">{customerName}</div>
-                <div className="text-muted-foreground mt-1 leading-relaxed break-words">{customerAddress}</div>
-                {customerPhone && <div className="text-muted-foreground mt-1">{customerPhone}</div>}
-              </div>
-            </CardContent>
-            <Separator />
-            <CardHeader className="pt-4 pb-2">
-              <CardTitle className="text-sm">Payment Method</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="text-sm text-foreground">
-                {currentOrder.paymentMethodLabel || 'Cash on Delivery'}
-              </div>
-              {currentOrder.paymentStatusLabel ? (
-                <div className="mt-0.5 text-xs text-muted-foreground">{currentOrder.paymentStatusLabel}</div>
-              ) : null}
-            </CardContent>
-          </Card>
-          
+          <section aria-labelledby="order-items" className="mt-8">
+            <h3 id="order-items" className="type-title">
+              {currentOrder.items.length} {currentOrder.items.length === 1 ? 'item' : 'items'}
+            </h3>
+            <ul className="mt-3 divide-y divide-border border-y border-border">
+              {withKeys(currentOrder.items, (item) => item.productId || item.name).map(({ item, key }) => (
+                <li key={key} className="flex items-start gap-3 py-4 sm:gap-4">
+                  <div className="relative flex size-18 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                    {item.image ? (
+                      <Image src={item.image} alt="" fill className="object-cover" unoptimized />
+                    ) : (
+                      <Package className="size-5 text-muted-foreground" aria-hidden />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-snug font-semibold break-words">{item.name}</p>
+                    <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+                      {item.quantity} × {formatPrice(item.price)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm leading-snug font-bold tabular-nums">
+                    {formatPrice(Number(item.price || 0) * Number(item.quantity || 1))}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
+
+        <aside className="divide-y divide-border rounded-xl border border-border bg-card px-5 text-sm">
+          <section id="shipment-tracking" aria-labelledby="tracking-title" className="scroll-mt-[calc(6rem+var(--announcement-height))] py-5">
+            <h3 id="tracking-title" className="type-title">Shipment tracking</h3>
+            {trackingNumber ? (
+              <>
+                <dl className="mt-3 flex flex-col gap-2">
+                  <DetailRow label="Courier">{currentOrder.courierName || 'NOC Express'}</DetailRow>
+                  <DetailRow label="Tracking number">
+                    <span className="font-semibold break-all">{trackingNumber}</span>
+                  </DetailRow>
+                  {currentOrder.nocStatus ? (
+                    <DetailRow label="Latest update">
+                      {currentOrder.nocStatus}
+                      {currentOrder.nocStatusTime ? (
+                        <span className="block text-xs text-muted-foreground">{formatSmartTimeAgo(currentOrder.nocStatusTime)}</span>
+                      ) : null}
+                    </DetailRow>
+                  ) : null}
+                </dl>
+                <Button
+                  variant={isDelivered && !isAllReviewed ? 'outline' : 'default'}
+                  onClick={() => setShowTrackingModal(true)}
+                  className="mt-4 w-full"
+                >
+                  Track package
+                </Button>
+              </>
+            ) : (
+              <p className="mt-2 leading-relaxed text-muted-foreground">
+                We are preparing your order. Live tracking starts as soon as your parcel is dispatched.
+              </p>
+            )}
+          </section>
+
+          <section aria-labelledby="summary-title" className="py-5">
+            <h3 id="summary-title" className="type-title">Summary</h3>
+            <dl className="mt-3 flex flex-col gap-2">
+              <DetailRow label="Subtotal">{formatPrice(itemsSubtotal)}</DetailRow>
+              <DetailRow label="Delivery">{deliveryCharges === 0 ? 'Free' : formatPrice(deliveryCharges)}</DetailRow>
+              {currentOrder.discountAmount > 0 ? (
+                <DetailRow label="Discount">
+                  <span className="text-success">−{formatPrice(currentOrder.discountAmount)}</span>
+                </DetailRow>
+              ) : null}
+              <div className="mt-1 flex items-baseline justify-between gap-4 border-t border-border pt-3">
+                <dt className="text-base font-semibold">Total</dt>
+                <dd className="text-lg font-bold tabular-nums">{formatPrice(currentOrder.totalAmount)}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section aria-labelledby="shipping-title" className="py-5">
+            <h3 id="shipping-title" className="type-title">Delivery details</h3>
+            <p className="mt-2 font-semibold">{customerName}</p>
+            <p className="mt-0.5 leading-relaxed break-words text-muted-foreground">{customerAddress}</p>
+            {customerPhone ? <p className="mt-0.5 text-muted-foreground tabular-nums">{customerPhone}</p> : null}
+          </section>
+
+          <section aria-labelledby="payment-title" className="py-5">
+            <h3 id="payment-title" className="type-title">Payment</h3>
+            <p className="mt-2">{currentOrder.paymentMethodLabel || 'Cash on Delivery'}</p>
+            {currentOrder.paymentStatusLabel ? (
+              <p className="mt-0.5 text-muted-foreground">{currentOrder.paymentStatusLabel}</p>
+            ) : null}
+          </section>
+        </aside>
       </div>
 
       <NocTrackingModal
         open={showTrackingModal}
         onOpenChange={setShowTrackingModal}
-        trackingNumber={currentOrder.nocThirdPartyNo || currentOrder.nocParcelNo || currentOrder.trackingNumber}
+        trackingNumber={trackingNumber}
         orderId={currentOrder.orderId}
         courierName={currentOrder.courierName || 'NOC Express'}
         nocLabelUrl={currentOrder.nocLabelUrl}

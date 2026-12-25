@@ -8,20 +8,22 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { FieldGroup, Field, FieldLabel } from '@/components/ui/field';
+import { FieldGroup, Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-
-import { Loader2 } from 'lucide-react';
+import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 
 export default function SignInFormClient() {
   const searchParams = useSearchParams();
   const callbackUrl = searchParams?.get('callbackUrl') || '/';
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    
+    setError('');
+
     const formData = new FormData(e.currentTarget);
     const email = formData.get('email');
     const password = formData.get('password');
@@ -35,49 +37,56 @@ export default function SignInFormClient() {
       });
 
       if (res?.error) {
-        toast.error('Invalid email or password');
+        const message = 'The email or password is not correct.';
+        setError(message);
+        toast.error(message);
       } else if (res?.url) {
         window.location.href = callbackPath(res.url, '/', window.location.origin);
       }
-    }, (error) => {
-      toast.error('An error occurred during sign in');
+    }, () => {
+      const message = 'Unable to sign in. Check your connection and try again.';
+      setError(message);
+      toast.error(message);
     }, () => {
       setIsLoading(false);
     });
   };
 
   return (
-    <form className="mb-3 sm:mb-6" onSubmit={handleSubmit}>
+    <form onSubmit={handleSubmit}>
       <FieldGroup>
-        <Field>
+        <Field data-invalid={error ? true : undefined}>
           <FieldLabel htmlFor="email">Email</FieldLabel>
-          <Input id="email" name="email" type="email" placeholder="name@example.com" required autoComplete="email" className="h-10 sm:h-12 text-sm sm:text-base transition duration-200 focus:ring-2 focus:ring-primary/20" />
+          <Input id="email" name="email" type="email" placeholder="name@example.com" required autoComplete="email" aria-invalid={Boolean(error)} aria-describedby={error ? 'signin-error' : undefined} />
         </Field>
-        <Field>
-          <div className="flex items-center justify-between">
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <button type="button" className="text-[10px] sm:text-sm font-medium text-primary hover:underline transition duration-200 active:scale-95" tabIndex={-1}>
-              Forgot password?
-            </button>
-          </div>
-          <Input id="password" name="password" type="password" placeholder="••••••••" required autoComplete="current-password" className="h-10 sm:h-12 text-sm sm:text-base transition duration-200 focus:ring-2 focus:ring-primary/20" />
+        <Field data-invalid={error ? true : undefined}>
+          <FieldLabel htmlFor="password">Password</FieldLabel>
+          <Input id="password" name="password" type="password" placeholder="••••••••" required autoComplete="current-password" aria-invalid={Boolean(error)} aria-describedby={error ? 'signin-error' : undefined} />
         </Field>
+        {error ? <FieldError id="signin-error">{error}</FieldError> : null}
       </FieldGroup>
 
-      <Button type="submit" disabled={isLoading} className="mt-5 sm:mt-8 h-10 sm:h-12 w-full text-sm sm:text-base font-semibold active:scale-[0.98] transition-transform duration-200">
-        {isLoading && <Loader2 className="mr-2 size-5 animate-spin" />}
-        {isLoading ? 'Signing in...' : 'Sign In'}
+      <Button type="submit" disabled={isLoading} size="lg" className="mt-6 w-full">
+        {isLoading ? <Spinner data-icon="inline-start" /> : null}
+        {isLoading ? 'Signing in…' : 'Sign in'}
       </Button>
     </form>
   );
 }
 
+/** Same fields and button as the form. */
 export function SignInFormSkeleton() {
   return (
-    <div className="flex flex-col gap-3">
-      <div className="h-12 w-full animate-pulse rounded-lg bg-muted/60" />
-      <div className="h-12 w-full animate-pulse rounded-lg bg-muted/60" />
-      <div className="h-12 w-full animate-pulse rounded-lg bg-muted/80 mt-2" />
+    <div>
+      <div className="flex flex-col gap-5">
+        {['2.5rem', '4.25rem'].map((width) => (
+          <div key={width} className="flex flex-col gap-2">
+            <SkeletonLines className="text-sm leading-snug" widths={[width]} />
+            <Skeleton className="h-(--control-field) w-full rounded-lg" />
+          </div>
+        ))}
+      </div>
+      <Skeleton className="mt-6 h-(--control-lg) w-full rounded-lg" />
     </div>
   );
 }

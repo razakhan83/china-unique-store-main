@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, startTransition, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, startTransition, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { trackAddToCartEvent } from '@/features/analytics/analytics-client-tracking';
@@ -92,8 +92,12 @@ export function CartProvider({ children }) {
   const [activeCategory, setActiveCategory] = useState(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const hasReadCart = useRef(false);
 
+  // Runs again when the browser's Back button returns to a store page that Next.js kept in memory.
   useEffect(() => {
+    const isFirstRead = !hasReadCart.current;
+    hasReadCart.current = true;
     let storedItems = null;
     try {
       const stored = localStorage.getItem(CART_STORAGE_KEY);
@@ -107,8 +111,9 @@ export function CartProvider({ children }) {
 
     // A transition lets the rest of the page finish hydrating before the cart fills in.
     startTransition(() => {
-      // Keep anything the shopper managed to add before the stored cart was read.
-      if (storedItems) setCart((added) => added.reduce(mergeCartItems, storedItems));
+      // Keep anything the shopper managed to add before the stored cart was first read. After that,
+      // the stored cart already holds everything, so merging again would double the quantities.
+      if (storedItems) setCart((added) => (isFirstRead ? added.reduce(mergeCartItems, storedItems) : storedItems));
       setIsInitialized(true);
     });
   }, []);
@@ -158,6 +163,7 @@ export function CartProvider({ children }) {
           // One id, so adding several items in a row updates a single message instead of stacking.
           toast.success('Added to your cart', {
             id: 'cart-added',
+            duration: 5000,
             action: {
               label: 'View cart',
               onClick: () => {

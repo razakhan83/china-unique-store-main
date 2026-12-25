@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, ChevronRight, MapPin, RefreshCcw, ShieldCheck, Truck } from 'lucide-react';
 
 import ConditionalLayoutElements, { HomeOnlyLayoutElements } from '@/components/ConditionalLayoutElements';
+import FooterWholesale from '@/components/FooterWholesale';
 import FacebookIcon from '@/components/icons/FacebookIcon';
 import InstagramIcon from '@/components/icons/InstagramIcon';
 import Navbar from '@/components/Navbar';
@@ -12,18 +12,27 @@ import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import { normalizeSocialUrl } from '@/features/settings/settings-social';
 import { createWhatsAppUrl } from '@/lib/whatsapp';
 import WebsiteFeedbackButton from '@/features/feedback/components/WebsiteFeedbackButton';
-import NewsletterForm from '@/features/newsletter/components/NewsletterForm';
 import ProductPageScrollReset from '@/features/product/components/ProductPageScrollReset';
 import { SITE_NAME } from '@/lib/siteSeo';
-import { DELIVERY_DAYS_MAJOR_CITIES, RETURN_WINDOW_DAYS } from '@/features/settings/settings-policy';
+import { CLAIM_WINDOW_DAYS, DELIVERY_DAYS_MAJOR_CITIES } from '@/features/settings/settings-policy';
 
 // Only promises the store actually keeps. The numbers live in lib/storePolicy.js.
-const TRUST_BADGES = [
-  { icon: BadgeCheck, title: 'Cash on Delivery', sub: 'Pay when your parcel arrives' },
-  { icon: Truck, title: 'Nationwide Delivery', sub: `${DELIVERY_DAYS_MAJOR_CITIES} working days in major cities` },
-  { icon: RefreshCcw, title: `${RETURN_WINDOW_DAYS}-Day Replacement`, sub: 'For damaged or incorrect items' },
-  { icon: ShieldCheck, title: 'WhatsApp Support', sub: 'Real people, order help' },
+const PROMISES = [
+  { title: 'Cash on delivery', sub: 'Pay when your parcel arrives' },
+  { title: 'Nationwide delivery', sub: `${DELIVERY_DAYS_MAJOR_CITIES} working days in major cities` },
+  { title: 'Damaged or wrong item?', sub: `Report it within ${CLAIM_WINDOW_DAYS} days for a replacement` },
+  { title: 'WhatsApp support', sub: 'Real people, order help' },
 ];
+
+// Shown when no footer links are set in the admin panel.
+const DEFAULT_LINKS = [
+  { href: '/products', label: 'All products' },
+  { href: '/products?category=new-arrivals', label: 'New arrivals' },
+  { href: '/products?category=special-offers', label: 'Special offers' },
+];
+
+const footerLinkClass = 'inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline md:min-h-9';
+const legalLinkClass = 'inline-flex min-h-11 items-center underline-offset-4 hover:text-white hover:underline md:min-h-6';
 
 export default function LayoutWrapper({ children, categories, settings }) {
   const whatsappLink = createWhatsAppUrl(settings.whatsappNumber);
@@ -34,22 +43,16 @@ export default function LayoutWrapper({ children, categories, settings }) {
     { href: instagramUrl, label: 'Instagram', icon: InstagramIcon },
     { href: whatsappLink, label: 'WhatsApp', icon: WhatsAppIcon },
   ].filter((link) => Boolean(link.href));
-  const quickLinks = Array.isArray(settings.customPages)
-    ? settings.customPages.filter((page) => page?.isEnabled !== false && page?.showInFooter !== false)
-    : [];
-  const hasAnnouncementBar = settings.announcementBarEnabled && 
-    (settings.announcementBarText || (Array.isArray(settings.announcementBarMessages) && settings.announcementBarMessages.length > 0));
+  const customLinks = (Array.isArray(settings.customPages) ? settings.customPages : [])
+    .filter((page) => page?.isEnabled !== false && page?.showInFooter !== false)
+    .map((page) => ({ href: `/${String(page.slug || '').replace(/^\/+/, '')}`, label: page.label || page.title }));
+  const footerLinks = [
+    ...(customLinks.length > 0 ? customLinks : DEFAULT_LINKS),
+    { href: '/contact-us', label: 'Contact support' },
+  ];
 
-  const brandStyles = {
-    ...(settings?.primaryColor ? {
-      '--color-primary': settings.primaryColor,
-      '--color-ring': settings.primaryColor,
-      '--color-sidebar-primary': settings.primaryColor,
-    } : {}),
-    ...(settings?.accentColor ? {
-      '--color-accent': settings.accentColor,
-    } : {}),
-  };
+  // Set on :root, so the shades mixed from it and the panels rendered outside this wrapper follow too.
+  const brandColor = /^#[0-9a-f]{6}$/i.test(settings?.primaryColor || '') ? settings.primaryColor : null;
 
   return (
     <>
@@ -60,7 +63,14 @@ export default function LayoutWrapper({ children, categories, settings }) {
           <link rel="apple-touch-icon" href={settings.faviconUrl} />
         </>
       ) : null}
-      <div className="flex min-h-screen flex-col bg-background" style={brandStyles} suppressHydrationWarning>
+      {brandColor ? <style>{`:root{--color-primary:${brandColor}}`}</style> : null}
+      <div className="flex min-h-screen flex-col bg-background" suppressHydrationWarning>
+        <a
+          href="#store-main"
+          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[600] focus-visible:rounded-lg focus-visible:bg-card focus-visible:px-4 focus-visible:py-3 focus-visible:text-sm focus-visible:font-semibold focus-visible:text-foreground focus-visible:shadow-lg"
+        >
+          Skip to content
+        </a>
         <Suspense>
           <ProductPageScrollReset />
         </Suspense>
@@ -80,50 +90,50 @@ export default function LayoutWrapper({ children, categories, settings }) {
           tiktokPageUrl={settings.tiktokPageUrl}
         />
 
-        <main id="store-main" className="flex-1 min-h-[80vh] overflow-x-clip store-fade">{children}</main>
+        <main id="store-main" tabIndex={-1} className="flex-1 outline-none min-h-[80vh] overflow-x-clip store-fade">{children}</main>
 
         <ConditionalLayoutElements showWhileLoading>
-          <footer id="store-footer" className="border-t border-border/60 bg-muted/70 pt-12 text-foreground">
-            <div className="container mx-auto max-w-7xl px-4">
-
-              {/* ── Newsletter Subscription Banner (Only on Home Page) ── */}
+          {/* Inside, focus outlines and selected text turn white: the usual green would not show. */}
+          <footer
+            id="store-footer"
+            className="bg-primary pt-10 text-primary-foreground selection:bg-white selection:text-primary md:pt-14 [&_a:focus-visible]:outline-white [&_button:focus-visible]:outline-white"
+          >
+            <div className="store-container">
               <HomeOnlyLayoutElements>
-                <NewsletterForm />
+                <FooterWholesale whatsappNumber={settings.whatsappNumber} storeName={settings.storeName} />
               </HomeOnlyLayoutElements>
 
-              {/* ── Trust Badge Strip ── */}
-              <div className="mb-10 grid grid-cols-2 gap-5 border-b border-border/60 pb-10 md:grid-cols-4 md:gap-6">
-                {TRUST_BADGES.map(({ icon: Icon, title, sub }) => (
-                  <div key={title} className="flex items-start gap-3">
-                    <div className="flex shrink-0 items-center justify-center text-primary pt-0.5">
-                      <Icon className="size-7" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-foreground">{title}</p>
-                      <p className="text-xs text-muted-foreground">{sub}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* ── Main Footer Columns ── */}
-              <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-                <div>
-                  <div className="mb-5 w-fit origin-left scale-110 sm:scale-125">
-                    <StoreLogo
-                      storeName={settings.storeName}
-                      lightLogoUrl={settings.lightLogoUrl}
-                      darkLogoUrl={settings.darkLogoUrl}
-                      logoScalePercent={settings.logoScalePercent}
-                      variant="light-surface"
-                      compact
-                    />
-                  </div>
-                  <p className="max-w-sm leading-relaxed text-muted-foreground">
+              <div className="grid gap-8 md:grid-cols-2 md:gap-x-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-x-16">
+                <div className="md:max-lg:col-span-2">
+                  {/* The uploaded logos are green and black, which cannot be read here. */}
+                  <StoreLogo
+                    storeName={settings.storeName}
+                    lightLogoUrl={settings.lightLogoUrl}
+                    darkLogoUrl={settings.darkLogoUrl}
+                    white
+                    className="w-fit"
+                  />
+                  <p className="mt-4 max-w-sm text-sm leading-relaxed text-primary-muted">
                     {settings.storeDescription || 'A premium destination for kitchenware, home decor, and lifestyle pieces chosen for everyday elegance.'}
                   </p>
-                  {socialLinks.length > 0 && (
-                    <div className="mt-5 flex gap-3">
+                </div>
+
+                <div>
+                  <h2 className="type-title">Contact</h2>
+                  <address className="mt-2 text-sm not-italic">
+                    {whatsappLink ? (
+                      <a href={whatsappLink} className="inline-flex min-h-11 items-center gap-2 font-semibold tabular-nums underline-offset-4 hover:underline md:min-h-9">
+                        <WhatsAppIcon className="size-4 shrink-0" aria-hidden="true" />
+                        <span className="sr-only">WhatsApp</span>
+                        {settings.whatsappNumber}
+                      </a>
+                    ) : null}
+                    <p className="max-w-xs text-primary-muted">
+                      {settings.businessAddress || 'Shop No B-41, Gul Tijarah Mall, Karachi, Pakistan'}
+                    </p>
+                  </address>
+                  {socialLinks.length > 0 ? (
+                    <div className="mt-2 -ml-3 flex">
                       {socialLinks.map(({ href, label, icon: Icon }) => (
                         <a
                           key={label}
@@ -131,127 +141,53 @@ export default function LayoutWrapper({ children, categories, settings }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={label}
-                          className="inline-flex size-11 items-center justify-center rounded-lg border border-border/60 bg-background/80 text-muted-foreground transition-[transform,border-color,background-color,color,opacity] duration-300 hover:-translate-y-1 hover:border-primary/18 hover:bg-background hover:text-foreground"
+                          className="inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-primary-deep"
                         >
-                          <Icon className={label === 'WhatsApp' ? 'size-5' : 'size-4'} />
+                          <Icon className="size-5" />
                         </a>
                       ))}
                     </div>
-                  )}
+                  ) : null}
                 </div>
-                <div>
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">Quick Links</h3>
-                  <ul className="flex flex-col gap-3 text-muted-foreground">
 
-                    {quickLinks.length > 0 ? (
-                      quickLinks.map((item) => {
-                        const cleanSlug = String(item.slug || '').replace(/^\/+/, '');
-                        return (
-                          <li key={item.slug}>
-                            <Link href={`/${cleanSlug}`} scroll={true} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
-                              <ChevronRight className="size-4" />
-                              {item.label || item.title}
-                            </Link>
-                          </li>
-                        );
-                      })
-                    ) : (
-                      <>
-                        <li>
-                          <Link href="/products" scroll={true} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
-                            <ChevronRight className="size-4" />
-                            All Products
-                          </Link>
-                        </li>
-                        <li>
-                          <Link href="/products?category=new-arrivals" scroll={true} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
-                            <ChevronRight className="size-4" />
-                            New Arrivals
-                          </Link>
-                        </li>
-                        <li>
-                          <Link href="/products?category=special-offers" scroll={true} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
-                            <ChevronRight className="size-4" />
-                            Special Offers
-                          </Link>
-                        </li>
-                      </>
-                    )}
-                    <li>
-                      <Link href="/contact-us" scroll={true} className="inline-flex items-center gap-2 transition-colors hover:text-foreground">
-                        <ChevronRight className="size-4" />
-                        Contact Support
-                      </Link>
-                    </li>
-                    <li>
-                      <WebsiteFeedbackButton />
-                    </li>
-                  </ul>
-                </div>
                 <div>
-                  <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-muted-foreground">Contact</h3>
-                  <ul className="flex flex-col gap-4 text-muted-foreground">
-                    <li className="flex items-start gap-3">
-                      <WhatsAppIcon className="mt-1 size-4 shrink-0" />
-                      <div>
-                        <span className="block font-semibold text-foreground">WhatsApp</span>
-                        <a href={whatsappLink || '#'} className="transition-colors hover:text-foreground">
-                          {settings.whatsappNumber}
-                        </a>
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <MapPin className="mt-0.5 size-4" />
-                      <div>
-                        <span className="block font-semibold text-foreground">Location</span>
-                        <span>{settings.businessAddress || 'Shop No B-41, Gul Tijarah Mall, Karachi, Pakistan'}</span>
-                      </div>
-                    </li>
-                    <li className="flex items-start gap-3">
-                      <Truck className="mt-0.5 size-4" />
-                      <div>
-                        <span className="block font-semibold text-foreground">Delivery</span>
-                        <span>Nationwide shipping and order support via WhatsApp</span>
-                      </div>
-                    </li>
-                    <li className="pt-1">
-                      <Link
-                        href="/contact-us"
-                        scroll={true}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-                      >
-                        View all contact channels →
-                      </Link>
+                  <h2 className="type-title">Quick links</h2>
+                  <ul className="mt-2 grid grid-cols-2 gap-x-6">
+                    {footerLinks.map(({ href, label }) => (
+                      <li key={href}>
+                        <Link href={href} scroll={true} className={footerLinkClass}>{label}</Link>
+                      </li>
+                    ))}
+                    <li>
+                      <WebsiteFeedbackButton className={footerLinkClass} />
                     </li>
                   </ul>
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-border/80 pt-6 text-xs text-muted-foreground sm:flex-row">
-                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center sm:text-left">
-                  <p>&copy; {new Date().getFullYear()} {settings.storeName || SITE_NAME}. All rights reserved.</p>
-                  <span className="hidden sm:inline text-border">·</span>
-                  <div className="flex items-center gap-3">
-                    <Link href="/terms-of-service" scroll={true} className="transition-colors hover:text-foreground">
-                      Terms of Service
-                    </Link>
-                    <span className="size-1 rounded-full bg-border" />
-                    <Link href="/privacy-policy" scroll={true} className="transition-colors hover:text-foreground">
-                      Privacy Policy
-                    </Link>
-                    <span className="size-1 rounded-full bg-border" />
-                    <Link href="/contact-us" scroll={true} className="transition-colors hover:text-foreground">
-                      Contact Us
-                    </Link>
-                  </div>
+              <ul className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/15 pt-6 text-sm md:mt-10 lg:grid-cols-4">
+                {PROMISES.map(({ title, sub }) => (
+                  <li key={title}>
+                    <p className="font-semibold">{title}</p>
+                    <p className="text-primary-muted">{sub}</p>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-6 flex flex-col gap-x-6 gap-y-1 border-t border-white/15 pt-4 text-xs text-primary-muted lg:flex-row lg:items-center lg:pt-6">
+                <p>&copy; {new Date().getFullYear()} {settings.storeName || SITE_NAME}. All rights reserved.</p>
+                <div className="flex flex-wrap gap-x-5">
+                  <Link href="/terms-of-service" scroll={true} className={legalLinkClass}>Terms of service</Link>
+                  <Link href="/privacy-policy" scroll={true} className={legalLinkClass}>Privacy policy</Link>
+                  <Link href="/contact-us" scroll={true} className={legalLinkClass}>Contact us</Link>
                 </div>
-                <p className="text-center text-xs text-muted-foreground">
+                <p className="lg:ml-auto">
                   Developed by{' '}
                   <a
                     href="https://github.com/razakhan83"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-foreground hover:text-primary transition-colors underline-offset-4 hover:underline"
+                    className="font-medium text-white underline-offset-4 hover:underline"
                   >
                     Ahmed Raza
                   </a>
@@ -262,7 +198,7 @@ export default function LayoutWrapper({ children, categories, settings }) {
         </ConditionalLayoutElements>
       </div>
       <ConditionalLayoutElements>
-        <StoreDeferredChrome freeShippingThreshold={settings.freeShippingThreshold} whatsappNumber={settings.whatsappNumber} storeName={settings.storeName} hasAnnouncementBar={hasAnnouncementBar} />
+        <StoreDeferredChrome freeShippingThreshold={settings.freeShippingThreshold} whatsappNumber={settings.whatsappNumber} storeName={settings.storeName} />
       </ConditionalLayoutElements>
     </>
   );

@@ -5,6 +5,7 @@ import { ArrowUpRight, ChevronRight, Mail, Phone } from 'lucide-react';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
 import InstagramIcon from '@/components/icons/InstagramIcon';
 import FacebookIcon from '@/components/icons/FacebookIcon';
+import { buttonVariants } from '@/components/ui/button-variants';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import { settingsTags } from '@/features/settings/settings-cache';
 import { getStoreSettings } from '@/features/settings/settings-queries';
@@ -55,9 +56,9 @@ export async function ContactDetails() {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 active:scale-[0.98] sm:w-auto"
+          className={buttonVariants({ size: 'lg', className: 'w-full sm:w-auto' })}
         >
-          <WhatsAppIcon className="size-4.5" />
+          <WhatsAppIcon data-icon="inline-start" />
           Message us on WhatsApp
         </a>
 
@@ -67,28 +68,28 @@ export async function ContactDetails() {
               <a
                 href={href}
                 {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                className="group flex min-h-14 items-center gap-4 py-3"
+                className="group flex min-h-14 items-center gap-3 py-3 sm:gap-4"
               >
-                <Icon className="size-[18px] shrink-0 text-foreground/70" strokeWidth={1.5} aria-hidden />
-                <span className="w-20 shrink-0 text-sm text-muted-foreground sm:w-28">{label}</span>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground group-hover:text-primary">{value}</span>
-                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+                <Icon className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} aria-hidden />
+                <span className="w-18 shrink-0 text-sm text-muted-foreground sm:w-28">{label}</span>
+                <span className="min-w-0 flex-1 text-sm font-semibold wrap-anywhere text-foreground group-hover:text-primary">{value}</span>
+                {external ? <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-[translate] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden /> : null}
               </a>
             </li>
           ))}
         </ul>
       </section>
 
-      <aside className="space-y-8">
+      <aside className="flex flex-col gap-8">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Visit the shop</h2>
+          <h2 className="type-title">Visit the shop</h2>
           <address className="mt-2 text-sm not-italic leading-relaxed text-muted-foreground">{address}</address>
           <p className="mt-2 text-sm text-muted-foreground">Monday to Saturday, 10:00 AM to 9:00 PM</p>
           <a
             href={mapUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-3 inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             Open in Google Maps
             <ArrowUpRight className="size-3.5" aria-hidden />
@@ -96,13 +97,13 @@ export async function ContactDetails() {
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Before you message</h2>
+          <h2 className="type-title">Before you message</h2>
           <ul className="mt-2 divide-y divide-border border-y border-border">
             {HELP_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className="group flex min-h-11 items-center justify-between text-sm text-foreground hover:text-primary">
                   {link.label}
-                  <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  <ChevronRight className="size-4 text-muted-foreground transition-[translate] group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -117,13 +118,13 @@ export function ContactDetailsSkeleton() {
   return (
     <>
       <div>
-        <Skeleton className="h-12 w-full rounded-lg sm:w-[249px]" />
+        <Skeleton className="h-12 w-full rounded-lg sm:w-60" />
         <div className="mt-6 border-t border-border">
           {['5.5rem', '10.75rem', '8.25rem', '8rem'].map((width) => (
             <div key={width} className="border-b border-border">
-              <div className="flex min-h-14 items-center gap-4 py-3">
-                <Skeleton className="size-[18px] shrink-0" />
-                <SkeletonLines className="w-20 shrink-0 text-sm sm:w-28" widths={['3.5rem']} />
+              <div className="flex min-h-14 items-center gap-3 py-3 sm:gap-4">
+                <Skeleton className="size-5 shrink-0" />
+                <SkeletonLines className="w-18 shrink-0 text-sm sm:w-28" widths={['3.5rem']} />
                 <SkeletonLines className="min-w-0 flex-1 text-sm" widths={[width]} />
               </div>
             </div>
@@ -131,17 +132,17 @@ export function ContactDetailsSkeleton() {
         </div>
       </div>
 
-      <div className="space-y-8">
+      <div className="flex flex-col gap-8">
         <div>
-          <SkeletonLines className="text-sm" widths={['5.75rem']} />
+          <SkeletonLines className="type-title" widths={['7.5rem']} />
           <SkeletonLines className="mt-2 text-sm leading-relaxed" widths={['19.5rem']} />
           <SkeletonLines className="mt-2 text-sm" widths={['17.25rem']} />
-          <div className="mt-3 flex min-h-8 items-center">
+          <div className="flex min-h-11 items-center">
             <SkeletonLines className="text-sm" widths={['10rem']} />
           </div>
         </div>
         <div>
-          <SkeletonLines className="text-sm" widths={['8.75rem']} />
+          <SkeletonLines className="type-title" widths={['11.25rem']} />
           <div className="mt-2 divide-y divide-border border-y border-border">
             {['6rem', '8.5rem', '11rem', '8rem'].map((width) => (
               <div key={width}>

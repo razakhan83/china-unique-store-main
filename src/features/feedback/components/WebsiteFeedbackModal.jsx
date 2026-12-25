@@ -3,15 +3,20 @@
 import { submitFeedbackAction } from '@/features/feedback/feedback-actions';
 import { runTask } from '@/lib/runTask';
 import { useState, useEffect } from 'react';
-import { Star, Check, Loader2 } from 'lucide-react';
+import { Star, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
-  DialogTitle,
   DialogDescription,
+  DialogHeader,
+  DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty';
+import { Field, FieldGroup, FieldLabel, FieldTitle } from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -28,8 +33,12 @@ const CATEGORIES = [
   { id: 'experience', label: 'Experience' },
   { id: 'suggestion', label: 'Suggestion' },
   { id: 'feature-request', label: 'Feature' },
-  { id: 'bug', label: 'Issue / Bug' },
+  { id: 'bug', label: 'Issue or bug' },
 ];
+
+function Optional() {
+  return <span className="font-normal text-muted-foreground">(optional)</span>;
+}
 
 export default function WebsiteFeedbackModal({ open, onOpenChange }) {
   const [rating, setRating] = useState(5);
@@ -58,7 +67,7 @@ export default function WebsiteFeedbackModal({ open, onOpenChange }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!message.trim()) {
-      toast.error('Please enter your feedback.');
+      toast.error('Write a comment first.');
       return;
     }
 
@@ -67,7 +76,7 @@ export default function WebsiteFeedbackModal({ open, onOpenChange }) {
       const data = await submitFeedbackAction({ rating, type, name, message, suggestions, contact });
       if (data.success) {
         setSubmitted(true);
-        toast.success('Feedback submitted. Thank you!');
+        toast.success('Feedback sent. Thank you!');
         setTimeout(() => {
           setSubmitted(false);
           setName('');
@@ -78,10 +87,10 @@ export default function WebsiteFeedbackModal({ open, onOpenChange }) {
           onOpenChange(false);
         }, 1800);
       } else {
-        toast.error(data.error || 'Failed to submit feedback.');
+        toast.error(data.error || 'Unable to send your feedback. Try again.');
       }
     }, () => {
-      toast.error('Connection error. Please try again.');
+      toast.error('Unable to send your feedback. Check your connection and try again.');
     }, () => {
       setSubmitting(false);
     });
@@ -91,181 +100,137 @@ export default function WebsiteFeedbackModal({ open, onOpenChange }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-28px)] sm:max-w-lg md:max-w-[560px] p-0 gap-0 overflow-hidden rounded-2xl border border-border/90 bg-white shadow-lg z-[500] font-sans">
-        
-        {/* Header */}
-        <div className="px-5 sm:px-7 pt-5 sm:pt-6 pb-3.5 sm:pb-4 border-b border-border flex items-start justify-between">
-          <div>
-            <DialogTitle className="text-lg sm:text-xl font-bold text-foreground tracking-tight">
-              Website Feedback
-            </DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground mt-1">
-              Help us make our store faster, easier, and better for you.
-            </DialogDescription>
-          </div>
-        </div>
+      <DialogContent className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-xl">
+        <DialogHeader className="gap-1 px-5 pt-5 pr-14 pb-4 sm:px-6 sm:pt-6">
+          <DialogTitle className="type-title font-semibold">Website feedback</DialogTitle>
+          <DialogDescription>Help us make our store faster, easier, and better for you.</DialogDescription>
+        </DialogHeader>
 
         {submitted ? (
-          <div className="p-8 sm:p-12 flex flex-col items-center justify-center text-center animate-in fade-in zoom-in-95 duration-200">
-            <div className="size-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center mb-3">
-              <Check className="size-6 stroke-[2.5]" />
-            </div>
-            <h3 className="text-base font-bold text-foreground">Thank you for your feedback!</h3>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-              We carefully review every suggestion to improve your shopping experience.
-            </p>
-          </div>
+          <Empty className="border-0 pt-6 pb-12">
+            <EmptyHeader>
+              <EmptyMedia className="size-12 rounded-full bg-success/10 text-success">
+                <Check className="size-6" />
+              </EmptyMedia>
+              <EmptyTitle className="type-title">Thank you for your feedback!</EmptyTitle>
+              <EmptyDescription>
+                We carefully review every suggestion to improve your shopping experience.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col">
-            <div className="p-5 sm:p-7 space-y-4.5 sm:space-y-5 max-h-[72vh] overflow-y-auto overscroll-contain">
-              
-              {/* Star Rating Section */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                    Overall Experience
-                  </span>
-                  <span className="text-[11px] font-medium text-muted-foreground">
-                    {RATING_LABELS[currentRating]}
-                  </span>
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-col">
+            <FieldGroup className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-5 sm:px-6">
+              <Field aria-labelledby="fb-rating-label">
+                <div className="flex items-baseline justify-between gap-3">
+                  <FieldTitle id="fb-rating-label">Overall experience</FieldTitle>
+                  <span className="text-sm text-muted-foreground">{RATING_LABELS[currentRating]}</span>
                 </div>
-                <div className="flex items-center gap-1.5 sm:gap-2 py-2 px-3 rounded-xl bg-muted/90 border border-border justify-center">
+                <div className="-ml-2 flex">
                   {[1, 2, 3, 4, 5].map((star) => (
-                    <button aria-label={`Rate ${star} out of 5`} aria-pressed={rating === star}
+                    <Button
                       key={star}
                       type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Rate ${star} out of 5`}
+                      aria-pressed={rating === star}
                       onClick={() => setRating(star)}
                       onMouseEnter={() => setHoverRating(star)}
                       onMouseLeave={() => setHoverRating(0)}
-                      className="p-1 sm:p-1.5 transition-transform hover:scale-115 active:scale-95 focus:outline-none cursor-pointer"
+                      className="hover:bg-transparent"
                     >
                       <Star
                         className={cn(
-                          'size-6 sm:size-7 transition-colors',
-                          currentRating >= star
-                            ? 'fill-amber-400 text-amber-400'
-                            : 'fill-gray-200 text-muted-foreground/40'
+                          'size-7 transition-colors',
+                          currentRating >= star ? 'fill-rating text-rating' : 'fill-transparent text-field-strong',
                         )}
-                        strokeWidth={1}
+                        strokeWidth={1.5}
                       />
-                    </button>
+                    </Button>
                   ))}
                 </div>
-              </div>
+              </Field>
 
-              {/* Category Segmented Control - 2 cols on mobile, 4 in single row on PC */}
-              <div>
-                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Feedback Topic
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-muted/80 rounded-xl">
+              <Field aria-labelledby="fb-topic-label">
+                <FieldTitle id="fb-topic-label">Topic</FieldTitle>
+                <ToggleGroup
+                  aria-labelledby="fb-topic-label"
+                  variant="outline"
+                  spacing={2}
+                  value={[type]}
+                  // Pressing the chosen topic again would empty the list: one always stays chosen.
+                  onValueChange={([next]) => next && setType(next)}
+                  className="grid w-full grid-cols-2 gap-2 sm:grid-cols-4"
+                >
                   {CATEGORIES.map((cat) => (
-                    <button
+                    <ToggleGroupItem
                       key={cat.id}
-                      type="button"
-                      onClick={() => setType(cat.id)}
-                      className={cn(
-                        'py-1.5 px-2.5 text-xs rounded-lg transition text-center truncate cursor-pointer',
-                        type === cat.id
-                          ? 'bg-white text-foreground font-bold shadow-xs'
-                          : 'text-muted-foreground font-medium hover:text-foreground'
-                      )}
+                      value={cat.id}
+                      className="h-(--control-md) aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary"
                     >
                       {cat.label}
-                    </button>
+                    </ToggleGroupItem>
                   ))}
-                </div>
-              </div>
+                </ToggleGroup>
+              </Field>
 
-              {/* Main Comments */}
-              <div>
-                <label htmlFor="fb-message" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  Your Comments <span className="text-red-500">*</span>
-                </label>
+              <Field>
+                <FieldLabel htmlFor="fb-message">Your comments</FieldLabel>
                 <Textarea
                   id="fb-message"
-                  placeholder="Tell us what you liked or what needs improvement..."
+                  placeholder="What did you like, or what should we fix?"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  className="min-h-[85px] sm:min-h-[95px] text-xs sm:text-sm resize-none rounded-xl border-border focus-visible:ring-primary"
+                  className="min-h-24 resize-none"
                   required
                 />
-              </div>
+              </Field>
 
-              {/* Optional Suggestions */}
-              <div>
-                <label htmlFor="fb-suggestions" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                  What to add <span className="text-muted-foreground/70 font-normal lowercase">(optional)</span>
-                </label>
+              <Field>
+                <FieldLabel htmlFor="fb-suggestions">What to add <Optional /></FieldLabel>
                 <Input
                   id="fb-suggestions"
-                  placeholder="Products, categories, or features you'd like us to add..."
+                  placeholder="e.g. more storage boxes"
                   value={suggestions}
                   onChange={(e) => setSuggestions(e.target.value)}
-                  className="h-10 text-xs sm:text-sm rounded-xl border-border focus-visible:ring-primary"
                 />
-              </div>
+              </Field>
 
-              {/* 2-Column Inputs on PC (Name & Contact) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                <div>
-                  <label htmlFor="fb-name" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                    Your Name <span className="text-muted-foreground/70 font-normal lowercase">(optional)</span>
-                  </label>
+              <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+                <Field>
+                  <FieldLabel htmlFor="fb-name">Your name <Optional /></FieldLabel>
                   <Input
                     id="fb-name"
-                    placeholder="Your name..."
+                    autoComplete="name"
+                    placeholder="e.g. Ayesha"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="h-10 text-xs sm:text-sm rounded-xl border-border focus-visible:ring-primary"
                   />
-                </div>
-
-                <div>
-                  <label htmlFor="fb-contact" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                    WhatsApp / Email <span className="text-muted-foreground/70 font-normal lowercase">(optional)</span>
-                  </label>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="fb-contact">WhatsApp or email <Optional /></FieldLabel>
                   <Input
                     id="fb-contact"
-                    placeholder="For follow-up / reply..."
+                    placeholder="So we can reply"
                     value={contact}
                     onChange={(e) => setContact(e.target.value)}
-                    className="h-10 text-xs sm:text-sm rounded-xl border-border focus-visible:ring-primary"
                   />
-                </div>
+                </Field>
               </div>
+            </FieldGroup>
 
-            </div>
-
-            {/* Modal Footer */}
-            <div className="px-5 sm:px-7 py-3.5 sm:py-4 border-t border-border bg-muted/60 flex items-center justify-end gap-2.5">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => onOpenChange(false)}
-                disabled={submitting}
-                className="rounded-xl h-10 px-4 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-              >
+            <div className="flex justify-end gap-2 border-t border-border px-5 py-4 sm:px-6">
+              <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={submitting}>
                 Cancel
               </Button>
-              <Button
-                type="submit"
-                disabled={submitting || !message.trim()}
-                className="rounded-xl h-10 px-5 text-xs font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs transition active:scale-[0.98] cursor-pointer"
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin mr-1.5" />
-                    Submitting...
-                  </>
-                ) : (
-                  'Send Feedback'
-                )}
+              <Button type="submit" disabled={submitting} className="max-sm:flex-1">
+                {submitting ? <Spinner data-icon="inline-start" /> : null}
+                {submitting ? 'Sending…' : 'Send feedback'}
               </Button>
             </div>
           </form>
         )}
-
       </DialogContent>
     </Dialog>
   );

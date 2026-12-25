@@ -24,14 +24,12 @@ export default function ProductPage({ params }) {
           <>
             <ProductStructuredData slug={id} />
 
-            <div className="container mx-auto max-w-7xl px-4 pb-0 pt-1 md:pt-7">
-              {/* Mobile top actions removed as per user request to maximize image space */}
-              <div className="hidden md:block pb-1">
-                <ProductBreadcrumb slug={id} />
-              </div>
+            {/* The path is left out on phones, so the photo starts at the top. */}
+            <div className="store-container hidden pt-6 md:block">
+              <ProductBreadcrumb slug={id} />
             </div>
 
-            <div className="container mx-auto max-w-7xl px-4 pb-[calc(env(safe-area-inset-bottom)+var(--mobile-bottom-nav-offset)+3.5rem)] pt-0 md:pb-8 md:pt-4">
+            <div className="store-container pb-10 pt-3 md:pb-14 md:pt-4">
               <ProductHero
                 slug={id}
                 rating={

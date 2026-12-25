@@ -1,17 +1,11 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { Phone, Link as LinkIcon, Loader2, CheckCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-} from '@/components/ui/input-group';
+import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 import { linkOrdersAction } from '@/features/order/order-actions';
 import { toast } from 'sonner';
 
@@ -38,18 +32,18 @@ export default function LinkOrdersForm() {
           toast.error(message);
         }
       } catch {
-        setSubmitError('Something went wrong. Please try again.');
-        toast.error('Something went wrong. Please try again.');
+        setSubmitError('Unable to link your orders. Check your connection and try again.');
+        toast.error('Unable to link your orders. Check your connection and try again.');
       }
     });
   }
 
   if (isSuccess) {
     return (
-      <Alert className="border-success/20 bg-success/10 text-success">
-        <CheckCircle2 className="size-5 shrink-0" />
-        <AlertTitle>Orders linked successfully</AlertTitle>
-        <AlertDescription className="text-success/90">
+      <Alert role="status" className="border-success/20 bg-success/10 text-success">
+        <CheckCircle2 />
+        <AlertTitle>Orders linked</AlertTitle>
+        <AlertDescription className="text-success">
           Refreshing your orders so the newly linked items appear.
         </AlertDescription>
       </Alert>
@@ -57,61 +51,32 @@ export default function LinkOrdersForm() {
   }
 
   return (
-    <Card className="border-border/70 shadow-sm">
-      <CardHeader>
-        <div className="flex items-start gap-3">
-          <div className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <LinkIcon className="size-5" />
+    <section aria-labelledby="link-orders-title" className="max-w-xl">
+      <h2 id="link-orders-title" className="type-title">Missing an order?</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Enter the phone number used in previous orders to link them to your account.
+      </p>
+      <form onSubmit={handleSubmit} className="mt-4">
+        <Field data-invalid={submitError ? 'true' : undefined}>
+          <FieldLabel htmlFor="link-orders-phone">Phone number</FieldLabel>
+          <div className="flex gap-2">
+            <Input
+              id="link-orders-phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="0300 1234567"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              disabled={isPending}
+              aria-invalid={Boolean(submitError)}
+              aria-describedby={submitError ? 'link-orders-error' : undefined}
+              required
+            />
+            <Button type="submit" variant="outline" loading={isPending}>Link orders</Button>
           </div>
-          <div className="space-y-1">
-            <CardTitle>Missing an order?</CardTitle>
-            <CardDescription>
-              Enter the phone number used in previous orders to link them to your account.
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit}>
-          <FieldGroup>
-            <Field data-invalid={submitError ? 'true' : undefined}>
-              <FieldLabel htmlFor="link-orders-phone">Phone number</FieldLabel>
-              <FieldDescription>
-                Use the number you gave at checkout, for example `0300 1234567`.
-              </FieldDescription>
-              <InputGroup className="min-h-11 rounded-xl">
-                <InputGroupAddon align="inline-start" className="pl-3 text-muted-foreground">
-                  <InputGroupText>
-                    <Phone />
-                  </InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  id="link-orders-phone"
-                  type="tel"
-                  placeholder="0300 1234567"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-11"
-                  disabled={isPending}
-                  aria-invalid={Boolean(submitError)}
-                  required
-                />
-                <InputGroupAddon align="inline-end" className="pr-2">
-                  <InputGroupButton
-                    type="submit"
-                    size="sm"
-                    className="h-8 min-w-[120px] rounded-lg px-4"
-                    disabled={isPending || !phone.trim()}
-                  >
-                    {isPending ? <Loader2 className="animate-spin" /> : 'Link Orders'}
-                  </InputGroupButton>
-                </InputGroupAddon>
-              </InputGroup>
-              <FieldError>{submitError}</FieldError>
-            </Field>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+          <FieldError id="link-orders-error">{submitError}</FieldError>
+        </Field>
+      </form>
+    </section>
   );
 }

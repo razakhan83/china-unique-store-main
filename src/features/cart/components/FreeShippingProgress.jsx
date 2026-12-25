@@ -13,10 +13,10 @@ export default function FreeShippingProgress({ subtotal = 0, threshold = 0, item
   const progress = unlocked ? 1 : Math.max(0, Math.min(1, subtotal / target));
 
   return (
-    <div className="space-y-2">
-      <p className="text-[13px] text-muted-foreground" aria-live="polite">
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-muted-foreground" aria-live="polite">
         {unlocked ? (
-          <span className="font-semibold text-foreground">Your order ships free.</span>
+          <span className="font-semibold text-primary">Your order ships free.</span>
         ) : (
           <>
             Add <span className="font-semibold text-foreground tabular-nums">{formatPrice(target - subtotal)}</span> more for free delivery.
@@ -29,7 +29,7 @@ export default function FreeShippingProgress({ subtotal = 0, threshold = 0, item
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
-        className="h-1 overflow-hidden rounded-full bg-border"
+        className="h-2 overflow-hidden rounded-full bg-primary-soft"
       >
         <div
           className="h-full origin-left rounded-full bg-primary transition-transform duration-300"

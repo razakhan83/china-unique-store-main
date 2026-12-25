@@ -1,9 +1,9 @@
 'use client';
 
 import { scrollBehavior } from '@/lib/motion';
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Loader2, Search, Tag, X } from "lucide-react";
+import { X } from "lucide-react";
 
 import {
   Breadcrumb,
@@ -13,37 +13,27 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { Spinner } from "@/components/ui/spinner";
 import { useProductsNavigationFeedback } from "@/features/product/components/ProductsNavigationFeedback";
 import { useIntentPrefetch } from "@/hooks/useIntentPrefetch";
 import { cn } from "@/lib/utils";
 
-const categoryPillClassName =
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border transition-[color,background-color,border-color,box-shadow,transform] outline-none active:scale-[0.97] h-8 px-3 text-xs md:h-[40px] md:px-5 md:text-sm font-semibold";
-
-function getCategoryPillClassName(isActive) {
-  if (isActive) {
-      return cn(
-      categoryPillClassName,
-      "border-primary bg-primary text-primary-foreground shadow-sm hover:bg-primary/92"
-    );
-  }
-
-  return cn(
-    categoryPillClassName,
-    "border-border/70 bg-card text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:border-border hover:bg-muted/70"
-  );
-}
+// 36px like the other toolbar controls, with a 44px tap area on phones.
+const chipClassName =
+  "relative cursor-pointer rounded-full after:absolute after:-inset-1 after:content-[''] md:after:hidden";
 
 function buildTitle(activeCategory, categories, searchTerm, price = "all") {
   if (price === "under300" || price === "under-300" || price === "dollar-store" || price === "dollar") {
-    return "Dollar Store (Under Rs 300)";
+    return "Dollar store (under Rs 300)";
   }
-  if (activeCategory === "new-arrivals") return "New Arrivals";
+  if (activeCategory === "new-arrivals") return "New arrivals";
   if (activeCategory && activeCategory !== "all") {
     return categories.find((category) => category.id === activeCategory || category.slug === activeCategory || category._id === activeCategory)?.label || "Products";
   }
-  if (searchTerm) return "Search Results";
-  return "All Products";
+  if (searchTerm) return "Search results";
+  return "All products";
 }
 
 function buildCategoryHref(categoryId, searchTerm, sort) {
@@ -72,50 +62,13 @@ export default function ProductsPageHeaderClient({
   const intentProps = useIntentPrefetch();
   const categoryNavRef = useRef(null);
   const { pendingCategoryId, startCategoryTransition } = useProductsNavigationFeedback();
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(false);
   const categoryButtons = [
-    { id: "all", label: "All Items", icon: Search },
+    { id: "all", label: "All items" },
     ...categories
-      .filter(c => c.id !== 'special-offers' && c.id !== 'new-arrivals' && c.slug !== 'special-offers' && c.slug !== 'new-arrivals' && c.id !== 'featured' && c.id !== 'best-sellers')
-      .map(c => ({ ...c, icon: Tag })),
+      .filter(c => c.id !== 'special-offers' && c.id !== 'new-arrivals' && c.slug !== 'special-offers' && c.slug !== 'new-arrivals' && c.id !== 'featured' && c.id !== 'best-sellers'),
   ];
   const effectiveActiveCategory = pendingCategoryId ?? activeCategory;
   const pageTitle = buildTitle(activeCategory, categories, searchTerm, price);
-
-  useEffect(() => {
-    const nav = categoryNavRef.current;
-    if (!nav) return;
-
-    let rAF = null;
-
-    const updateScrollState = () => {
-      if (rAF !== null) return;
-
-      rAF = window.requestAnimationFrame(() => {
-        rAF = null;
-        if (!categoryNavRef.current) return;
-        const el = categoryNavRef.current;
-        const maxScrollLeft = el.scrollWidth - el.clientWidth;
-        const nextCanPrev = el.scrollLeft > 4;
-        const nextCanNext = maxScrollLeft - el.scrollLeft > 4;
-
-        setCanScrollPrev((prev) => (prev !== nextCanPrev ? nextCanPrev : prev));
-        setCanScrollNext((prev) => (prev !== nextCanNext ? nextCanNext : prev));
-      });
-    };
-
-    updateScrollState();
-
-    nav.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", updateScrollState, { passive: true });
-
-    return () => {
-      nav.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", updateScrollState);
-      if (rAF !== null) window.cancelAnimationFrame(rAF);
-    };
-  }, [categoryButtons.length]);
 
   useEffect(() => {
     const nav = categoryNavRef.current;
@@ -148,47 +101,14 @@ export default function ProductsPageHeaderClient({
     });
   }
 
-  function scrollCategories(direction) {
-    const nav = categoryNavRef.current;
-    if (!nav) return;
-
-    nav.scrollBy({
-      left: direction === "left" ? -240 : 240,
-      behavior: scrollBehavior(),
-    });
-  }
-
   return (
     <div>
       <div
-        className="products-page-bar fixed inset-x-0 top-[56px] z-30 translate-y-0 border-b border-border/50 bg-background/95 transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-[56px] md:hidden"
+        className="products-page-bar fixed inset-x-0 top-[calc(56px+var(--announcement-height))] z-30 translate-y-0 border-b border-border bg-background transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-[calc(56px+var(--announcement-height))] md:hidden"
       >
-        <div className="relative mx-auto w-full max-w-[1600px] px-4 sm:px-6 md:px-8 lg:px-10 xl:px-14">
-          <div className="pointer-events-none absolute inset-y-0 left-4 z-10 hidden items-center md:flex">
-            <button
-              type="button"
-              aria-label="Scroll categories left"
-              onClick={() => scrollCategories("left")}
-              disabled={!canScrollPrev}
-              className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-background/92 text-muted-foreground transition-[color,background-color,border-color,opacity] hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-0"
-            >
-              <ChevronLeft className="size-3.5" />
-            </button>
-          </div>
-          <div className="pointer-events-none absolute inset-y-0 right-4 z-10 hidden items-center md:flex">
-            <button
-              type="button"
-              aria-label="Scroll categories right"
-              onClick={() => scrollCategories("right")}
-              disabled={!canScrollNext}
-              className="pointer-events-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-background/92 text-muted-foreground transition-[color,background-color,border-color,opacity] hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-0"
-            >
-              <ChevronRight className="size-3.5" />
-            </button>
-          </div>
           <div
             ref={categoryNavRef}
-            className="relative flex gap-1.5 overflow-x-auto py-3 hide-scrollbar md:px-8"
+            className="relative flex gap-2 overflow-x-auto px-4 py-2.5 hide-scrollbar"
           >
             {categoryButtons.map((category) => {
               const isActive = effectiveActiveCategory === category.id;
@@ -204,25 +124,24 @@ export default function ProductsPageHeaderClient({
                   {...intentProps(href)}
                   onClick={(event) => handleCategoryClick(category.id, href, event)}
                   className={cn(
-                    getCategoryPillClassName(isActive),
-                    "shrink-0 select-none",
-                    !isActive && "active:border-border active:bg-muted/80"
+                    buttonVariants({ variant: isActive ? "soft" : "outline", size: "sm" }),
+                    chipClassName,
+                    isActive && "border-primary/30"
                   )}
                 >
                   {isLoading ? (
-                    <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                    <Spinner />
                   ) : null}
                   {category.label}
                 </button>
               );
             })}
           </div>
-        </div>
       </div>
 
-      <div className="h-[70px] md:hidden" aria-hidden="true" />
+      <div className="h-14 md:hidden" aria-hidden="true" />
 
-      <div className="mx-auto w-full max-w-[1600px] mb-2 px-4 sm:px-6 md:px-8 lg:px-10 xl:px-14 pt-3 md:pt-1">
+      <div className="store-container pt-4 md:pt-6">
         <Breadcrumb className="products-page-meta mb-2">
           <BreadcrumbList>
             <BreadcrumbItem>
@@ -234,17 +153,15 @@ export default function ProductsPageHeaderClient({
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
-        <h1 className="text-2xl md:text-3xl products-page-heading font-bold tracking-tight text-foreground [text-wrap:balance]">
+        <h1 className="products-page-heading type-page text-foreground">
           {pageTitle}
         </h1>
 
         {searchTerm ? (
-          <div className="mt-3 inline-flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-1.5 text-xs sm:text-sm text-foreground">
-            <span>
-              Search active: <strong className="font-bold text-primary">&ldquo;{searchTerm}&rdquo;</strong>
-            </span>
-            <button
-              type="button"
+          <div className="mt-3 flex">
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => {
                 const params = new URLSearchParams();
                 if (activeCategory && activeCategory !== "all") {
@@ -256,12 +173,12 @@ export default function ProductsPageHeaderClient({
                 const qs = params.toString();
                 router.push(qs ? `/products?${qs}` : "/products");
               }}
-              className="inline-flex items-center gap-1 rounded-md bg-muted hover:bg-muted/80 px-2 py-0.5 text-xs font-semibold text-foreground transition-colors cursor-pointer"
-              title="Clear search"
+              className={cn(chipClassName, "min-w-0 max-w-full shrink")}
+              aria-label={`Clear search for ${searchTerm}`}
             >
-              <span>Clear</span>
-              <X className="size-3.5" />
-            </button>
+              <span className="truncate">Search: &ldquo;{searchTerm}&rdquo;</span>
+              <X data-icon="inline-end" aria-hidden />
+            </Button>
           </div>
         ) : null}
       </div>

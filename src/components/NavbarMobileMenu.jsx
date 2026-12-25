@@ -7,7 +7,7 @@ import { useCartActions, useCartUi } from '@/features/cart/providers/CartContext
 import { cn } from '@/lib/utils';
 
 /** Prepare the sheet in advance, mounting its contents only while in use. */
-export default function NavbarMobileMenu({ hasAnnouncementBar, ...menuProps }) {
+export default function NavbarMobileMenu(menuProps) {
   const { activeCategory, isSidebarOpen } = useCartUi();
   const { setIsSidebarOpen } = useCartActions();
 
@@ -20,9 +20,9 @@ export default function NavbarMobileMenu({ hasAnnouncementBar, ...menuProps }) {
         side="left"
         showCloseButton={false}
         className={cn(
-          'w-[85vw] max-w-sm border-r border-sidebar-border bg-sidebar p-0 text-sidebar-foreground sm:w-[22rem] md:w-[min(76vw,22rem)] flex flex-col h-full max-h-[100dvh] overflow-hidden',
+          'flex h-full max-h-[100dvh] max-w-sm flex-col overflow-hidden data-[side=left]:w-[85vw] data-[side=left]:border-r-0 bg-card p-0 text-foreground',
           quickSheetClass,
-          hasAnnouncementBar ? 'pt-[96px]' : 'pt-[64px]',
+          'pt-[calc(56px+var(--announcement-height))]',
         )}
       >
         <MobileMenuContent {...menuProps} activeCategory={activeCategory} setIsSidebarOpen={setIsSidebarOpen} />

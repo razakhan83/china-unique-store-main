@@ -1,6 +1,7 @@
 'use client';
 
 import { withKeys } from '@/lib/withKeys';
+import { Button } from '@/components/ui/button';
 import SliderDots from '@/components/SliderDots';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -46,7 +47,7 @@ function SlideFrame({ href, isActive, children }) {
       prefetch={false}
       tabIndex={isActive ? 0 : -1}
       aria-hidden={!isActive}
-      className="block h-full w-full cursor-pointer group"
+      className="group block h-full w-full cursor-pointer focus-visible:-outline-offset-4"
     >
       {children}
     </Link>
@@ -172,9 +173,17 @@ export default function HeroSlider({ slides = [], storeName }) {
     else goToPrevSlide();
   }
 
+  function handleKeyDown(event) {
+    if (resolvedSlides.length < 2) return;
+    if (event.key === 'ArrowRight') goToNextSlide();
+    else if (event.key === 'ArrowLeft') goToPrevSlide();
+  }
+
   const containerRef = useRef(null);
 
   const advanceHero = useCallback(() => {
+    if (containerRef.current?.querySelector(':focus-visible')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setActiveIndex((current) => (current + 1) % resolvedSlides.length);
   }, [resolvedSlides.length]);
 
@@ -193,13 +202,15 @@ export default function HeroSlider({ slides = [], storeName }) {
     <section
       ref={containerRef}
       data-testid="hero-main-slider"
-      className="relative w-full overflow-hidden bg-muted/40"
+      className="relative w-full overflow-hidden bg-muted"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      onKeyDown={handleKeyDown}
+      aria-roledescription="carousel"
       aria-label="Featured Promotions"
     >
       <span className="sr-only">{storeName || SITE_NAME} — Featured Promotions</span>
-      <div className="relative h-[54vh] min-h-[320px] w-full overflow-hidden bg-muted/40 md:h-[460px] lg:h-[560px]">
+      <div className="relative h-[54vh] min-h-[320px] w-full overflow-hidden bg-muted md:h-[460px] lg:h-[560px]">
         {withKeys(resolvedSlides, (slide) => slide.id || slide.images.mobileSrc).map(({ item: slide, key }, index) => {
           const isActive = safeActiveIndex === index;
           return (
@@ -207,6 +218,8 @@ export default function HeroSlider({ slides = [], storeName }) {
               key={key}
               className={`hero-fade-slide ${isActive ? 'is-active' : ''}`}
               aria-hidden={!isActive}
+              // The outgoing slide stays solid underneath, so the background never shows through the fade.
+              style={isActive ? undefined : { transition: 'opacity 0s 450ms' }}
             >
               <SlideFrame href={slide.link} isActive={isActive}>
                 <div className="relative h-full w-full">
@@ -223,33 +236,38 @@ export default function HeroSlider({ slides = [], storeName }) {
         {/* Prev/Next arrows — desktop only */}
         {resolvedSlides.length > 1 ? (
           <div className="pointer-events-none absolute inset-y-0 left-0 right-0 z-10 hidden items-center justify-between px-4 md:flex lg:px-6">
-            <button
-              type="button"
+            <Button
+              variant="inverse"
+              size="icon"
               onClick={goToPrevSlide}
-              className="hero-slider-control pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white transition hover:bg-black/45 cursor-pointer"
+              className="hero-slider-control pointer-events-auto rounded-full"
               aria-label="Previous slide"
             >
-              <ChevronLeft className="size-5" />
-            </button>
-            <button
-              type="button"
+              <ChevronLeft aria-hidden="true" className="size-5" />
+            </Button>
+            <Button
+              variant="inverse"
+              size="icon"
               onClick={goToNextSlide}
-              className="hero-slider-control pointer-events-auto flex size-11 items-center justify-center rounded-full border border-white/30 bg-black/25 text-white transition hover:bg-black/45 cursor-pointer"
+              className="hero-slider-control pointer-events-auto rounded-full"
               aria-label="Next slide"
             >
-              <ChevronRight className="size-5" />
-            </button>
+              <ChevronRight aria-hidden="true" className="size-5" />
+            </Button>
           </div>
         ) : null}
 
         {/* Dot indicators */}
-        <SliderDots
-          count={resolvedSlides.length}
-          index={safeActiveIndex}
-          onSelect={goToSlide}
-          tone="light"
-          className="absolute inset-x-0 bottom-2 z-10"
-        />
+        {resolvedSlides.length > 1 ? (
+          <div className="absolute inset-x-0 bottom-3 z-10 mx-auto flex w-fit items-center rounded-full bg-foreground/60 px-1.5">
+            <SliderDots
+              count={resolvedSlides.length}
+              index={safeActiveIndex}
+              onSelect={goToSlide}
+              tone="light"
+            />
+          </div>
+        ) : null}
       </div>
     </section>
   );

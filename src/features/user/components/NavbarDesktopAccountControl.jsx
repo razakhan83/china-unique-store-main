@@ -4,16 +4,17 @@ import { useTransition } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { User } from 'lucide-react';
+import { UserRound } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 const NavbarAccountMenu = dynamic(() => import('@/features/user/components/NavbarAccountMenu'), {
   ssr: false,
   loading: () => (
-    <span className="hidden size-10 items-center justify-center md:flex">
-      <User strokeWidth={1.5} className="size-[1.45rem]" />
+    <span className="hidden size-11 items-center justify-center md:flex">
+      <UserRound className="size-6" />
     </span>
   ),
 });
@@ -32,19 +33,16 @@ export default function NavbarDesktopAccountControl({ navActionButtonClass = '' 
   if (session) return <NavbarAccountMenu session={session} />;
 
   return (
-    <div className="hidden md:block">
-      <Button
-        variant="ghost"
-        size="icon-lg"
-        disabled={isLeaving}
-        onClick={openSignIn}
-        className={`nav-profile-button overflow-hidden ${navActionButtonClass}`}
-        title="Account"
-      >
-        <span className="relative flex size-6 items-center justify-center">
-          {isLeaving ? <Spinner className="size-5" /> : <User strokeWidth={1.5} className="size-[1.45rem]" />}
-        </span>
-      </Button>
-    </div>
+    <Button
+      variant="ghost"
+      size="icon"
+      disabled={isLeaving}
+      onClick={openSignIn}
+      className={cn('nav-profile-button', navActionButtonClass, 'hidden md:inline-flex')}
+      aria-label="Account"
+      title="Account"
+    >
+      {isLeaving ? <Spinner className="size-5" /> : <UserRound className="size-6" />}
+    </Button>
   );
 }

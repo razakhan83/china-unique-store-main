@@ -1,3 +1,21 @@
+// How many products are visible at each width. Keep in step with the basis classes in HomeProductSlider.
+const ARROW_RANGES = [
+  ['48rem <= width < 64rem', 3],
+  ['64rem <= width < 80rem', 4],
+  ['width >= 80rem', 5],
+];
+
+/** Arrows, and room for them in the header, only when there are more products than fit. */
+function arrowsCss(range, visible) {
+  const track = `.track:has(> :nth-child(${visible + 1}))`;
+  return `
+  @media (${range}) {
+    ${track}::scroll-button(left) { content: "‹" / "Previous products"; }
+    ${track}::scroll-button(right) { content: "›" / "Next products"; }
+    div:has(+ .track > :nth-child(${visible + 1})) { padding-right: 5.5rem; }
+  }`;
+}
+
 /**
  * Styles for the home product rows. The home page puts them straight into its HTML, so they
  * never hold up the first paint as a separate request. They are kept as text because older
@@ -32,18 +50,10 @@ export const HOME_PRODUCT_SLIDER_CSS = `
 
 @supports selector(::scroll-button(right)) and selector(::scroll-marker:target-current) and (scroll-marker-group: after) {
   @scope (.home-product-section) {
-  /* Only generate markers for distinct, reachable card positions. */
+  /* Phones swipe and get dots, one per reachable position. Wider screens get arrows instead. */
   @media (width < 48rem) {
     .track:has(> :nth-child(3)) { scroll-marker-group: after; }
     .track > :nth-last-child(n+2)::scroll-marker { content: attr(data-marker); }
-  }
-  @media (48rem <= width < 80rem) {
-    .track:has(> :nth-child(4)) { scroll-marker-group: after; }
-    .track > :nth-last-child(n+3)::scroll-marker { content: attr(data-marker); }
-  }
-  @media (width >= 80rem) {
-    .track:has(> :nth-child(5)) { scroll-marker-group: after; }
-    .track > :nth-last-child(n+4)::scroll-marker { content: attr(data-marker); }
   }
 
   .track::scroll-marker-group {
@@ -52,8 +62,7 @@ export const HOME_PRODUCT_SLIDER_CSS = `
     justify-content: safe center;
     overflow-x: auto;
     scrollbar-width: none;
-    margin-top: 1rem;
-    position: relative;
+    margin-top: 0.75rem;
   }
 
   .track > div::scroll-marker {
@@ -65,47 +74,39 @@ export const HOME_PRODUCT_SLIDER_CSS = `
     text-indent: 100%;
     white-space: nowrap;
     cursor: pointer;
-    background: radial-gradient(circle, currentColor 3px, transparent 3.5px);
+    /* The fill keeps the pattern of a tinted row from running through the dots. */
+    background: radial-gradient(circle, currentColor 3px, transparent 3.5px) var(--dots-background, transparent);
     color: color-mix(in srgb, var(--color-foreground) 25%, transparent);
   }
 
   .track > div::scroll-marker:target-current {
-    background: radial-gradient(circle, currentColor 4px, transparent 4.5px);
+    background-image: radial-gradient(circle, currentColor 4px, transparent 4.5px);
     color: var(--color-primary);
   }
 
   .track > div::scroll-marker:focus-visible { outline-offset: -2px; }
 
   @media (width >= 48rem) {
-    .track:has(> :nth-child(4))::scroll-button(*) {
+    .track::scroll-button(*) {
       position: absolute;
       top: 0;
       width: 2.25rem;
       height: 2.25rem;
       border-radius: 50%;
       background: var(--color-background);
-      color: var(--color-primary);
-      border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+      color: var(--color-foreground);
+      border: 1px solid var(--color-border);
       font: 1.5rem/1 Arial, sans-serif;
       cursor: pointer;
+      transition: background-color 150ms, opacity 150ms;
     }
-    .track:has(> :nth-child(4))::scroll-button(left) {
-      right: 2.75rem;
-      content: "‹" / "Previous products";
-    }
-    .track:has(> :nth-child(4))::scroll-button(right) {
-      right: 0;
-      content: "›" / "Next products";
-    }
-    .track::scroll-button(*):disabled { opacity: 0.4; cursor: default; }
-    .track::scroll-button(*):enabled:hover { background: var(--color-primary); color: var(--color-primary-foreground); }
+    .track::scroll-button(left) { right: 2.75rem; }
+    .track::scroll-button(right) { right: 0; }
+    .track::scroll-button(*):disabled { opacity: 0.5; cursor: default; }
+    .track::scroll-button(*):enabled:hover { background: var(--color-muted); }
     .track::scroll-button(*):focus-visible { outline-offset: 3px; }
-    .track:has(> :nth-child(4)) { margin-top: -1.125rem; }
-    div:has(+ .track) { padding-right: 5.5rem; }
   }
-  @media (width >= 80rem) {
-    .track:not(:has(> :nth-child(5)))::scroll-button(*) { content: none; }
-  }
+${ARROW_RANGES.map(([range, visible]) => arrowsCss(range, visible)).join('')}
   }
 }
 `;

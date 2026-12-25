@@ -2,19 +2,18 @@
 
 import { withKeys } from '@/lib/withKeys';
 import Image from "next/image";
-import { ArrowRight, Search, TrendingUp, LayoutGrid, X } from "lucide-react";
+import { ArrowRight, Search, X } from "lucide-react";
 
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
-  InputGroupText,
 } from "@/components/ui/input-group";
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from "@/lib/cloudinaryImage";
 import { getProductCategoryNames } from "@/features/product/product-categories";
-import { cn } from "@/lib/utils";
 import { getPrimaryProductImage } from "@/features/product/product-images";
+import { formatPrice, getSellingPrice } from "@/features/product/product-pricing";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 
@@ -40,13 +39,9 @@ export default function SearchField({
   return (
     <div className="relative w-full">
       <form onSubmit={onSubmit} className="flex w-full items-center">
-        <InputGroup
-          className="min-h-12 rounded-xl border border-muted-foreground/20 bg-muted/40 transition hover:bg-muted/60 hover:border-muted-foreground/30 focus-within:bg-background focus-within:border-primary/40 focus-within:shadow-[0_0_0_1px_rgba(1,83,71,0.2)]"
-        >
-          <InputGroupAddon align="inline-start" className="pl-4 text-primary/75">
-            <InputGroupText>
-              <Search className="size-4" />
-            </InputGroupText>
+        <InputGroup className="hover:border-field-strong">
+          <InputGroupAddon align="inline-start" className="pl-3.5">
+            <Search />
           </InputGroupAddon>
           <InputGroupInput
             type="text"
@@ -60,29 +55,17 @@ export default function SearchField({
               }
             }}
             aria-label={placeholder}
-            className={cn(
-              "h-12 min-w-0 border-0 bg-transparent pl-11 pr-10 text-sm text-foreground shadow-none outline-none ring-0 transition-none placeholder:text-muted-foreground/80",
-              "hover:border-0 hover:bg-transparent hover:shadow-none",
-              "focus-visible:border-0 focus-visible:bg-transparent focus-visible:shadow-none focus-visible:ring-0",
-              "aria-invalid:border-0 aria-invalid:bg-transparent aria-invalid:shadow-none aria-invalid:ring-0",
-              "md:text-[0.95rem]"
-            )}
+            // The field's own white would cover the outline of the group.
+            className="h-full focus-visible:bg-transparent"
             placeholder={placeholder}
           />
-          <InputGroupAddon align="inline-end" className="gap-1.5 pr-2">
-            {value ? (
-              <InputGroupButton
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                onClick={onClear}
-                aria-label="Clear search"
-                className="rounded-xl text-muted-foreground hover:bg-muted mr-1.5"
-              >
+          {value ? (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="icon-sm" onClick={onClear} aria-label="Clear search">
                 <X />
               </InputGroupButton>
-            ) : null}
-          </InputGroupAddon>
+            </InputGroupAddon>
+          ) : null}
         </InputGroup>
         <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">
           Search
@@ -90,24 +73,20 @@ export default function SearchField({
       </form>
 
       {showDiscovery ? (
-        <div
-          className="w-full overflow-hidden absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg"
-        >
+        <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-xl bg-popover shadow-lg ring-1 ring-foreground/10">
           <div className="flex flex-col gap-4 p-4">
             {categories.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-foreground/80">
-                  <LayoutGrid className="size-4 text-primary" />
-                  <p className="text-xs font-semibold uppercase tracking-wider">Popular categories</p>
-                </div>
+                <p className="text-sm font-semibold">Popular categories</p>
                 <div className="flex flex-wrap gap-2">
                   {categories.map((category) => (
                     <Button
                       key={category.id || category.slug || category.label}
                       type="button"
-                      variant="outline"
+                      variant="soft"
+                      size="sm"
                       onClick={() => onSelectCategory(category)}
-                      className="h-auto rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+                      className="rounded-full font-medium"
                     >
                       {category.label || category.name}
                     </Button>
@@ -118,20 +97,17 @@ export default function SearchField({
 
             {trending.length > 0 ? (
               <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2 text-foreground/80">
-                  <TrendingUp className="size-4 text-primary" />
-                  <p className="text-xs font-semibold uppercase tracking-wider">Trending products</p>
-                </div>
-                <ul className="divide-y divide-border/70 rounded-lg border border-border/50 overflow-hidden">
+                <p className="text-sm font-semibold">Trending products</p>
+                <ul className="-mx-2">
                   {withKeys(trending, (product) => product._id || product.id).map(({ item: product, key }) => (
                     <li key={key}>
                       <Button
                         type="button"
                         variant="ghost"
                         onClick={() => onSelectProduct(product)}
-                        className="flex w-full h-auto items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted rounded-none font-normal"
+                        className="w-full min-w-0 justify-between gap-3 px-2 font-normal"
                       >
-                        <span className="truncate text-sm font-medium">{product.Name || product.name}</span>
+                        <span className="truncate">{product.Name || product.name}</span>
                         <ArrowRight className="size-4 text-muted-foreground" />
                       </Button>
                     </li>
@@ -144,22 +120,22 @@ export default function SearchField({
       ) : null}
 
       {showResults ? (
-        <div className="w-full overflow-hidden absolute top-full z-40 mt-3 rounded-xl border border-border/80 bg-popover/98 shadow-lg">
+        <div className="absolute inset-x-0 top-full z-40 mt-2 overflow-hidden rounded-xl bg-popover shadow-lg ring-1 ring-foreground/10">
           {isLoading ? (
-            <ul className="divide-y divide-border/70">
+            <ul className="p-1.5">
               {[1, 2, 3, 4].map((i) => (
-                <li key={i} className="flex w-full items-center gap-3 px-4 py-3">
-                  <Skeleton className="size-12 rounded-xl shrink-0" />
+                <li key={i} className="flex w-full items-center gap-3 px-2.5 py-2">
+                  <Skeleton className="size-12 rounded-lg shrink-0" />
                   <div className="min-w-0 flex-1 flex flex-col gap-2">
                     <Skeleton className="h-4 w-2/3" />
                     <Skeleton className="h-3 w-1/3" />
                   </div>
-                  <Skeleton className="size-4 rounded-full shrink-0" />
+                  <Skeleton className="h-4 w-14 shrink-0" />
                 </li>
               ))}
             </ul>
           ) : products.length ? (
-            <ul className="divide-y divide-border/70">
+            <ul className="p-1.5">
               {withKeys(products, (product) => product._id || product.id).map(({ item: product, key }) => {
                 const primaryImage = getPrimaryProductImage(product);
                 const primaryImageSrc = primaryImage?.url
@@ -172,13 +148,13 @@ export default function SearchField({
                     type="button"
                     variant="ghost"
                     onClick={() => onSelectProduct(product)}
-                    className="flex w-full h-auto items-center gap-3 px-4 py-3 text-left transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-muted rounded-none font-normal"
+                    className="h-auto w-full min-w-0 gap-3 px-2.5 py-2 text-left font-normal"
                   >
-                    <div className="relative size-12 overflow-hidden rounded-xl border border-border/80 bg-muted shadow-[inset_0_0_0_1px_rgba(255,255,255,0.18)]">
+                    <div className="relative size-12 shrink-0 overflow-hidden rounded-lg bg-muted">
                       {primaryImageSrc ? (
                         <Image
                           src={primaryImageSrc}
-                          alt={product.Name || product.name || "product"}
+                          alt=""
                           fill
                           sizes="48px"
                           className="object-cover"
@@ -191,23 +167,32 @@ export default function SearchField({
                         {getProductCategoryNames(product).join(", ") || "Uncategorized"}
                       </p>
                     </div>
-                    <ArrowRight className="size-4 text-muted-foreground" />
-                    </Button>
+                    {/* A timed deal may have just ended, so its price is left to the product page. */}
+                    {product.discountType !== "time-based" && getSellingPrice(product) > 0 ? (
+                      <span className="shrink-0 text-sm font-semibold text-foreground tabular-nums">{formatPrice(getSellingPrice(product))}</span>
+                    ) : (
+                      <ArrowRight className="size-4 text-muted-foreground" />
+                    )}
+                  </Button>
                 </li>
                 );
               })}
+              <li>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={onSubmit}
+                  className="w-full min-w-0 text-primary hover:text-primary"
+                >
+                  <span className="truncate">See all results for &ldquo;{value.trim()}&rdquo;</span>
+                  <ArrowRight data-icon="inline-end" />
+                </Button>
+              </li>
             </ul>
           ) : (
-            <div className="px-5 py-6 text-center text-sm text-muted-foreground flex flex-col items-center justify-center gap-1.5">
-              <Image
-                src="/undraw_no-data_ig65.svg"
-                alt="No products found"
-                width={80}
-                height={55}
-                className="h-12 w-auto object-contain opacity-85 select-none mb-1"
-              />
-              <span className="text-xs sm:text-sm font-medium">{`No products found for "${value.trim()}"`}</span>
-            </div>
+            <p className="px-4 py-5 text-sm text-muted-foreground" role="status">
+              {`No products found for “${value.trim()}”`}
+            </p>
           )}
         </div>
       ) : null}

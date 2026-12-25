@@ -2,9 +2,10 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLinkStatus } from 'next/link';
 
+import { buttonVariants } from '@/components/ui/button-variants';
 import {
   Pagination,
   PaginationContent,
@@ -14,6 +15,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
+import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 
 function PaginationLinkInner({ pageKey, label, onPendingChange }) {
@@ -27,13 +29,13 @@ function PaginationLinkInner({ pageKey, label, onPendingChange }) {
 
   return (
     <span className="relative grid h-full w-full place-items-center leading-none">
-      <span className={cn('transition-opacity duration-150', pending ? 'opacity-0' : 'opacity-100')}>
+      <span className={cn('inline-flex items-center gap-1 transition-opacity duration-150', pending ? 'opacity-0' : 'opacity-100')}>
         {label}
       </span>
       <span className="pointer-events-none absolute inset-0 grid place-items-center">
-        <Loader2
+        <Spinner
           className={cn(
-            'size-4 animate-spin transition-opacity duration-150',
+            'size-4 transition-opacity duration-150',
             pending ? 'opacity-100' : 'opacity-0',
           )}
         />
@@ -41,6 +43,9 @@ function PaginationLinkInner({ pageKey, label, onPendingChange }) {
     </span>
   );
 }
+
+// Previous and Next: an arrow on phones, arrow and word from there up.
+const stepClass = 'min-w-11 px-2! sm:px-3!';
 
 function PaginationAnchor({
   href,
@@ -60,13 +65,7 @@ function PaginationAnchor({
     return (
       <span
         aria-disabled="true"
-        className={cn(
-          kind === 'page'
-            ? 'inline-flex size-8 items-center justify-center rounded-lg border border-border bg-background p-0 text-sm font-medium text-muted-foreground opacity-50'
-            : 'inline-flex h-8 min-w-16 items-center justify-center rounded-lg border border-border/80 bg-muted px-2 text-sm font-semibold text-foreground/80 opacity-50',
-          'pointer-events-none text-center leading-none',
-          className,
-        )}
+        className={cn(buttonVariants({ variant: 'ghost', size: kind === 'page' ? 'icon' : 'default' }), kind !== 'page' && stepClass, 'pointer-events-none opacity-50', className)}
       >
         {content}
       </span>
@@ -79,10 +78,7 @@ function PaginationAnchor({
     return (
       <PaginationPrevious
         render={linkRender}
-        className={cn(
-          'min-w-16 border border-border/80 bg-muted px-2 text-center font-semibold text-foreground shadow-sm hover:border-primary/30 hover:bg-primary/10 hover:text-primary',
-          className,
-        )}
+        className={cn(stepClass, className)}
       >
         {content}
       </PaginationPrevious>
@@ -93,10 +89,7 @@ function PaginationAnchor({
     return (
       <PaginationNext
         render={linkRender}
-        className={cn(
-          'min-w-16 border border-border/80 bg-muted px-2 text-center font-semibold text-foreground shadow-sm hover:border-primary/30 hover:bg-primary/10 hover:text-primary',
-          className,
-        )}
+        className={cn(stepClass, className)}
       >
         {content}
       </PaginationNext>
@@ -107,7 +100,7 @@ function PaginationAnchor({
     <PaginationLink
       render={linkRender}
       isActive={active}
-      className={cn('size-8 items-center justify-center p-0 text-center leading-none tabular-nums', className)}
+      className={cn('tabular-nums', active && 'border-transparent bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary', className)}
     >
       {content}
     </PaginationLink>
@@ -137,12 +130,12 @@ export default function AppPagination({
 
   return (
     <Pagination className={className}>
-      <PaginationContent className="items-center">
+      <PaginationContent className="flex-wrap justify-center">
         <PaginationItem>
           <PaginationAnchor
             href={getHref(Math.max(1, page - 1))}
             disabled={page <= 1}
-            label="Prev"
+            label={<><ChevronLeft /><span className="max-sm:sr-only">Prev</span></>}
             kind="previous"
             pageKey={`page-${page - 1}`}
             onPendingChange={onPendingChange}
@@ -153,18 +146,23 @@ export default function AppPagination({
           if (item.type === 'ellipsis') {
             return (
               <PaginationItem key={item.key}>
-                <PaginationEllipsis />
+                <PaginationEllipsis className="max-sm:w-6" />
               </PaginationItem>
             );
           }
 
           return (
-            <PaginationItem key={item.key}>
+            <PaginationItem
+              key={item.key}
+              // A phone has no room for the pages on both sides of the current one.
+              className={cn(
+                Math.abs(item.pageNumber - page) === 1 && item.pageNumber > 2 && item.pageNumber < totalPages - 1 && 'max-sm:hidden',
+              )}
+            >
               <PaginationAnchor
                 href={getHref(item.pageNumber)}
                 active={item.pageNumber === page}
                 label={String(item.pageNumber)}
-                className="font-semibold"
                 pageKey={`page-${item.pageNumber}`}
                 onPendingChange={onPendingChange}
               />
@@ -176,7 +174,7 @@ export default function AppPagination({
           <PaginationAnchor
             href={getHref(Math.min(totalPages, page + 1))}
             disabled={page >= totalPages}
-            label="Next"
+            label={<><span className="max-sm:sr-only">Next</span><ChevronRight /></>}
             kind="next"
             pageKey={`page-${page + 1}`}
             onPendingChange={onPendingChange}

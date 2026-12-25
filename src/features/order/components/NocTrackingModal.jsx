@@ -11,11 +11,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
+import { SkeletonLines } from '@/components/ui/skeleton';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import CopyButton from '@/features/order/components/CopyButton';
-import { RotateCw, Package, MapPin } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { formatSmartTimeAgo, formatFullDateTime } from '@/lib/timeAgo';
 import { mapCourierEventForCustomer } from '@/features/order/order-status';
+import { cn } from '@/lib/utils';
 
 function formatEventDateTime(rawDate) {
   if (!rawDate) return '';
@@ -116,139 +118,89 @@ export default function NocTrackingModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-32px)] sm:w-full sm:max-w-[620px] p-0 gap-0 overflow-hidden rounded-2xl border border-border bg-card shadow-lg antialiased">
-        {/* Header - Spacious and Grand on PC, adaptive on Mobile */}
-        <div className="px-5 py-5 sm:px-8 sm:pt-7 sm:pb-5 border-b border-border/70 bg-card pr-12 sm:pr-14">
-          <DialogHeader className="p-0 text-left space-y-2.5 sm:space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <DialogTitle className="text-base sm:text-xl font-bold tracking-tight text-foreground">
-                  Shipment Tracking
-                </DialogTitle>
-                <button
-                  type="button"
-                  onClick={fetchTracking}
-                  disabled={loading}
-                  title="Refresh tracking status"
-                  className="size-7 sm:size-8 rounded-lg inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors disabled:opacity-50 cursor-pointer"
-                >
-                  <RotateCw className={`size-3.5 sm:size-4.5 ${loading ? 'animate-spin' : ''}`} />
-                  <span className="sr-only">Refresh</span>
-                </button>
+      <DialogContent className="flex max-h-[85dvh] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-xl">
+        <DialogHeader className="gap-3 border-b border-border p-5 pr-14">
+          <div className="flex items-center gap-1">
+            <DialogTitle><span className="type-title">Shipment tracking</span></DialogTitle>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={fetchTracking}
+              disabled={loading}
+              title="Refresh tracking status"
+              aria-label="Refresh tracking status"
+              className="-my-2 text-muted-foreground"
+            >
+              <RotateCw className={cn(loading && 'animate-spin')} />
+            </Button>
+          </div>
+
+          <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {orderId ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">Order</dt>
+                <dd className="font-semibold break-all">#{orderId}</dd>
               </div>
-
-              {/* Admin vs Customer View Toggle (Only for Admin) */}
-              {isAdmin && (
-                <div className="inline-flex items-center rounded-lg bg-muted p-1 text-xs border border-border">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('admin')}
-                    className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-                      viewMode === 'admin'
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Raw NOC (Admin)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('customer')}
-                    className={`px-2.5 py-1 rounded-md font-medium transition cursor-pointer ${
-                      viewMode === 'customer'
-                        ? 'bg-background text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    Customer View
-                  </button>
-                </div>
-              )}
+            ) : null}
+            <div>
+              <dt className="text-xs text-muted-foreground">Courier</dt>
+              <dd className="font-semibold">{effectiveCourier}</dd>
             </div>
-
-            {/* Clean, Spacious Metadata Row on PC */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm pt-0.5 sm:pt-1">
-              {orderId ? (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-muted-foreground font-medium">Order:</span>
-                  <span className="font-semibold text-foreground tracking-tight sm:text-sm">#{orderId}</span>
-                </div>
-              ) : null}
-
-              {orderId ? <span className="text-muted-foreground/30">•</span> : null}
-
-              {/* Courier Partner Badge */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-muted-foreground font-medium">Courier:</span>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-semibold bg-muted text-foreground border border-border/70">
-                  {effectiveCourier}
-                </span>
+            {effectiveTrackingNo ? (
+              <div>
+                <dt className="text-xs text-muted-foreground">Tracking number</dt>
+                <dd className="flex items-center gap-1 font-semibold tabular-nums">
+                  <span className="break-all select-all">{effectiveTrackingNo}</span>
+                  <CopyButton text={effectiveTrackingNo} className="-my-3" />
+                </dd>
               </div>
+            ) : null}
+          </dl>
 
-              {effectiveTrackingNo ? (
-                <>
-                  <span className="text-muted-foreground/30">•</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground font-medium">Tracking #:</span>
-                    <div className="inline-flex items-center gap-2 bg-muted/60 hover:bg-muted/80 transition-colors px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-md border border-border/70 font-mono font-bold text-foreground">
-                      <span className="select-all text-xs sm:text-sm tracking-tight">{effectiveTrackingNo}</span>
-                      <CopyButton
-                        text={effectiveTrackingNo}
-                        className="size-5 rounded text-muted-foreground hover:text-foreground hover:bg-muted p-0.5 inline-flex items-center justify-center cursor-pointer"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : null}
-            </div>
-          </DialogHeader>
-        </div>
+          {/* Exact courier wording or what the customer sees (admin only) */}
+          {isAdmin ? (
+            <ToggleGroup
+              aria-label="Tracking view"
+              variant="outline"
+              spacing={2}
+              value={[viewMode]}
+              onValueChange={([mode]) => mode && setViewMode(mode)}
+            >
+              <ToggleGroupItem value="admin" className="px-3">Raw NOC (Admin)</ToggleGroupItem>
+              <ToggleGroupItem value="customer" className="px-3">Customer View</ToggleGroupItem>
+            </ToggleGroup>
+          ) : null}
+        </DialogHeader>
 
-        {/* Content Body / Timeline - Roomy, Large, and Easy to Read on PC */}
-        <div className="px-5 py-5 sm:px-8 sm:py-7 max-h-[64vh] overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5">
           {loading ? (
-            /* Modern Timeline Skeleton Loader */
-            <div className="relative pl-7 sm:pl-8 py-2 flex flex-col gap-6 sm:gap-7 before:absolute before:left-[8px] sm:before:left-[10px] before:top-3 before:bottom-3 before:w-px before:bg-border/60">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="relative flex items-start gap-3 sm:gap-4">
-                  {/* Node Skeleton Dot */}
-                  <div className="absolute -left-7 sm:-left-8 top-1 size-4 rounded-full border-2 border-muted bg-muted animate-pulse" />
-                  {/* Content Skeleton */}
-                  <div className="min-w-0 flex-1 flex flex-col gap-2">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4">
-                      <Skeleton className={`h-4.5 ${i === 1 ? 'w-36' : i === 2 ? 'w-48' : i === 3 ? 'w-32' : 'w-40'} rounded-md`} />
-                      <Skeleton className="h-4 w-28 sm:w-36 rounded-md" />
-                    </div>
-                    {i === 1 && <Skeleton className="h-3.5 w-44 rounded-md opacity-60" />}
+            <div role="status" aria-label="Loading tracking" className="flex flex-col">
+              {['9rem', '12rem', '8rem', '10rem'].map((width) => (
+                <div key={width} className="flex gap-3 pb-6">
+                  <span className="mt-1 size-3 shrink-0 rounded-full bg-border" />
+                  <div className="min-w-0 flex-1">
+                    <SkeletonLines className="text-sm" widths={[width]} />
+                    <SkeletonLines className="text-xs" widths={['11rem']} />
                   </div>
                 </div>
               ))}
             </div>
           ) : events.length === 0 ? (
-            <div className="py-12 px-4 flex flex-col items-center text-center">
-              <div className="size-14 rounded-full bg-muted flex items-center justify-center text-muted-foreground mb-3">
-                <Package className="size-7" />
-              </div>
-              <p className="text-base font-semibold text-foreground">
-                {error || 'No tracking history yet'}
-              </p>
-              <p className="text-xs sm:text-sm text-muted-foreground mt-1.5 max-w-sm leading-relaxed">
+            <div className="py-4">
+              <p className="text-base font-semibold">{error || 'No tracking history yet'}</p>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Parcel is booked with {effectiveCourier}. Checkpoints will update automatically once scanned at the courier hub.
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={fetchTracking}
-                className="mt-4 h-9 px-4 text-xs sm:text-sm font-medium rounded-lg"
-              >
+              <Button variant="outline" onClick={fetchTracking} className="mt-4">
                 Check again
               </Button>
             </div>
           ) : (
-            <div className="relative pl-7 sm:pl-8 py-2 flex flex-col gap-6 sm:gap-7 before:absolute before:left-[8px] sm:before:left-[10px] before:top-3 before:bottom-3 before:w-px before:bg-border/80">
+            <ol>
               {withKeys(events, (event) => `${event.dateTime}-${event.status}`).map(({ item: event, key }, idx) => {
                 const isLatest = idx === 0;
-                
+
                 // Admin gets exact raw NOC status & remarks; Customer gets clear friendly title & description
                 let title = '';
                 let subtitle = '';
@@ -263,75 +215,36 @@ export default function NocTrackingModal({
                 }
 
                 const displayDate = formatEventDateTime(event.dateTime);
-                const isDeliveredStep = title.toLowerCase().includes('delivered');
+                const lowerTitle = title.toLowerCase();
+                let latestDot = 'bg-info';
+                if (lowerTitle.includes('return')) latestDot = 'bg-destructive';
+                else if (lowerTitle.includes('delivered')) latestDot = 'bg-success';
 
                 return (
-                  <div key={key} className="relative flex items-start gap-3 sm:gap-4">
-                    {/* Node Dot */}
-                    <div
-                      className={`absolute -left-7 sm:-left-8 top-1 size-4 sm:size-4.5 rounded-full border-2 flex items-center justify-center transition ${
-                        isLatest
-                          ? isDeliveredStep
-                            ? 'border-emerald-600 bg-emerald-600 ring-4 ring-emerald-500/20 text-white'
-                            : 'border-sky-600 bg-sky-600 ring-4 ring-sky-500/20 text-white'
-                          : 'border-muted-foreground/30 bg-card'
-                      }`}
-                    >
-                      {isLatest ? (
-                        <div className="size-1.5 rounded-full bg-white" />
-                      ) : (
-                        <div className="size-1 rounded-full bg-muted-foreground/40" />
-                      )}
-                    </div>
-
-                    {/* Event Detail */}
-                    <div className="min-w-0 flex-1 flex flex-col gap-1">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4">
-                        <span
-                          className={`text-[13px] sm:text-[15px] leading-snug ${
-                            isLatest ? 'text-foreground font-bold' : 'text-muted-foreground/90 font-medium'
-                          }`}
-                        >
-                          {title}
-                        </span>
-                        {displayDate ? (
-                          <div className="flex items-center gap-1.5 shrink-0 flex-wrap sm:flex-nowrap">
-                            <time className="text-[11px] sm:text-[13px] tabular-nums text-muted-foreground font-medium whitespace-nowrap">
-                              {displayDate}
-                            </time>
-                            {event.dateTime && (
-                              <span className="text-[10px] sm:text-[11px] font-semibold text-foreground bg-muted px-1.5 py-0.5 rounded border border-border">
-                                {formatSmartTimeAgo(event.dateTime)}
-                              </span>
-                            )}
-                          </div>
-                        ) : null}
-                      </div>
-
-                      {subtitle ? (
-                        <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-0.5 flex items-center gap-1.5">
-                          <MapPin className="size-3 text-muted-foreground/70 shrink-0" />
-                          <span>{subtitle}</span>
+                  <li key={key} className="group relative flex gap-3 pb-6 last:pb-0">
+                    <span aria-hidden className="absolute top-4 bottom-0 left-[5.5px] w-px bg-border group-last:hidden" />
+                    <span
+                      aria-hidden
+                      className={cn('relative mt-1 size-3 shrink-0 rounded-full', isLatest ? latestDot : 'border-2 border-field bg-card')}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className={cn('text-sm break-words', isLatest ? 'font-bold text-foreground' : 'font-medium text-muted-foreground')}>
+                        {title}
+                        {isLatest ? <span className="sr-only"> (latest update)</span> : null}
+                      </p>
+                      {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
+                      {displayDate ? (
+                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                          <time>{displayDate}</time>
+                          {event.dateTime ? ` · ${formatSmartTimeAgo(event.dateTime)}` : ''}
                         </p>
                       ) : null}
                     </div>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
           )}
-        </div>
-
-        {/* Clean Spacious Footer */}
-        <div className="px-5 py-4 sm:px-8 sm:py-4.5 bg-muted/20 border-t border-border/70 flex items-center justify-end">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onOpenChange(false)}
-            className="h-9 px-5 text-xs sm:text-sm font-medium rounded-lg shadow-2xs"
-          >
-            Close
-          </Button>
         </div>
       </DialogContent>
     </Dialog>

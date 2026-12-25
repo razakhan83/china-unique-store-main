@@ -9,25 +9,40 @@ import { cn } from '@/lib/utils';
 import { optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { SITE_NAME } from '@/lib/siteSeo';
 
-function BrandFallback({ storeName = SITE_NAME, invert = false, compact = false }) {
+function BrandFallback({ storeName = SITE_NAME, invert = false }) {
   const title = String(storeName || SITE_NAME).trim() || SITE_NAME;
   const shortName = title.replace(/\bstore\b/i, '').trim() || title;
-  const iconClass = invert ? 'bg-white/10 text-white' : 'bg-primary/10 text-primary';
+  const iconClass = invert ? 'bg-primary-deep text-white' : 'bg-primary-soft text-primary';
   const titleClass = invert ? 'text-primary-foreground' : 'text-primary';
-  const subtitleClass = invert ? 'text-primary-foreground/70' : 'text-muted-foreground';
+  const subtitleClass = invert ? 'text-primary-muted' : 'text-muted-foreground';
 
   return (
     <>
-      <div className={cn('flex items-center justify-center rounded-xl', compact ? 'size-11' : 'size-10', iconClass)}>
+      <div className={cn('flex size-10 shrink-0 items-center justify-center rounded-lg', iconClass)}>
         <Store className="size-5" />
       </div>
       <div className="min-w-0">
-        <p className={cn('truncate font-semibold uppercase tracking-[0.12em]', compact ? 'text-base' : 'text-sm', titleClass)}>
+        <p className={cn('type-title truncate', titleClass)}>
           {shortName}
         </p>
         <p className={cn('truncate text-xs', subtitleClass)}>Home and lifestyle store</p>
       </div>
     </>
+  );
+}
+
+// The uploaded logo without the empty margin around the drawing, so it lines up with text. `white` recolors it.
+function TrimmedLogo({ src, storeName, white, onError }) {
+  return (
+    <Image
+      src={src.replace('/image/upload/', '/image/upload/e_trim/')}
+      alt={storeName || 'Store logo'}
+      width={134}
+      height={56}
+      sizes="160px"
+      className={cn('h-14 w-auto max-w-48 object-contain object-left', white && 'brightness-0 invert')}
+      onError={onError}
+    />
   );
 }
 
@@ -43,6 +58,8 @@ export default function StoreLogo({
   compact = false,
   onClick,
   isLink = true,
+  trimmed = false,
+  white = false,
 }) {
   const [imageError, setImageError] = useState(false);
 
@@ -67,7 +84,9 @@ export default function StoreLogo({
           fetchPriority="high"
         />
       ) : null}
-      {hasLogo ? (
+      {hasLogo && (trimmed || white) ? (
+        <TrimmedLogo src={logoUrl} storeName={storeName} white={white} onError={() => setImageError(true)} />
+      ) : hasLogo ? (
         <div
           className="flex shrink-0 items-center overflow-visible"
           style={{ height: `${baseHeight}px` }}
@@ -86,7 +105,7 @@ export default function StoreLogo({
           />
         </div>
       ) : (
-        <BrandFallback storeName={storeName} invert={prefersLightLogo} compact={compact} />
+        <BrandFallback storeName={storeName} invert={prefersLightLogo} />
       )}
     </>
   );

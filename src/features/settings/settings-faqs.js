@@ -3,10 +3,10 @@
  * Delivery, dispatch and return numbers come from lib/storePolicy.js so they always
  * match the product page, cart, footer and policy pages.
  */
-import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS, RETURN_WINDOW_DAYS } from '@/features/settings/settings-policy';
+import { CLAIM_WINDOW_DAYS, DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS } from '@/features/settings/settings-policy';
 
 const DELIVERY_ANSWER = `Confirmed orders are dispatched within ${DISPATCH_HOURS} hours. Major cities (Karachi, Lahore, Islamabad) usually receive parcels in ${DELIVERY_DAYS_MAJOR_CITIES} working days, other cities in ${DELIVERY_DAYS_OTHER_CITIES} working days.`;
-const DAMAGED_ANSWER = `Record a short unboxing video or take clear photos and send them to us on WhatsApp within ${RETURN_WINDOW_DAYS} days of delivery. Once we verify the issue, we send a replacement at no extra charge.`;
+const DAMAGED_ANSWER = `Record a short unboxing video or take clear photos and send them to us on WhatsApp within ${CLAIM_WINDOW_DAYS} days of delivery. Once we verify the issue, we send a replacement at no extra charge.`;
 const ACCURACY_ANSWER = 'We show each product with its real photos and specifications. If what you receive is damaged, incorrect or not as described, contact us within the replacement window and we will make it right.';
 const TRACKING_ANSWER = 'Once your parcel is handed to the courier, the tracking number appears under My Orders after you sign in, or through your private order link, and our team can share it with you on WhatsApp.';
 
@@ -137,7 +137,7 @@ export const FULL_FAQS = [
     categoryId: 'returns',
     question: 'What is your claim window for damaged products?',
     answer:
-      `Report any transit defect, crack or missing part within ${RETURN_WINDOW_DAYS} days of delivery, with photo or video proof.`,
+      `Report any transit defect, crack or missing part within ${CLAIM_WINDOW_DAYS} days of delivery, with photo or video proof.`,
   },
   {
     id: 'f13',

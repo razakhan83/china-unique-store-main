@@ -15,7 +15,7 @@ import {
   Tag,
   UtensilsCrossed,
 } from 'lucide-react';
-import { getCategoryColorByIndex } from '@/features/category/category-colors';
+import { getCategoryFamily } from '@/features/category/category-family';
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { cn } from '@/lib/utils';
 
@@ -35,14 +35,28 @@ const CATEGORY_ICONS = {
   automotive: Car,
 };
 
-function renderCategoryFallbackIcon(name, color) {
+function renderCategoryFallbackIcon(name) {
   const IconComponent = CATEGORY_ICONS[(name || '').toLowerCase().trim()] || Tag;
-  return <IconComponent className="size-1/2 drop-shadow-sm transition-transform duration-300 group-hover:scale-110" style={{ color }} />;
+  return <IconComponent aria-hidden="true" strokeWidth={1.5} className="size-1/2 transition-[scale] duration-300 ease-out-soft text-tint-ink group-hover:scale-110" />;
+}
+
+function CardImage({ src, alt = '', className, eager = false }) {
+  return (
+    <div className={cn('pointer-events-none absolute transition-[translate,rotate,scale] duration-300 ease-out-soft', className)}>
+      <Image
+        src={src}
+        alt={alt}
+        aria-hidden={alt ? undefined : true}
+        fill
+        sizes="(max-width: 768px) 20vw, 120px"
+        className="object-contain"
+        loading={eager ? 'eager' : 'lazy'}
+      />
+    </div>
+  );
 }
 
 export default function CategoryPillCard({ category, index = 0, href }) {
-  const colors = getCategoryColorByIndex(index);
-
   const img1 = category.image
     ? optimizeCloudinaryUrl(category.image, CLOUDINARY_IMAGE_PRESETS.categoryCircle)
     : '';
@@ -59,71 +73,34 @@ export default function CategoryPillCard({ category, index = 0, href }) {
   const hasOneImage = images.length === 1;
   const targetHref = href || `/products?category=${category.slug || category.id || category._id}`;
 
-  return (
-    <Link
-      href={targetHref}
-      className="group flex w-full h-full flex-col items-center justify-start text-center select-none pt-4 md:pt-5"
-    >
-      {/* Main Container - Compact Solid Rounded Box */}
-      <div
-        className={cn(
-          'relative flex items-center justify-center w-[75%] md:w-[85%] aspect-square mx-auto rounded-[1rem] md:rounded-[1.2rem] overflow-visible',
-          'border-0 shadow-none transition-transform duration-300 ease-out group-hover:scale-[1.04]'
-        )}
-        style={{
-          backgroundColor: category.bgColor || colors.hex || '#f8fafc',
-        }}
-      >
-        {/* Inner Container for Images (Overflow visible for 3D breakout) */}
-        <div className="absolute inset-0 z-10 flex items-center justify-center overflow-visible">
-          {hasThreeImages ? (
-            <>
-              {/* Left Image (Spreads left with clean separation) */}
-              <div className="absolute -left-4 sm:-left-3.5 top-1/2 -translate-y-[38%] z-10 w-[58%] h-[58%] -rotate-12 transition-transform duration-300 ease-out group-hover:-translate-x-2 group-hover:-rotate-22 group-hover:scale-105 pointer-events-none">
-                <Image src={img2} alt="" aria-hidden="true" fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-sm" loading="lazy" />
-              </div>
-              
-              {/* Center Image (Elevated slightly for 3D depth) */}
-              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-[56%] z-20 w-[74%] h-[74%] transition-transform duration-300 ease-out group-hover:-translate-y-[70%] group-hover:scale-110 pointer-events-none">
-                <Image src={img1} alt={category.name || 'Category'} fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-md" loading={index < 2 ? 'eager' : 'lazy'} />
-              </div>
+  const name = category.name || category.label;
 
-              {/* Right Image (Spreads right with clean separation) */}
-              <div className="absolute -right-4 sm:-right-3.5 top-1/2 -translate-y-[38%] z-10 w-[58%] h-[58%] rotate-12 transition-transform duration-300 ease-out group-hover:translate-x-2 group-hover:rotate-22 group-hover:scale-105 pointer-events-none">
-                <Image src={img3} alt="" aria-hidden="true" fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-sm" loading="lazy" />
-              </div>
-            </>
-          ) : hasTwoImages ? (
-            <>
-              {/* Left Image */}
-              <div className="absolute -left-3.5 top-1/2 -translate-y-1/2 z-10 w-[60%] h-[60%] -rotate-6 transition-transform duration-300 ease-out group-hover:-translate-x-2 group-hover:-rotate-15 group-hover:scale-105 pointer-events-none">
-                <Image src={img1 || images[0]} alt={category.name || 'Category'} fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-sm" loading={index < 2 ? 'eager' : 'lazy'} />
-              </div>
-              {/* Right Image */}
-              <div className="absolute -right-3.5 top-1/2 -translate-y-1/2 z-10 w-[60%] h-[60%] rotate-6 transition-transform duration-300 ease-out group-hover:translate-x-2 group-hover:rotate-15 group-hover:scale-105 pointer-events-none">
-                <Image src={img2 || images[1]} alt="" aria-hidden="true" fill sizes="(max-width: 768px) 20vw, 120px" className="object-contain drop-shadow-sm" loading="lazy" />
-              </div>
-            </>
-          ) : hasOneImage ? (
-            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[84%] h-[84%] transition-transform duration-300 ease-out group-hover:-translate-y-[60%] group-hover:scale-110 pointer-events-none">
-              <Image
-                src={images[0]}
-                alt={category.name || category.label || 'Category'}
-                fill
-                sizes="(max-width: 768px) 20vw, 120px"
-                className="object-contain drop-shadow-md"
-                loading={index < 2 ? 'eager' : 'lazy'}
-              />
-            </div>
-          ) : (
-            renderCategoryFallbackIcon(category.name || category.label, colors.accent)
-          )}
-        </div>
+  return (
+    <Link href={targetHref} className="group flex size-full select-none flex-col items-center rounded-2xl text-center">
+      <div
+        data-category-tint={getCategoryFamily(name)}
+        className="relative flex aspect-square w-[88%] items-center justify-center rounded-2xl bg-tint transition-[scale] duration-300 ease-out-soft group-hover:scale-[1.04] group-active:scale-[0.97]"
+      >
+        {hasThreeImages ? (
+          <>
+            <CardImage src={img2} className="top-[26%] left-[-8%] size-[58%] -rotate-12 group-hover:-translate-x-2 group-hover:-rotate-22 group-hover:scale-105" />
+            <CardImage src={img3} className="top-[26%] right-[-8%] size-[58%] rotate-12 group-hover:translate-x-2 group-hover:rotate-22 group-hover:scale-105" />
+            <CardImage src={img1} alt={name || 'Category'} eager={index < 2} className="top-[8%] left-[13%] size-[74%] group-hover:-translate-y-[14%] group-hover:scale-110" />
+          </>
+        ) : hasTwoImages ? (
+          <>
+            <CardImage src={images[0]} alt={name || 'Category'} eager={index < 2} className="top-[20%] left-[-6%] size-[60%] -rotate-6 group-hover:-translate-x-2 group-hover:-rotate-15 group-hover:scale-105" />
+            <CardImage src={images[1]} className="top-[20%] right-[-6%] size-[60%] rotate-6 group-hover:translate-x-2 group-hover:rotate-15 group-hover:scale-105" />
+          </>
+        ) : hasOneImage ? (
+          <CardImage src={images[0]} alt={name || 'Category'} eager={index < 2} className="inset-[8%] group-hover:-translate-y-[10%] group-hover:scale-110" />
+        ) : (
+          renderCategoryFallbackIcon(name)
+        )}
       </div>
 
-      {/* Category Name Label */}
-      <span className="mt-2.5 mb-1 line-clamp-2 text-[13px] md:text-[13px] lg:text-sm font-semibold leading-[1.15] tracking-tight text-foreground transition-colors group-hover:text-primary">
-        {category.name || category.label}
+      <span className="mt-2 line-clamp-2 text-xs leading-snug font-semibold text-foreground transition-colors group-hover:text-primary md:text-sm md:leading-snug">
+        {name}
       </span>
     </Link>
   );

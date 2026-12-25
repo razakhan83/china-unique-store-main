@@ -6,28 +6,19 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  Loader2,
-  Plus,
-  Minus,
-  Trash2,
-  AlertTriangle,
-  ShoppingBag,
-  Tag,
-  Banknote,
-} from 'lucide-react';
+import { useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown, ChevronLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { validateCouponAction } from '@/features/coupon/coupon-actions';
 import { getLastOrderDetailsAction, submitOrderAction } from '@/features/order/order-actions';
 
+import CartLineItem from '@/features/cart/components/CartLineItem';
 import OrderSuccessModal from '@/features/checkout/components/OrderSuccessModal';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import StoreLogo from '@/components/StoreLogo';
 import {
   Combobox,
@@ -48,7 +39,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty';
-import { Field, FieldError, FieldGroup } from '@/components/ui/field';
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCartActions, useCartItems } from '@/features/cart/providers/CartContext';
@@ -61,7 +52,6 @@ import { formatPrice, getSellingPrice } from '@/features/product/product-pricing
 import { createWhatsAppUrl } from '@/lib/whatsapp';
 import styles from '@/features/checkout/components/CheckoutClient.module.css';
 
-const formatPriceLabel = formatPrice;
 const PRIORITY_CITY_KEYS = ['karachi', 'lahore', 'islamabad', 'hyderabad'];
 const INITIAL_CITY_COUNT = PRIORITY_CITY_KEYS.length;
 const SEARCH_RESULTS_LIMIT = 24;
@@ -93,74 +83,33 @@ function normalizeCitySearchValue(value) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-function FloatingLabelInput({ label, id, value, className, wrapperClassName, isValid, ...props }) {
-  const hasValue = Boolean(value);
-  return (
-    <div className={cn('relative w-full', wrapperClassName)}>
-      <Input
-        id={id}
-        value={value}
-        {...props}
-        className={cn(
-          'h-12 text-base rounded-xl transition-[border-color,background-color,color] duration-150',
-          className,
-          hasValue ? 'pt-5 pb-1' : '',
-          isValid ? 'border-emerald-500/80 pr-10 focus-visible:border-emerald-600 focus-visible:ring-emerald-500/15' : ''
-        )}
-      />
-      <label
-        htmlFor={id}
-        className={cn(
-          'absolute left-3.5 top-1.5 text-[11px] font-semibold transition duration-200 pointer-events-none select-none tracking-tight text-primary',
-          hasValue ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
-        )}
-      >
-        {label}
-      </label>
-      {isValid ? (
-        <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center pointer-events-none animate-in fade-in zoom-in-75 duration-200">
-          <div className="size-5 rounded-full bg-emerald-100 flex items-center justify-center">
-            <Check className="size-3 text-emerald-600 stroke-[2.5]" />
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+const POLICY_LINKS = [
+  { href: '/refund-policy', label: 'Refund policy' },
+  { href: '/shipping-policy', label: 'Shipping' },
+  { href: '/privacy-policy', label: 'Privacy policy' },
+  { href: '/terms-of-service', label: 'Terms of service' },
+  { href: '/contact-us', label: 'Contact' },
+];
 
-function FloatingLabelTextarea({ label, id, value, className, wrapperClassName, rows = 2, isValid, ...props }) {
-  const hasValue = Boolean(value);
+/** A labelled input or textarea with its error, and a check mark once the value is valid. */
+function CheckoutField({ control: Control = Input, id, label, error, isValid = false, className, ...props }) {
   return (
-    <div className={cn('relative w-full', wrapperClassName)}>
-      <Textarea
-        id={id}
-        value={value}
-        rows={rows}
-        {...props}
-        className={cn(
-          'min-h-[4.5rem] text-base resize-none rounded-xl shadow-none transition-[border-color,background-color,color] duration-150',
-          className,
-          hasValue ? 'pt-5 pb-1.5' : 'pt-3.5',
-          isValid ? 'border-emerald-500/80 pr-10 focus-visible:border-emerald-600 focus-visible:ring-emerald-500/15' : ''
-        )}
-      />
-      <label
-        htmlFor={id}
-        className={cn(
-          'absolute left-3.5 top-1.5 text-[11px] font-semibold transition duration-200 pointer-events-none select-none tracking-tight text-primary',
-          hasValue ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
-        )}
-      >
-        {label}
-      </label>
-      {isValid ? (
-        <div className="absolute right-3.5 top-4 flex items-center pointer-events-none animate-in fade-in zoom-in-75 duration-200">
-          <div className="size-5 rounded-full bg-emerald-100 flex items-center justify-center">
-            <Check className="size-3 text-emerald-600 stroke-[2.5]" />
-          </div>
-        </div>
-      ) : null}
-    </div>
+    <Field data-invalid={error ? 'true' : undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <div className="relative">
+        <Control
+          id={id}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          {...props}
+          className={cn('block', isValid && 'pr-10', className)}
+        />
+        {isValid ? (
+          <Check className="pointer-events-none absolute top-3.5 right-3.5 size-4 text-success" strokeWidth={2.5} aria-hidden />
+        ) : null}
+      </div>
+      <FieldError id={`${id}-error`}>{error}</FieldError>
+    </Field>
   );
 }
 
@@ -272,7 +221,39 @@ function clearStoredSuccessfulOrder() {
   }
 }
 
-// ─── Order Summary Panel (shared by mobile accordion + desktop sidebar) ────────
+function PaymentOption({ value, label, selected, onSelect, children }) {
+  return (
+    <div className={cn('rounded-lg border', selected ? 'border-primary bg-primary-soft' : 'border-field bg-card')}>
+      <label className={cn('flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-4 py-3 text-sm font-semibold', !selected && 'hover:bg-muted')}>
+        <input
+          type="radio"
+          name="paymentMethod"
+          id={`payment-${value}`}
+          value={value}
+          checked={selected}
+          onChange={() => onSelect(value)}
+          className="size-4 shrink-0 accent-primary"
+        />
+        {label}
+      </label>
+      {selected ? children : null}
+    </div>
+  );
+}
+
+function TotalRow({ label, note, children }) {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <dt className="text-muted-foreground">
+        {label}
+        {note ? <span className="block text-xs">{note}</span> : null}
+      </dt>
+      <dd className="shrink-0 font-semibold tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+// ─── Order summary, shared by the two phone placements and the desktop panel ───
 function OrderSummaryContent({
   cart,
   pricing,
@@ -284,7 +265,6 @@ function OrderSummaryContent({
   couponLoading,
   handleApplyCoupon,
   handleRemoveCoupon,
-  addToCart,
   handleRequestRemove,
   handleQuantityDecrease,
   handleQuantityIncrease,
@@ -298,201 +278,104 @@ function OrderSummaryContent({
     isKarachi,
     discountAmount,
   } = pricing;
+  // The summary is on the page more than once, so its ids must differ.
+  const couponId = useId();
+
+  let deliveryNote = 'Calculated by city';
+  if (isFreeShipping) deliveryNote = 'Free delivery promotion applied';
+  else if (isCitySelected) deliveryNote = isKarachi ? 'Karachi standard delivery' : 'Delivery outside Karachi';
 
   return (
-    <>
-      {/* Product list */}
-      <div className="flex flex-col divide-y divide-border/50 mb-4">
-        {withKeys(cart, (item) => item.id).map(({ item, key }) => {
-          const itemPrice = getSellingPrice(item);
-          const lineTotal = itemPrice * item.quantity;
-          const imgUrl = getPrimaryProductImage(item)?.url;
+    <div>
+      <ul className="divide-y divide-border">
+        {withKeys(cart, (item) => item.id).map(({ item, key }) => (
+          <li key={key} className="first:-mt-4">
+            <CartLineItem
+              item={item}
+              onDecrease={handleQuantityDecrease}
+              onIncrease={handleQuantityIncrease}
+              onRemove={handleRequestRemove}
+            />
+          </li>
+        ))}
+      </ul>
 
-          return (
-            <div key={key} className="flex items-start gap-3 py-3.5 first:pt-0 last:pb-1">
-              {/* Product Thumbnail */}
-              <div className="relative size-16 shrink-0 rounded-xl overflow-hidden border border-border/70 bg-card shadow-2xs">
-                {imgUrl ? (
-                  <Image sizes="64px"
-                    src={imgUrl}
-                    alt={item.Name || item.name}
-                    fill
-                    className="object-cover"
-                  />
-                ) : null}
-              </div>
-
-              {/* Product Info & Actions */}
-              <div className="flex-1 min-w-0 flex flex-col justify-between self-stretch">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-foreground line-clamp-2 leading-snug">
-                      {item.Name || item.name}
-                    </span>
-                    <span className="text-[13px] font-bold text-foreground shrink-0 tabular-nums">
-                      {formatPriceLabel(lineTotal)}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 mt-0.5">
-                    <p className="text-xs text-muted-foreground font-medium">
-                      {formatPriceLabel(itemPrice)} each
-                    </p>
-                    {item.packLabel ? (
-                      <span className="inline-block text-[11px] font-medium text-muted-foreground bg-muted border border-border/50 px-1.5 py-0.5 rounded">
-                        {item.packLabel}
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between mt-2.5">
-                  {/* Stepper Quantity Controls */}
-                  <div className="inline-flex items-center h-8 sm:h-7 rounded-lg border border-border/80 bg-background shadow-2xs">
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityDecrease ? handleQuantityDecrease(item) : null}
-                      className="relative flex items-center justify-center size-8 sm:size-7 text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-l-lg transition-colors active:scale-90 after:absolute after:-inset-1 after:content-['']"
-                      aria-label="Decrease quantity"
-                      title={item.quantity === 1 ? "Remove item" : "Decrease quantity"}
-                    >
-                      {item.quantity === 1 ? <Trash2 className="size-3.5 text-muted-foreground hover:text-destructive" /> : <Minus className="size-3" />}
-                    </button>
-                    <span className="inline-flex items-center justify-center px-2 text-xs font-bold tabular-nums min-w-[24px] text-foreground">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityIncrease ? handleQuantityIncrease(item) : null}
-                      className="relative flex items-center justify-center size-8 sm:size-7 text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-r-lg transition-colors active:scale-90 after:absolute after:-inset-1 after:content-['']"
-                      aria-label="Increase quantity"
-                    >
-                      <Plus className="size-3" />
-                    </button>
-                  </div>
-
-                  {/* Remove Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleRequestRemove ? handleRequestRemove(item) : null}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-500/10 dark:text-red-400 dark:hover:text-red-300 dark:hover:bg-red-950/40 px-2 py-1 rounded-md transition-colors active:scale-95 cursor-pointer"
-                    aria-label="Remove item"
-                    title="Remove item"
-                  >
-                    <Trash2 className="size-3.5 text-red-500 dark:text-red-400" />
-                    <span>Remove</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className={styles.summaryDivider} />
-
-      {/* Discount code */}
-      <div className="mb-3">
+      <div className="border-y border-border py-4">
         {appliedCoupon ? (
-          <div className={styles.couponApplied}>
-            <div className={styles.couponAppliedLeft}>
-              <Tag className="size-3.5 text-success" />
-              <span className={styles.couponCode}>{appliedCoupon.code}</span>
-              <span className="text-success text-xs font-semibold">Applied</span>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-sm font-semibold">{appliedCoupon.code}</span>
+              <Badge variant="success">Applied</Badge>
             </div>
-            <button
+            <Button
+              type="button"
+              variant="ghost"
               onClick={handleRemoveCoupon}
-              className="text-xs text-destructive hover:underline font-medium"
+              aria-label="Remove discount code"
+              className="-mr-4 text-muted-foreground"
             >
               Remove
-            </button>
+            </Button>
           </div>
         ) : (
-          <form onSubmit={handleApplyCoupon} className={styles.discountRow}>
+          <form onSubmit={handleApplyCoupon} className="flex gap-2">
             <Input
-              id="coupon-code"
+              id={couponId}
+              aria-label="Discount code"
+              aria-invalid={Boolean(couponError)}
+              aria-describedby={couponError ? `${couponId}-error` : undefined}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
               placeholder="Discount code"
               value={couponCodeInput}
               onChange={(e) => {
                 setCouponCodeInput(e.target.value.toUpperCase());
                 setCouponError('');
               }}
-              className={cn('flex-1 text-base', couponError && 'border-destructive')}
+              className="flex-1"
             />
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={!couponCodeInput.trim() || couponLoading}
-              className="shrink-0"
-            >
-              {couponLoading ? <Loader2 className="size-4 animate-spin" /> : 'Apply'}
+            <Button type="submit" variant="outline" loading={couponLoading} disabled={!couponCodeInput.trim()}>
+              Apply
             </Button>
           </form>
         )}
-        {couponError && <p className="mt-1 text-xs text-destructive">{couponError}</p>}
+        {couponError ? <p id={`${couponId}-error`} role="alert" className="mt-2 text-sm text-destructive">{couponError}</p> : null}
       </div>
 
-      <div className={styles.summaryDivider} />
-
-      {/* Totals */}
-      <div className={styles.totalsGrid}>
-        <div className={styles.totalRow}>
-          <span className={styles.totalLabel}>Subtotal</span>
-          <span className={styles.totalValue}>{formatPrice(subtotal)}</span>
-        </div>
-        {discountAmount > 0 && (
-          <div className={styles.totalRow}>
-            <span className={styles.totalLabel}>Discount ({appliedCoupon?.code})</span>
-            <span className={styles.totalValueDiscount}>−{formatPrice(discountAmount)}</span>
-          </div>
-        )}
-        <div className={styles.totalRow}>
-          <div className="flex flex-col">
-            <span className={styles.totalLabel}>Shipping</span>
-            <span className="text-[11px] text-muted-foreground font-normal">
-              {isFreeShipping
-                ? 'Free delivery promotion applied'
-                : isCitySelected
-                ? isKarachi
-                  ? 'Karachi standard delivery'
-                  : 'Delivery outside Karachi'
-                : 'Calculated by city'}
-            </span>
-          </div>
-          <span className={isFreeShipping ? styles.totalValueFree : styles.totalValue}>
-            {isFreeShipping
-              ? 'Free'
-              : isCitySelected
-              ? formatPrice(shipping)
-              : <span className="text-xs italic font-normal text-muted-foreground">Select city</span>}
-          </span>
-        </div>
-        {pricing.taxAmount > 0 && (
-          <div className={styles.totalRow}>
-            <div className="flex flex-col">
-              <span className={styles.totalLabel}>Sales Tax ({pricing.taxRatePercent}%)</span>
-              <span className="text-[11px] text-muted-foreground font-normal">Standard store tax</span>
-            </div>
-            <span className={styles.totalValue}>{formatPrice(pricing.taxAmount)}</span>
-          </div>
-        )}
-      </div>
-
-      <div className={styles.summaryDivider} />
-
-      {/* Grand total */}
-      <div className={styles.grandTotalRow}>
-        <div className="flex flex-col">
-          <span className={styles.grandTotalLabel}>Total</span>
-          {!isCitySelected && !isFreeShipping && (
-            <span className="text-[11px] text-muted-foreground font-normal">
-              Shipping added upon city selection
-            </span>
+      <dl className="flex flex-col gap-3 py-4 text-sm">
+        <TotalRow label="Subtotal">{formatPrice(subtotal)}</TotalRow>
+        {discountAmount > 0 ? (
+          <TotalRow label={`Discount (${appliedCoupon?.code})`}>
+            <span className="text-success">−{formatPrice(discountAmount)}</span>
+          </TotalRow>
+        ) : null}
+        <TotalRow label="Delivery" note={deliveryNote}>
+          {isFreeShipping ? (
+            <span className="text-success">Free</span>
+          ) : isCitySelected ? (
+            formatPrice(shipping)
+          ) : (
+            <span className="font-normal text-muted-foreground">Select city</span>
           )}
+        </TotalRow>
+        {pricing.taxAmount > 0 ? (
+          <TotalRow label={`Sales tax (${pricing.taxRatePercent}%)`} note="Standard store tax">
+            {formatPrice(pricing.taxAmount)}
+          </TotalRow>
+        ) : null}
+      </dl>
+
+      <div className="border-t border-border pt-4">
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="text-base font-semibold">Total</span>
+          <span className="text-xl font-bold tabular-nums">{formatPrice(total)}</span>
         </div>
-        <span className={styles.grandTotalValue}>{formatPrice(total)}</span>
+        {!isCitySelected && !isFreeShipping ? (
+          <p className="mt-0.5 text-xs text-muted-foreground">Delivery is added once you choose a city</p>
+        ) : null}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -772,23 +655,19 @@ export default function CheckoutClient({ settings, skeleton }) {
 
   const isAddressValid = useMemo(() => isCheckoutAddress(formData.address), [formData.address]);
 
-  const isCityValid = useMemo(() => Boolean(formData.city.trim()), [formData.city]);
-
-  const isFormComplete = isNameValid && isPhoneValid && isAddressValid && isCityValid;
-
   function validateFieldOnBlurOrDebounce(fieldName, rawValue) {
     const val = (rawValue ?? formData[fieldName] ?? '').trim();
     if (!val) return; // Don't show premature errors on blank inputs until user leaves or submits
 
     if (fieldName === 'fullName') {
       if (/\d/.test(val)) {
-        setErrors((prev) => ({ ...prev, fullName: 'Numbers are not allowed in name.' }));
+        setErrors((prev) => ({ ...prev, fullName: 'Use letters only, without numbers.' }));
       } else if (!CHECKOUT_NAME_PATTERN.test(val)) {
-        setErrors((prev) => ({ ...prev, fullName: 'Please use letters only (A-Z).' }));
+        setErrors((prev) => ({ ...prev, fullName: 'Use English letters only (A-Z).' }));
       } else if (val.length < 2) {
-        setErrors((prev) => ({ ...prev, fullName: 'Name must be at least 2 characters.' }));
+        setErrors((prev) => ({ ...prev, fullName: 'Enter at least 2 letters.' }));
       } else if (val.length > CHECKOUT_NAME_MAX) {
-        setErrors((prev) => ({ ...prev, fullName: 'Name must not exceed 30 characters.' }));
+        setErrors((prev) => ({ ...prev, fullName: 'Use 30 characters or fewer.' }));
       } else {
         setErrors((prev) => ({ ...prev, fullName: '' }));
       }
@@ -797,9 +676,9 @@ export default function CheckoutClient({ settings, skeleton }) {
     if (fieldName === 'phone') {
       const clean = val.replace(/\s+/g, '');
       if (!clean.startsWith('03')) {
-        setErrors((prev) => ({ ...prev, phone: 'Phone number must start with 03 (e.g. 03001234567).' }));
+        setErrors((prev) => ({ ...prev, phone: 'Start the number with 03, for example 03001234567.' }));
       } else if (clean.length !== 11 || !/^\d+$/.test(clean)) {
-        setErrors((prev) => ({ ...prev, phone: 'Please enter a complete 11-digit number (0300xxxxxxx).' }));
+        setErrors((prev) => ({ ...prev, phone: 'Enter all 11 digits, for example 03001234567.' }));
       } else {
         setErrors((prev) => ({ ...prev, phone: '' }));
       }
@@ -807,9 +686,9 @@ export default function CheckoutClient({ settings, skeleton }) {
 
     if (fieldName === 'address') {
       if (val.length < 5) {
-        setErrors((prev) => ({ ...prev, address: 'Please enter complete address (at least 5 characters).' }));
+        setErrors((prev) => ({ ...prev, address: 'Enter your complete address (at least 5 characters).' }));
       } else if (val.length > CHECKOUT_ADDRESS_MAX) {
-        setErrors((prev) => ({ ...prev, address: 'Address must not exceed 250 characters.' }));
+        setErrors((prev) => ({ ...prev, address: 'Use 250 characters or fewer.' }));
       } else {
         setErrors((prev) => ({ ...prev, address: '' }));
       }
@@ -853,40 +732,40 @@ export default function CheckoutClient({ settings, skeleton }) {
 
     const cleanName = formData.fullName.trim();
     if (!cleanName) {
-      nextErrors.fullName = 'Full Name is required.';
-      missingFields.push('Full Name');
+      nextErrors.fullName = 'Enter your full name.';
+      missingFields.push('Full name');
     } else if (!isCheckoutName(cleanName)) {
-      nextErrors.fullName = 'Please enter a valid name (letters only, up to 30 characters).';
-      missingFields.push('Valid Name (Letters only, up to 30 characters)');
+      nextErrors.fullName = 'Enter your name in English letters, up to 30 characters.';
+      missingFields.push('Full name');
     }
     
     const cleanPhone = formData.phone.replace(/\s+/g, '');
     if (!cleanPhone) {
-      nextErrors.phone = 'Phone Number is required.';
-      missingFields.push('Phone Number');
+      nextErrors.phone = 'Enter your phone number.';
+      missingFields.push('Phone number');
     } else if (!/^03\d{9}$/.test(cleanPhone)) {
-      nextErrors.phone = 'Please enter a valid 11-digit phone number (e.g. 03001234567).';
-      missingFields.push('Valid Phone (0300xxxxxxx)');
+      nextErrors.phone = 'Enter an 11-digit number, for example 03001234567.';
+      missingFields.push('Phone number');
     }
 
     const cleanAddress = formData.address.trim();
     if (!cleanAddress) {
-      nextErrors.address = 'Complete Address is required.';
-      missingFields.push('Complete Address');
-    } else if (cleanAddress.length < 5 || cleanAddress.length > 100) {
-      nextErrors.address = 'Address must be between 5 and 250 characters.';
-      missingFields.push('Complete Address (within 100 chars)');
+      nextErrors.address = 'Enter your complete address.';
+      missingFields.push('Complete address');
+    } else if (cleanAddress.length < CHECKOUT_ADDRESS_MIN || cleanAddress.length > CHECKOUT_ADDRESS_MAX) {
+      nextErrors.address = 'Use between 5 and 250 characters for the address.';
+      missingFields.push('Complete address (up to 250 characters)');
     }
 
     if (!formData.city.trim()) {
-      nextErrors.city = 'City is required.';
+      nextErrors.city = 'Choose your city.';
       missingFields.push('City');
     }
 
     setErrors(nextErrors);
 
     if (missingFields.length > 0) {
-      toast.error('Please complete the required details:', {
+      toast.error('Check these details', {
         description: missingFields.join(' • '),
         duration: 4500,
       });
@@ -896,7 +775,7 @@ export default function CheckoutClient({ settings, skeleton }) {
       const element = document.getElementById(firstFieldId);
       if (element) {
         element.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-        element.focus?.();
+        element.focus?.({ preventScroll: true });
       }
       return false;
     }
@@ -907,7 +786,7 @@ export default function CheckoutClient({ settings, skeleton }) {
   async function handleApplyCoupon(e) {
     e.preventDefault();
     if (!couponCodeInput.trim()) {
-      setCouponError('Please enter a coupon code.');
+      setCouponError('Enter a discount code.');
       return;
     }
 
@@ -926,10 +805,10 @@ export default function CheckoutClient({ settings, skeleton }) {
         setAppliedCoupon(res.coupon);
         setCouponCodeInput('');
       } else {
-        setCouponError(res.error || 'Invalid coupon.');
+        setCouponError(res.error || 'This discount code is not valid.');
       }
     } catch (error) {
-      setCouponError('Error validating coupon.');
+      setCouponError('Unable to check this code. Check your connection and try again.');
     } finally {
       setCouponLoading(false);
     }
@@ -1001,7 +880,7 @@ export default function CheckoutClient({ settings, skeleton }) {
         if (!result?.success || !result.orderId || (result.duplicate && !(result.orderRecordId && result.secureToken))) {
           setErrors((previous) => ({
             ...previous,
-            submit: result?.error || 'Unable to place the order right now.',
+            submit: result?.error || 'Unable to place the order. Check your connection and try again.',
           }));
           return;
         }
@@ -1015,7 +894,7 @@ export default function CheckoutClient({ settings, skeleton }) {
       } catch (error) {
         setErrors((previous) => ({
           ...previous,
-          submit: error.message || 'Unable to place the order right now.',
+          submit: error.message || 'Unable to place the order. Check your connection and try again.',
         }));
       } finally {
         if (!placed) {
@@ -1026,6 +905,12 @@ export default function CheckoutClient({ settings, skeleton }) {
     })();
   }
 
+  // The message sits above the button, which phones keep fixed on screen, so bring it into view.
+  const submitErrorRef = useRef(null);
+  useEffect(() => {
+    if (errors.submit) submitErrorRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+  }, [errors.submit]);
+
   // ─── Loading / empty states ────────────────────────────────────────────────
 
   if (!isInitialized && !orderState.orderId) {
@@ -1035,26 +920,24 @@ export default function CheckoutClient({ settings, skeleton }) {
   if (cart.length === 0 && !orderState.orderId) {
     return (
       <section className="flex min-h-[60vh] items-center justify-center px-4">
-        <Empty className="flex w-full max-w-md flex-col items-center justify-center rounded-2xl bg-card py-10">
+        <Empty className="max-w-md border-0">
           <EmptyHeader>
-            <div className="mb-2 flex items-center justify-center">
-              <Image
-                src="/undraw_empty-cart_574u.svg"
-                alt="Empty cart illustration"
-                width={150}
-                height={150}
-                className="h-auto w-[150px] select-none"
-                preload
-              />
-            </div>
-            <EmptyTitle className="text-2xl font-bold text-foreground [text-wrap:balance]">Your cart is empty</EmptyTitle>
-            <EmptyDescription className="max-w-xs text-center [text-wrap:pretty]">
-              Start adding premium kitchenware and decor to build your order.
+            <Image
+              src="/undraw_empty-cart_574u.svg"
+              alt=""
+              width={150}
+              height={150}
+              className="mb-2 h-auto w-[150px] select-none"
+              preload
+            />
+            <EmptyTitle role="heading" aria-level={1}><span className="type-section">Your cart is empty</span></EmptyTitle>
+            <EmptyDescription>
+              Browse our kitchenware and home finds, and add what you like.
             </EmptyDescription>
           </EmptyHeader>
-          <EmptyContent className="mt-6">
-            <Button onClick={() => router.push('/products')} className="min-h-12 rounded-xl px-6 active:scale-[0.96]">
-              Continue Shopping
+          <EmptyContent>
+            <Button size="lg" onClick={() => router.push('/products')}>
+              Continue shopping
             </Button>
           </EmptyContent>
         </Empty>
@@ -1064,11 +947,11 @@ export default function CheckoutClient({ settings, skeleton }) {
 
   if (orderState.orderId) {
     return (
-      <div className="flex min-h-[90vh] items-center justify-center bg-muted/50 px-4 py-12">
-        <OrderSuccessModal 
-          isOpen={!!orderState.orderId} 
-          onClose={handleModalClose} 
-          orderId={orderState.orderId} 
+      <div className="min-h-[90vh] bg-muted">
+        <OrderSuccessModal
+          isOpen={!!orderState.orderId}
+          onClose={handleModalClose}
+          orderId={orderState.orderId}
           paymentMethod={orderState.paymentMethod}
           whatsappUrl={orderState.whatsappUrl}
         />
@@ -1087,7 +970,6 @@ export default function CheckoutClient({ settings, skeleton }) {
     couponLoading,
     handleApplyCoupon,
     handleRemoveCoupon,
-    addToCart,
     handleRequestRemove,
     handleQuantityDecrease,
     handleQuantityIncrease,
@@ -1095,18 +977,14 @@ export default function CheckoutClient({ settings, skeleton }) {
 
   return (
     <div className={cn(submitting && 'pointer-events-none')}>
-      {/* ── TOP NAV BAR ── */}
-      <div className="sticky top-0 z-50 w-full bg-background border-b border-border/40 px-4 py-4 lg:px-8 flex items-center shadow-sm">
-        <div className="w-full max-w-7xl mx-auto relative flex items-center justify-between">
-          <button 
-            onClick={() => router.back()} 
-            className="inline-flex items-center gap-1.5 text-[0.95rem] font-medium text-foreground/90 hover:text-foreground hover:-translate-x-1 transition duration-200 ease-out z-10"
-          >
-            <ChevronLeft className="size-5" />
+      <header className="sticky top-0 z-50 border-b border-border bg-background">
+        <div className="store-container relative flex h-16 items-center justify-between">
+          <Button type="button" variant="ghost" onClick={() => router.back()} aria-label="Back" className="z-10 -ml-3">
+            <ChevronLeft data-icon="inline-start" />
             <span className="hidden sm:inline">Back</span>
-          </button>
-          
-          <div className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center">
+          </Button>
+
+          <div className="absolute left-1/2 flex -translate-x-1/2 items-center justify-center">
             <StoreLogo
               storeName={settings.storeName}
               lightLogoUrl={settings.lightLogoUrl}
@@ -1116,167 +994,121 @@ export default function CheckoutClient({ settings, skeleton }) {
             />
           </div>
 
-          <h1 className="text-[1.1rem] sm:text-[1.35rem] font-medium text-foreground tracking-tight z-10 flex items-center gap-2">
-            Checkout
-          </h1>
+          <h1 className="type-title z-10">Checkout</h1>
         </div>
-      </div>
+      </header>
 
-
-      {/* ══════════════════════════════════════════════
-          MOBILE ORDER SUMMARY ACCORDION
-      ══════════════════════════════════════════════ */}
-      <div className={styles.mobileOrderSummary}>
+      {/* Order summary at the top, folded, on phones and tablets */}
+      <div data-surface="muted" className="border-b border-border bg-muted lg:hidden">
         <button
           type="button"
           id="mobile-order-summary-toggle"
-          className={styles.mobileOrderSummaryTrigger}
+          className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-sm font-semibold focus-visible:-outline-offset-2 md:px-6"
           onClick={() => setMobileOrderOpen((v) => !v)}
           aria-expanded={mobileOrderOpen}
+          aria-controls="mobile-order-summary"
         >
-          <span className={styles.mobileOrderSummaryTriggerLeft}>
-            <ShoppingBag className="size-4" />
+          <span className="flex items-center gap-1.5 text-primary">
             {mobileOrderOpen ? 'Hide order summary' : 'Show order summary'}
-            <ChevronDown
-              className={cn(styles.mobileOrderSummaryChevron, mobileOrderOpen && styles.mobileOrderSummaryChevronOpen)}
-              aria-hidden
-            />
+            <ChevronDown className={cn('size-4 transition-[rotate] duration-200', mobileOrderOpen && 'rotate-180')} aria-hidden />
           </span>
-          <span className={styles.mobileOrderSummaryTotal}>{formatPrice(total)}</span>
+          <span className="text-base font-bold whitespace-nowrap tabular-nums">{formatPrice(total)}</span>
         </button>
 
-        {mobileOrderOpen && (
-          <div className={styles.mobileOrderSummaryBody}>
-            <div className={styles.mobileOrderSummaryBodyInner}>
-              <OrderSummaryContent {...summaryProps} />
-            </div>
+        {mobileOrderOpen ? (
+          <div id="mobile-order-summary" className="px-4 pt-4 pb-6 md:px-6">
+            <OrderSummaryContent {...summaryProps} />
           </div>
-        )}
+        ) : null}
       </div>
 
-      {/* ══════════════════════════════════════════════
-          TWO-PANEL CHECKOUT SHELL
-      ══════════════════════════════════════════════ */}
       <div className={styles.checkoutShell}>
-
-        {/* ── LEFT PANEL (forms) ── */}
         <div className={styles.leftPanel}>
-          <div className={cn(styles.leftPanelInner, styles.enter)} style={{ '--checkout-delay': '60ms' }}>
-
-            {/* ── CONTACT ── */}
-            <div className={styles.sectionBlock}>
-              <div className={styles.sectionTitleRow}>
-                <h2 className={styles.sectionTitle}>Contact</h2>
+          <div className={cn(styles.leftPanelInner, 'store-fade flex flex-col gap-8')}>
+            <section aria-labelledby="checkout-contact">
+              <div className="mb-4 flex items-center justify-between gap-4">
+                <h2 id="checkout-contact" className="type-title">Contact</h2>
                 {!session?.user ? (
-                  <button
-                    type="button"
-                    className="text-[0.82rem] font-semibold text-primary hover:underline hover:opacity-80 transition cursor-pointer"
-                    onClick={() => openSignIn()}
-                  >
-                    Log in
-                  </button>
+                  <Button type="button" variant="link" onClick={() => openSignIn()} className="-my-3 -mr-4">
+                    Sign in
+                  </Button>
                 ) : null}
               </div>
 
-              <FieldGroup className="gap-3">
-                <Field>
-                  <FloatingLabelInput
-                    id="email"
-                    type="email"
-                    name="email"
-                    autoComplete="email"
+              <CheckoutField
+                id="email"
+                type="email"
+                name="email"
+                autoComplete="email"
+                spellCheck={false}
+                label="Email address (optional)"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="name@example.com"
+                readOnly={!!session?.user}
+                className={session?.user ? 'cursor-not-allowed bg-muted' : ''}
+              />
+
+              {!session?.user ? (
+                <p className="mt-2 text-sm text-muted-foreground">Sign in for live order tracking and saved details.</p>
+              ) : null}
+            </section>
+
+            <section aria-labelledby="checkout-delivery">
+              <h2 id="checkout-delivery" className="type-title mb-4">Delivery</h2>
+
+              <FieldGroup className="gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <CheckoutField
+                    id="fullName"
+                    name="fullName"
+                    autoComplete="name"
                     spellCheck={false}
-                    aria-label="Email address"
-                    label="Email address (optional)"
-                    value={formData.email}
-                    onChange={handleChange}
-                    placeholder="Email address (optional)"
-                    readOnly={!!session?.user}
-                    className={session?.user ? 'cursor-not-allowed bg-muted/30' : ''}
-                  />
-                </Field>
-
-                {!session?.user && (
-                  <button
-                    type="button"
-                    onClick={() => openSignIn()}
-                    className={styles.checkboxRow}
-                  >
-                    <span className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors select-none text-[0.82rem] underline underline-offset-2">
-                      Sign in for live order tracking & saved details
-                    </span>
-                  </button>
-                )}
-              </FieldGroup>
-            </div>
-
-            {/* ── DELIVERY ── */}
-            <div className={styles.sectionBlock}>
-              <h2 className={styles.sectionTitle}>Delivery</h2>
-
-              <FieldGroup className="gap-3">
-
-                {/* Name / Phone row */}
-                <div className={styles.inputRow2}>
-                  <Field data-invalid={errors.fullName ? 'true' : undefined}>
-                    <FloatingLabelInput
-                      id="fullName"
-                      name="fullName"
-                      autoComplete="name"
-                      spellCheck={false}
-                      aria-label="Full name"
-                      label="Full name"
-                      maxLength={CHECKOUT_NAME_MAX}
-                      value={formData.fullName}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      isValid={isNameValid}
-                      placeholder="Full name *"
-                      aria-invalid={Boolean(errors.fullName)}
-                    />
-                    <FieldError>{errors.fullName}</FieldError>
-                  </Field>
-                  <Field data-invalid={errors.phone ? 'true' : undefined}>
-                    <FloatingLabelInput
-                      id="phone"
-                      type="tel"
-                      name="phone"
-                      autoComplete="tel"
-                      aria-label="Phone number"
-                      label="Phone number"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      onBlur={handleBlur}
-                      isValid={isPhoneValid}
-                      placeholder="Phone *"
-                      aria-invalid={Boolean(errors.phone)}
-                    />
-                    <FieldError>{errors.phone}</FieldError>
-                  </Field>
-                </div>
-
-                {/* Address */}
-                <Field data-invalid={errors.address ? 'true' : undefined}>
-                  <FloatingLabelTextarea
-                    id="address"
-                    name="address"
-                    autoComplete="street-address"
-                    aria-label="Complete address"
-                    label="Complete address"
-                    maxLength={CHECKOUT_ADDRESS_MAX}
-                    rows={2}
-                    value={formData.address}
+                    label="Full name"
+                    maxLength={CHECKOUT_NAME_MAX}
+                    value={formData.fullName}
                     onChange={handleChange}
                     onBlur={handleBlur}
-                    isValid={isAddressValid}
-                    placeholder="Complete address"
-                    aria-invalid={Boolean(errors.address)}
+                    isValid={isNameValid}
+                    aria-required
+                    error={errors.fullName}
                   />
-                  <FieldError>{errors.address}</FieldError>
-                </Field>
+                  <CheckoutField
+                    id="phone"
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    label="Phone number"
+                    value={formData.phone}
+                    onChange={handleChange}
+                    onBlur={handleBlur}
+                    isValid={isPhoneValid}
+                    placeholder="03001234567"
+                    aria-required
+                    error={errors.phone}
+                  />
+                </div>
 
-                {/* City */}
+                <CheckoutField
+                  control={Textarea}
+                  id="address"
+                  name="address"
+                  autoComplete="street-address"
+                  label="Complete address"
+                  maxLength={CHECKOUT_ADDRESS_MAX}
+                  rows={2}
+                  value={formData.address}
+                  onChange={handleChange}
+                  onBlur={handleBlur}
+                  isValid={isAddressValid}
+                  placeholder="House or shop number, street, area"
+                  aria-required
+                  error={errors.address}
+                  className="min-h-20 resize-none"
+                />
+
                 <Field data-invalid={errors.city ? 'true' : undefined}>
+                  <FieldLabel htmlFor="city">City</FieldLabel>
                   <Combobox
                     id="city"
                     items={CITY_OPTIONS}
@@ -1293,44 +1125,22 @@ export default function CheckoutClient({ settings, skeleton }) {
                     }}
                   >
                     <ComboboxInput
-                      placeholder="City *"
+                      placeholder="Search for your city"
+                      aria-label="City"
+                      aria-required
                       aria-invalid={Boolean(errors.city)}
+                      aria-describedby={errors.city ? 'city-error' : undefined}
                       showClear={Boolean(formData.city)}
-                      inputClassName={cn(
-                        'transition-none shadow-none',
-                        'hover:border-transparent hover:bg-transparent',
-                        'focus-visible:border-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:shadow-none',
-                        'data-[pressed]:scale-100 data-[pressed]:translate-y-0'
-                      )}
-                      triggerClassName="translate-y-0 scale-100 transition-none hover:bg-transparent active:translate-y-0 active:scale-100 data-[pressed]:translate-y-0 data-[pressed]:scale-100"
-                      className={cn(
-                        'h-12 text-base rounded-xl border border-border dark:border-border/80 bg-card shadow-none transition-colors duration-150',
-                        'hover:border-slate-400 dark:hover:border-border',
-                        'focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/15',
-                        '[&_[data-slot=input-group-control]]:shadow-none [&_[data-slot=input-group-control]]:ring-0',
-                        errors.city && 'border-destructive bg-destructive/5 ring-3 ring-destructive/15'
-                      )}
                     />
-                    <ComboboxContent
-                      className="rounded-xl border border-border dark:border-border/80 bg-card p-0 shadow-lg"
-                      sideOffset={8}
-                    >
-                      <ComboboxList className="max-h-72 p-2">
-                        <ComboboxEmpty className="px-3 py-4 text-sm">No matching city found.</ComboboxEmpty>
+                    <ComboboxContent>
+                      <ComboboxList>
+                        <ComboboxEmpty className="px-3 py-4">No matching city. Check the spelling.</ComboboxEmpty>
                         <ComboboxGroup>
                           <ComboboxLabel>{normalizedCitySearch ? 'Search results' : 'Main cities'}</ComboboxLabel>
                           <ComboboxCollection>
                             {(city) => (
-                              <ComboboxItem
-                                key={city.value}
-                                value={city}
-                                className={cn(
-                                  'rounded-md px-3 py-2.5 text-sm font-medium text-foreground transition-[background-color,color] duration-200 data-highlighted:bg-[color:color-mix(in_oklab,var(--color-muted)_58%,white)] sm:px-3.5',
-                                  selectedCity?.value === city.value &&
-                                    'bg-[color:color-mix(in_oklab,var(--color-primary)_8%,white)] text-primary'
-                                )}
-                              >
-                                <span className="truncate leading-5">{city.label}</span>
+                              <ComboboxItem key={city.value} value={city} className="min-h-11 pl-2">
+                                <span className="truncate">{city.label}</span>
                               </ComboboxItem>
                             )}
                           </ComboboxCollection>
@@ -1338,236 +1148,151 @@ export default function CheckoutClient({ settings, skeleton }) {
                       </ComboboxList>
                     </ComboboxContent>
                   </Combobox>
-                  <FieldError>{errors.city}</FieldError>
+                  <FieldError id="city-error">{errors.city}</FieldError>
                 </Field>
 
-                {/* Save for next time */}
-                <div className={styles.checkboxRow}>
-                  <input
-                    type="checkbox"
-                    id="save-info"
-                    checked={saveInfo}
-                    onChange={(e) => setSaveInfo(e.target.checked)}
-                    className="size-4 rounded accent-primary"
-                  />
-                  <label htmlFor="save-info">Save this information for next time</label>
+                <div className="flex items-center gap-3">
+                  <Checkbox id="save-info" checked={saveInfo} onCheckedChange={setSaveInfo} />
+                  <FieldLabel htmlFor="save-info" className="-my-3 py-3 font-normal">Save this information for next time</FieldLabel>
                 </div>
               </FieldGroup>
-            </div>
+            </section>
 
-
-
-            {/* ── PAYMENT ── */}
-            <div className={styles.sectionBlock}>
-              <h2 className={styles.sectionTitle}>Payment</h2>
-              <p className={styles.sectionSubtitle}>Choose how you would like to pay.</p>
-
-              <div className={styles.paymentOptions}>
-
-                {/* Cash on Delivery */}
-                {isCodAllowed && (
-                  <div className={styles.paymentOption}>
-                    <label className={cn(styles.paymentOptionHeader, paymentMethod === 'cod' && styles.paymentOptionSelectedBg)}>
-                      <span className={styles.paymentOptionLeft}>
-                        <input type="radio" name="paymentMethod" id="payment-cod" value="cod" className="size-4 accent-primary" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} />
-                        <Banknote className="size-4 text-muted-foreground" aria-hidden />
-                        <span className={styles.paymentOptionLabel}>Cash on Delivery (COD)</span>
-                      </span>
-                    </label>
+            <FieldSet className="gap-2">
+              <FieldLegend className="mb-4"><span className="type-title">Payment</span></FieldLegend>
+              {isCodAllowed ? (
+                <PaymentOption value="cod" label="Cash on delivery (COD)" selected={paymentMethod === 'cod'} onSelect={setPaymentMethod} />
+              ) : null}
+              {isBankDepositAvailable ? (
+                <PaymentOption value="bank" label="Bank deposit" selected={paymentMethod === 'bank'} onSelect={setPaymentMethod}>
+                  <div className="px-4 pb-4 pl-11 text-sm">
+                    <p className="font-medium break-words whitespace-pre-wrap tabular-nums">{settings.bankDepositAccountDetails}</p>
+                    <p className="mt-3">
+                      Send payment slip to:{' '}
+                      <a
+                        href={createWhatsAppUrl(settings?.whatsappNumber)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold text-primary underline underline-offset-4"
+                      >
+                        {settings?.whatsappNumber}
+                      </a>
+                    </p>
                   </div>
-                )}
+                </PaymentOption>
+              ) : null}
 
-                {/* Bank Deposit */}
-                {isBankDepositAvailable && (
-                  <div className={styles.paymentOption}>
-                    <label className={cn(styles.paymentOptionHeader, paymentMethod === 'bank' && styles.paymentOptionSelectedBg)}>
-                      <span className={styles.paymentOptionLeft}>
-                        <input type="radio" name="paymentMethod" id="payment-bank" value="bank" className="size-4 accent-primary" checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} />
-                        <span className={styles.paymentOptionLabel}>Bank Deposit</span>
-                      </span>
-                    </label>
-
-                    {paymentMethod === 'bank' && (
-                      <div className={styles.bankInfo}>
-                        <p className="font-semibold">
-                          Send payment slip to:{' '}
-                          <a
-                            href={createWhatsAppUrl(settings?.whatsappNumber)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline"
-                          >
-                            {settings?.whatsappNumber}
-                          </a>
-                        </p>
-                        <div className={styles.bankInfoCode}>
-                          {settings.bankDepositAccountDetails}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+              <div className="mt-3 flex items-center gap-3">
+                <Checkbox id="billing-same" defaultChecked />
+                <FieldLabel htmlFor="billing-same" className="-my-3 py-3 font-normal">Use shipping address as billing address</FieldLabel>
               </div>
+            </FieldSet>
 
-              {/* Billing address row */}
-              <div className={styles.billingRow}>
-                <input
-                  type="checkbox"
-                  id="billing-same"
-                  defaultChecked
-                  className="size-4 rounded accent-primary"
-                />
-                <label htmlFor="billing-same" className="cursor-pointer text-sm">
-                  Use shipping address as billing address
-                </label>
-              </div>
-            </div>
-
-            {/* Special instructions (Hidden for now) */}
-            {/* <div className={styles.sectionBlock}>
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor="instructions">Special Notes (optional)</FieldLabel>
-                  <FieldContent>
-                    <Textarea
-                      id="instructions"
-                      name="instructions"
-                      value={formData.instructions}
-                      onChange={handleChange}
-                      rows={3}
-                      placeholder="Any special delivery instructions…"
-                    />
-                    <FieldDescription>Optional delivery notes.</FieldDescription>
-                  </FieldContent>
-                </Field>
-              </FieldGroup>
-            </div> */}
-
-            {/* Mobile Order Summary (Bottom - Always Open) */}
-            <div className="md:hidden mt-6 mb-3 border-t border-border/60 pt-6">
-              <h2 className={styles.sectionTitle}>Order Summary</h2>
+            {/* Order summary again, always open, above the button on phones */}
+            <section aria-labelledby="checkout-summary" className="border-t border-border pt-8 md:hidden">
+              <h2 id="checkout-summary" className="type-title mb-4">Order summary</h2>
               <OrderSummaryContent {...summaryProps} />
-            </div>
+            </section>
 
-            {/* Submit error */}
-            {errors.submit ? (
-              <Alert variant="destructive" className="mb-4">
-                <AlertTitle>Unable to place order</AlertTitle>
-                <AlertDescription>{errors.submit}</AlertDescription>
-              </Alert>
-            ) : null}
+            <div>
+              {errors.submit ? (
+                <div ref={submitErrorRef}>
+                  <Alert variant="destructive" className="mb-4">
+                    <AlertTitle>Unable to place order</AlertTitle>
+                    <AlertDescription>{errors.submit}</AlertDescription>
+                  </Alert>
+                </div>
+              ) : null}
 
-            {/* Hidden submit trigger for form */}
-            <form onSubmit={handlePlaceOrder}>
-              <button aria-label="Place order" type="submit" id="checkout-submit" className="hidden" />
-            </form>
+              {/* Hidden submit trigger for form */}
+              <form onSubmit={handlePlaceOrder}>
+                <button aria-label="Place order" type="submit" id="checkout-submit" className="hidden" />
+              </form>
 
-            {/* Desktop CTA */}
-            <button
-              id="place-order-desktop"
-              type="button"
-              className={cn(
-                'hidden md:flex w-full h-13 rounded-xl items-center justify-center gap-2 font-bold text-base transition duration-300',
-                submitting ? 'cursor-wait' : 'cursor-pointer',
-                isFormComplete
-                  ? 'bg-primary text-primary-foreground hover:bg-primary/95 shadow-md active:scale-[0.98]'
-                  : 'bg-card text-foreground border border-border hover:bg-muted/40 shadow-none'
-              )}
-              onClick={() => document.getElementById('checkout-submit')?.click()}
-              disabled={submitting || !isInitialized}
-              aria-busy={submitting}
-            >
-              {submitting && <Loader2 className="size-4 animate-spin" />}
-              {submitting ? 'Placing order…' : 'Complete order'}
-            </button>
+              <Button
+                id="place-order-desktop"
+                type="button"
+                size="lg"
+                className="hidden w-full lg:flex"
+                onClick={() => document.getElementById('checkout-submit')?.click()}
+                loading={submitting}
+                disabled={!isInitialized}
+              >
+                {submitting ? 'Placing order…' : 'Complete order'}
+              </Button>
 
-            {/* Footer links */}
-            <div className={styles.trustLinks}>
-              <Link href="/refund-policy" className={styles.trustLink}>Refund policy</Link>
-              <Link href="/shipping-policy" className={styles.trustLink}>Shipping</Link>
-              <Link href="/privacy-policy" className={styles.trustLink}>Privacy policy</Link>
-              <Link href="/terms-of-service" className={styles.trustLink}>Terms of service</Link>
-              <Link href="/contact-us" className={styles.trustLink}>Contact</Link>
+              <nav aria-label="Store policies" className="flex flex-wrap gap-x-5 text-sm text-muted-foreground lg:mt-3">
+                {POLICY_LINKS.map(({ href, label }) => (
+                  <Link key={href} href={href} className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foreground hover:underline">
+                    {label}
+                  </Link>
+                ))}
+              </nav>
             </div>
           </div>
         </div>
 
-        {/* ── RIGHT PANEL (order summary — desktop only) ── */}
-        <div className={styles.rightPanel}>
-          <div className={cn(styles.rightPanelInner, styles.enter)} style={{ '--checkout-delay': '120ms' }}>
+        <aside aria-label="Order summary" data-surface="muted" className={styles.rightPanel}>
+          <div className={cn(styles.rightPanelInner, 'store-fade')}>
+            <h2 className="type-title mb-4">Order summary</h2>
             <OrderSummaryContent {...summaryProps} />
           </div>
-        </div>
+        </aside>
       </div>
 
-      {/* ══════════════════════════════════════════════
-          MOBILE STICKY BOTTOM BAR
-      ══════════════════════════════════════════════ */}
+      {/* Fixed buy bar on phones and tablets */}
       <div className={styles.mobileCheckoutBar}>
         <div className={styles.mobileCheckoutInner}>
-          <div className={styles.mobileAmount}>
-            <span className={styles.mobileAmountLabel}>Total</span>
-            <strong>{formatPrice(total)}</strong>
+          <div className="min-w-0">
+            <span className="block text-xs text-muted-foreground">
+              {pricing.isCitySelected || pricing.isFreeShipping ? 'Total' : 'Total excl. delivery'}
+            </span>
+            <strong className="block text-lg leading-tight font-bold tabular-nums">{formatPrice(total)}</strong>
           </div>
-          <button
+          <Button
             id="place-order-mobile"
             type="button"
-            className={cn(
-              'h-11 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition duration-300 shrink-0',
-              submitting ? 'cursor-wait min-w-[148px]' : 'cursor-pointer',
-              isFormComplete
-                ? 'bg-primary text-primary-foreground hover:bg-primary/95 shadow-sm active:scale-[0.97]'
-                : 'bg-card text-foreground border border-border hover:bg-muted/40 shadow-none'
-            )}
+            size="lg"
+            className="min-w-44"
             onClick={() => document.getElementById('checkout-submit')?.click()}
-            disabled={submitting || !isInitialized}
-            aria-busy={submitting}
+            loading={submitting}
+            disabled={!isInitialized}
           >
-            {submitting && <Loader2 className="size-4 animate-spin" />}
             {submitting ? 'Placing order…' : 'Complete order'}
-          </button>
+          </Button>
         </div>
       </div>
 
-      {/* ══════════════════════════════════════════════
-          REMOVE ITEM CONFIRMATION DIALOG
-      ══════════════════════════════════════════════ */}
       <Dialog open={isRemoveModalOpen} onOpenChange={setIsRemoveModalOpen}>
-        <DialogContent className="sm:max-w-md p-6">
-          <DialogHeader className="space-y-2">
-            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-foreground">
-              <AlertTriangle className="size-5 text-amber-500 shrink-0" />
-              <span>Remove Item from Order?</span>
-            </DialogTitle>
-            <DialogDescription className="text-sm text-muted-foreground">
-              Are you sure you want to remove this item from your checkout?
-            </DialogDescription>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="pr-10">
+            <DialogTitle><span className="type-title">Remove this item?</span></DialogTitle>
+            <DialogDescription>It will be taken out of your order and your cart.</DialogDescription>
           </DialogHeader>
 
-          {itemToRemove && (
-            <div className="flex items-center gap-3.5 p-3.5 my-2 rounded-xl border border-border/60 bg-muted/30">
-              <div className="relative size-14 shrink-0 rounded-lg overflow-hidden border border-border/40 bg-card">
+          {itemToRemove ? (
+            <div className="flex items-center gap-3">
+              <div className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-muted">
                 {getPrimaryProductImage(itemToRemove)?.url ? (
-                  <Image sizes="56px"
+                  <Image
                     src={getPrimaryProductImage(itemToRemove).url}
-                    alt={itemToRemove.Name || itemToRemove.name}
+                    alt=""
                     fill
+                    sizes="56px"
                     className="object-cover"
                   />
                 ) : null}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-foreground line-clamp-1">
-                  {itemToRemove.Name || itemToRemove.name}
-                </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
+                <p className="line-clamp-2 text-sm font-semibold">{itemToRemove.Name || itemToRemove.name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                   Qty: {itemToRemove.quantity} · {formatPrice(getSellingPrice(itemToRemove) * itemToRemove.quantity)}
                 </p>
               </div>
             </div>
-          )}
+          ) : null}
 
-          <DialogFooter className="flex flex-row items-center justify-end gap-2.5 mt-4">
+          <DialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -1575,17 +1300,11 @@ export default function CheckoutClient({ settings, skeleton }) {
                 setIsRemoveModalOpen(false);
                 setItemToRemove(null);
               }}
-              className="rounded-xl px-4"
             >
-              Keep Item
+              Keep item
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleConfirmRemove}
-              className="rounded-xl px-4 font-semibold"
-            >
-              Yes, Remove
+            <Button type="button" variant="destructive" onClick={handleConfirmRemove}>
+              Remove item
             </Button>
           </DialogFooter>
         </DialogContent>

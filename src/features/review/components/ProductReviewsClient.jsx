@@ -5,13 +5,14 @@ import { readApiResult } from '@/lib/readResponse';
 import { submitReviewAction } from '@/features/review/review-actions';
 import { useEffect, useRef, useState } from 'react';
 import { useSession } from 'next-auth/react';
-import { Loader2, MessageSquarePlus, Star } from 'lucide-react';
+import { MessageSquarePlus, Star } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
@@ -208,26 +209,25 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
     <>
       <Button
         variant="outline"
-        className="max-w-max border-primary/20 text-primary hover:bg-primary/5 font-semibold transition shadow-sm rounded-xl h-10 px-4"
         onClick={() => setModalOpen(true)}
       >
-        <MessageSquarePlus className="mr-2 size-4" />
-        Write a Review
+        <MessageSquarePlus data-icon="inline-start" />
+        Write a review
       </Button>
 
       <Dialog open={modalOpen} onOpenChange={handleCloseModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Write a Review</DialogTitle>
+            <DialogTitle className="font-heading text-lg font-semibold pr-8">Write a review</DialogTitle>
             <DialogDescription>
-              Share your thoughts on <span className="font-semibold text-foreground">{productName}</span>
+              Share your thoughts on <span className="font-semibold text-foreground wrap-anywhere">{productName}</span>
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-6 pt-4">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-6 pt-2">
             <FieldGroup>
               <Field>
-                <FieldLabel className="justify-center text-center">Rating</FieldLabel>
-                <div className="flex justify-center gap-1">
+                <FieldLabel id="review-rating-label">Rating</FieldLabel>
+                <div role="group" aria-labelledby="review-rating-label" className="-ml-1.5 flex">
                   {Array.from({ length: 5 }).map((_, index) => {
                     const starValue = index + 1;
 
@@ -235,7 +235,7 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
                       <button aria-label={`Rate ${starValue} out of 5`} aria-pressed={rating === starValue}
                         key={index}
                         type="button"
-                        className="transition-transform active:scale-95"
+                        className="cursor-pointer rounded-lg p-1.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/65"
                         onMouseEnter={() => setHoverRating(starValue)}
                         onMouseLeave={() => setHoverRating(0)}
                         onClick={() => setRating(starValue)}
@@ -244,17 +244,14 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
                           className={cn(
                             'size-8 transition-colors',
                             (hoverRating || rating) >= starValue
-                              ? 'fill-amber-400 text-amber-400 drop-shadow-[0_2px_4px_rgba(251,191,36,0.3)]'
-                              : 'text-muted/40'
+                              ? 'fill-rating text-rating'
+                              : 'fill-border text-border'
                           )}
                         />
                       </button>
                     );
                   })}
                 </div>
-                <FieldDescription className="text-center">
-                  Choose a star rating before submitting your review.
-                </FieldDescription>
               </Field>
 
               {rating === 0 ? (
@@ -265,12 +262,12 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
               ) : null}
 
               <Field>
-                <FieldLabel htmlFor="comment">Your Comments (Optional)</FieldLabel>
+                <FieldLabel htmlFor="comment">Your comments (optional)</FieldLabel>
                 <FieldContent>
                   <Textarea
                     id="comment"
                     placeholder="What did you like or dislike about this product?"
-                    className="min-h-[100px] rounded-xl resize-none"
+                    className="min-h-24 resize-none"
                     value={comment}
                     onChange={(event) => setComment(event.target.value)}
                   />
@@ -278,21 +275,15 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
               </Field>
             </FieldGroup>
 
-            <div className="flex gap-3 pt-2">
-              <Button 
-                type="button" 
-                variant="outline" 
-                onClick={handleRemindLater}
-                className="flex-1 h-11 rounded-xl font-semibold border-border text-muted-foreground hover:bg-muted"
-                disabled={submitting}
-              >
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={handleRemindLater} disabled={submitting}>
                 Remind me later
               </Button>
-              <Button type="submit" className="flex-1 h-11 rounded-xl font-bold bg-primary hover:bg-primary/90 text-primary-foreground" disabled={submitting}>
-                {submitting ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-                {submitting ? 'Submitting...' : 'Submit Review'}
+              <Button type="submit" disabled={submitting}>
+                {submitting ? <Spinner /> : null}
+                {submitting ? 'Submitting…' : 'Submit review'}
               </Button>
-            </div>
+            </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { Pause, Play } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -14,19 +16,31 @@ function shouldReduceMedia() {
 }
 
 export default function HomeVideoCatalog({ title, pcVideo, mobileVideo }) {
-  const [pcLoaded, setPcLoaded] = useState(false);
-  const [mobileLoaded, setMobileLoaded] = useState(false);
-  const [shouldLoadVideo, setShouldLoadVideo] = useState(false);
-  const [isDesktop, setIsDesktop] = useState(false);
-  const [isPlaying, setIsPlaying] = useState(false);
+  // null until the screen size is known, so only the right file is ever downloaded.
+  const [isDesktop, setIsDesktop] = useState(null);
+  const [isInView, setIsInView] = useState(false);
+  // The shopper's own choice. null leaves it to autoplay.
+  const [wantsPlay, setWantsPlay] = useState(null);
+  const [canAutoplay, setCanAutoplay] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [loadedUrl, setLoadedUrl] = useState('');
   const containerRef = useRef(null);
-  const pcVideoRef = useRef(null);
-  const mobileVideoRef = useRef(null);
+  const videoRef = useRef(null);
+
+  const video = isDesktop === null
+    ? null
+    : isDesktop ? pcVideo : (mobileVideo?.url ? mobileVideo : pcVideo);
+  const url = video?.url || '';
+  const poster = video?.poster || video?.thumbnail || (isDesktop ? '' : pcVideo?.poster) || '';
+  const isPlaying = isInView && (wantsPlay ?? canAutoplay);
 
   useEffect(() => {
     const mql = window.matchMedia('(min-width: 640px)');
     const handler = (event) => setIsDesktop(event.matches);
-    const frame = window.requestAnimationFrame(() => setIsDesktop(mql.matches));
+    const frame = window.requestAnimationFrame(() => {
+      setIsDesktop(mql.matches);
+      setCanAutoplay(!shouldReduceMedia());
+    });
     mql.addEventListener('change', handler);
     return () => {
       window.cancelAnimationFrame(frame);
@@ -36,23 +50,12 @@ export default function HomeVideoCatalog({ title, pcVideo, mobileVideo }) {
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
-
-    if (typeof IntersectionObserver === 'undefined') {
-      const frame = window.requestAnimationFrame(() => {
-        setShouldLoadVideo(!shouldReduceMedia());
-      });
-      return () => window.cancelAnimationFrame(frame);
-    }
+    if (!el) return undefined;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !shouldReduceMedia()) {
-          setShouldLoadVideo(true);
-          setIsPlaying(true);
-        } else {
-          setIsPlaying(false);
-        }
+        setIsInView(entry.isIntersecting);
+        if (entry.isIntersecting) setHasStarted(true);
       },
       { rootMargin: '80px' }
     );
@@ -62,70 +65,64 @@ export default function HomeVideoCatalog({ title, pcVideo, mobileVideo }) {
   }, []);
 
   useEffect(() => {
-    const node = isDesktop ? pcVideoRef.current : mobileVideoRef.current;
+    const node = videoRef.current;
     if (!node) return;
     if (isPlaying) {
       node.play?.().catch(() => {});
     } else {
       node.pause?.();
     }
-  }, [isPlaying, isDesktop]);
+  }, [isPlaying, url, hasStarted]);
 
   if (!pcVideo?.url && !mobileVideo?.url) return null;
 
+  const isVisible = loadedUrl === url || Boolean(poster);
+
   return (
-    <section ref={containerRef} className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 lg:px-8">
+    <section
+      ref={containerRef}
+      aria-label={title || 'Store video'}
+      className={cn('store-section bg-background', !pcVideo?.url && 'sm:hidden')}
+    >
       {title ? (
         <h2 className="sr-only">{title}</h2>
       ) : null}
-      <div className="relative overflow-hidden rounded-2xl bg-muted/20">
-        {pcVideo?.url && isDesktop && (
-          <div className="relative hidden sm:block aspect-[21/9] xl:aspect-[3/1]">
-            {!pcLoaded && (
-              <Skeleton className="absolute inset-0 z-10 h-full w-full" />
-            )}
-            {shouldLoadVideo && (
-              <video
-                ref={pcVideoRef}
-                src={pcVideo.url}
-                loop
-                muted
-                playsInline
-                preload="none"
-                poster={pcVideo.poster || pcVideo.thumbnail || undefined}
-                onCanPlay={() => setPcLoaded(true)}
-                className={cn(
-                  "h-full w-full object-cover transition-opacity duration-500",
-                  pcLoaded ? "opacity-100" : "opacity-0"
-                )}
-              />
-            )}
-          </div>
-        )}
-
-        {(mobileVideo?.url || pcVideo?.url) && !isDesktop && (
-          <div className="relative sm:hidden aspect-square">
-            {!mobileLoaded && (
-              <Skeleton className="absolute inset-0 z-10 h-full w-full" />
-            )}
-            {shouldLoadVideo && (
-              <video
-                ref={mobileVideoRef}
-                src={mobileVideo?.url || pcVideo?.url}
-                loop
-                muted
-                playsInline
-                preload="none"
-                poster={mobileVideo?.poster || mobileVideo?.thumbnail || pcVideo?.poster || undefined}
-                onCanPlay={() => setMobileLoaded(true)}
-                className={cn(
-                  "h-full w-full object-cover transition-opacity duration-500",
-                  mobileLoaded ? "opacity-100" : "opacity-0"
-                )}
-              />
-            )}
-          </div>
-        )}
+      <div className="store-container">
+        <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted sm:aspect-[21/9] xl:aspect-[3/1]">
+          {isPlaying && !isVisible ? (
+            <Skeleton className="absolute inset-0 size-full" />
+          ) : null}
+          {url && hasStarted ? (
+            <video
+              key={url}
+              ref={videoRef}
+              src={url}
+              loop
+              muted
+              playsInline
+              preload="none"
+              poster={poster || undefined}
+              onCanPlay={() => setLoadedUrl(url)}
+              className={cn(
+                'size-full object-cover transition-opacity duration-200',
+                isVisible ? 'opacity-100' : 'opacity-0'
+              )}
+            />
+          ) : null}
+          {url ? (
+            <Button
+              variant="inverse"
+              size="icon"
+              onClick={() => setWantsPlay(!isPlaying)}
+              aria-label={isPlaying ? 'Pause video' : 'Play video'}
+              className="absolute right-3 bottom-3 rounded-full"
+            >
+              {isPlaying
+                ? <Pause aria-hidden="true" className="size-4 fill-current" />
+                : <Play aria-hidden="true" className="size-4 translate-x-px fill-current" />}
+            </Button>
+          ) : null}
+        </div>
       </div>
     </section>
   );

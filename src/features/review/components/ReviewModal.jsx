@@ -5,7 +5,7 @@ import { submitOrderReviewsAction } from '@/features/review/review-actions';
 import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
 import { useOnChange } from '@/hooks/useClientState';
-import { Star, Loader2, Package, AlertCircle } from 'lucide-react';
+import { Star, AlertCircle, ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
@@ -19,6 +19,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldContent, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
@@ -129,53 +130,29 @@ export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, o
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-xl max-h-[90dvh] sm:max-h-[85vh] flex flex-col p-0 overflow-hidden sm:rounded-2xl gap-0">
-        <DialogHeader className="p-4 sm:p-6 border-b border-border/80 shrink-0 bg-background flex flex-row items-center justify-between gap-3">
-          <div>
-            <DialogTitle className="text-xl sm:text-2xl font-bold flex items-center gap-2">
-              <Package className="size-5 sm:size-6 text-primary" />
-              Rate Your Experience
-            </DialogTitle>
-            <DialogDescription className="mt-1">
-              Order #{order.orderId} • {itemsToReview.length} {itemsToReview.length === 1 ? 'item' : 'items'} to review
-            </DialogDescription>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                actionTaken.current = true;
-                onAction?.('dismiss_all');
-                onOpenChange(false);
-              }}
-              className="text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 px-2.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer"
-              title="Don't ask for reviews on any order again"
-            >
-              Close All
-            </button>
-            <div className="hidden sm:flex shrink-0 items-center justify-center">
-              <Image
-                src="/undraw_leave-a-review_uj9v.svg"
-                alt="Leave a review illustration"
-                width={70}
-                height={50}
-                className="h-auto w-[65px] object-contain opacity-95 select-none"
-              />
-            </div>
-          </div>
+      <DialogContent className="flex max-h-[90dvh] max-w-xl flex-col gap-0 overflow-hidden p-0 sm:max-h-[85dvh]">
+        <DialogHeader className="shrink-0 gap-1 border-b border-border p-4 pr-14 sm:px-6">
+          <DialogTitle className="font-heading text-lg font-semibold">Rate your experience</DialogTitle>
+          <DialogDescription className="wrap-anywhere">
+            Order #{order.orderId} · {itemsToReview.length} {itemsToReview.length === 1 ? 'item' : 'items'} to review
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain touch-pan-y divide-y divide-border/60 space-y-6">
+        <div className="min-h-0 flex-1 touch-pan-y divide-y divide-border overflow-y-auto overscroll-contain px-4 sm:px-6">
           {itemsToReview.map((item) => (
-            <div key={item.productId} className="space-y-4 pt-6 first:pt-0">
+            <div key={item.productId} className="flex flex-col gap-4 py-5">
               <div className="flex gap-4">
-                <div className="relative size-14 sm:size-16 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
-                  <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" unoptimized />
+                <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
+                  {item.image ? (
+                    <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover" unoptimized />
+                  ) : (
+                    <ImageIcon className="size-6 text-field-strong" aria-hidden="true" />
+                  )}
                 </div>
-                <div className="flex-1 space-y-1">
-                  <h4 className="font-semibold text-foreground text-sm line-clamp-1">{item.name}</h4>
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <h3 className="line-clamp-2 text-sm font-semibold text-foreground wrap-anywhere">{item.name}</h3>
                   
-                  <div className="flex items-center gap-1 pt-1">
+                  <div role="group" aria-label={`Rating for ${item.name}`} className="-ml-2 flex items-center">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button aria-label={`Rate ${star} out of 5`} aria-pressed={item.rating === star}
                         key={star}
@@ -183,11 +160,11 @@ export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, o
                         onClick={() => handleRatingChange(item.productId, star)}
                         disabled={!!errors[item.productId]}
                         className={cn(
-                          "transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:hover:scale-100",
-                          item.rating >= star ? "text-amber-500" : "text-muted-foreground/30"
+                          "cursor-pointer rounded-lg p-2 outline-none transition-[color,scale] focus-visible:ring-3 focus-visible:ring-ring/65 disabled:opacity-50",
+                          item.rating >= star ? "text-rating" : "text-border"
                         )}
                       >
-                        <Star className={cn("size-6 sm:size-7", item.rating >= star && "fill-current")} />
+                        <Star className="size-7 fill-current" />
                       </button>
                     ))}
                   </div>
@@ -195,20 +172,20 @@ export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, o
               </div>
 
               {errors[item.productId] ? (
-                <Alert variant="destructive" className="rounded-lg px-3 py-3 text-xs">
-                  <AlertCircle className="size-4" />
+                <Alert variant="destructive">
+                  <AlertCircle />
                   <AlertTitle>Review unavailable</AlertTitle>
                   <AlertDescription>{errors[item.productId]}</AlertDescription>
                 </Alert>
               ) : (
                 <FieldGroup>
                   <Field>
-                    <FieldLabel htmlFor={`review-${item.productId}`} className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Comments</FieldLabel>
+                    <FieldLabel htmlFor={`review-${item.productId}`}>Comments (optional)</FieldLabel>
                     <FieldContent>
                       <Textarea
                         id={`review-${item.productId}`}
-                        placeholder="Share your thoughts about this product..."
-                        className="min-h-[80px] resize-none text-sm rounded-xl"
+                        placeholder="Share your thoughts about this product…"
+                        className="min-h-20 resize-none"
                         value={item.comment}
                         onChange={(e) => handleCommentChange(item.productId, e.target.value)}
                       />
@@ -220,28 +197,33 @@ export default function ReviewModal({ isOpen, onOpenChange, order, onComplete, o
           ))}
         </div>
 
-        <DialogFooter className="p-4 sm:p-6 border-t border-border/80 bg-muted/30 shrink-0 gap-3 m-0 rounded-none sm:rounded-b-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:pb-6">
-          <Button 
-            variant="outline" 
+        <DialogFooter className="m-0 shrink-0 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:px-6">
+          <Button
+            variant="ghost"
+            className="text-muted-foreground sm:mr-auto"
+            onClick={() => {
+              actionTaken.current = true;
+              onAction?.('dismiss_all');
+              onOpenChange(false);
+            }}
+            title="Don't ask for reviews on any order again"
+          >
+            Don&apos;t ask again
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => {
               actionTaken.current = true;
               onAction?.('later');
               onOpenChange(false);
-            }} 
+            }}
             disabled={submitting}
-            className="flex-1 rounded-xl h-11"
           >
-            Maybe Later
+            Maybe later
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting || itemsToReview.length === 0} className="flex-1 rounded-xl h-11">
-            {submitting ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin" />
-                Submitting...
-              </>
-            ) : (
-              'Submit Reviews'
-            )}
+          <Button onClick={handleSubmit} disabled={submitting || itemsToReview.length === 0}>
+            {submitting ? <Spinner /> : null}
+            {submitting ? 'Submitting…' : 'Submit reviews'}
           </Button>
         </DialogFooter>
       </DialogContent>

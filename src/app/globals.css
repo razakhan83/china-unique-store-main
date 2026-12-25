@@ -7,9 +7,57 @@
 @import "tw-animate-css";
 @import "./theme.css";
 
-/* Loading placeholders. Darker than in the admin panel, whose cards are plain white. */
-@theme inline {
-  --color-skeleton: color-mix(in oklab, var(--color-border) 65%, transparent);
+/* Layout and type roles of the store. See docs/DESIGN-SYSTEM.md. */
+@utility store-container {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @variant md {
+    padding-inline: 1.5rem;
+  }
+  @variant xl {
+    padding-inline: 2.5rem;
+  }
+}
+
+@utility store-section {
+  padding-block: 2.5rem;
+  @variant md {
+    padding-block: 3.5rem;
+  }
+}
+
+@utility type-page {
+  font-family: var(--font-display), "Bricolage Grotesque", var(--font-body), system-ui, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  @variant md {
+    font-size: 2.25rem;
+  }
+}
+
+@utility type-section {
+  font-family: var(--font-display), "Bricolage Grotesque", var(--font-body), system-ui, sans-serif;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  @variant md {
+    font-size: 1.75rem;
+  }
+}
+
+@utility type-title {
+  font-family: var(--font-display), "Bricolage Grotesque", var(--font-body), system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 @source not "./admin";

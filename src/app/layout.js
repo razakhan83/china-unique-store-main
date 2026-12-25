@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { getMetadataBase } from "@/lib/siteUrl";
@@ -9,8 +9,15 @@ import VisitorTracker from "@/features/analytics/components/VisitorTracker";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 
-const fontSans = Plus_Jakarta_Sans({
-  variable: "--font-sans",
+const fontBody = Hanken_Grotesk({
+  variable: "--font-body",
+  subsets: ["latin"],
+  display: "swap",
+  preload: true,
+});
+
+const fontHeading = Bricolage_Grotesque({
+  variable: "--font-display",
   subsets: ["latin"],
   display: "swap",
   preload: true,
@@ -147,7 +154,7 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
       </head>
-      <body className={`${fontSans.variable} font-sans bg-background text-foreground antialiased`} suppressHydrationWarning>
+      <body className={`${fontBody.variable} ${fontHeading.variable} font-sans bg-background text-foreground antialiased`} suppressHydrationWarning>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd).replace(/</g, '\\u003c') }}

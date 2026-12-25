@@ -10,8 +10,8 @@ export const metadata = {
 
 export default function CartPage() {
   return (
-    <main className="min-h-screen bg-background pb-16 pt-6 sm:pt-8">
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-background pb-16 pt-6 md:pt-10">
+      <div className="store-container">
         <Suspense fallback={<CartSkeleton />}>
           <Cart />
         </Suspense>

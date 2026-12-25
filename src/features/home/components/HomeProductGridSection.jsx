@@ -2,7 +2,7 @@ import { withKeys } from '@/lib/withKeys';
 import ProductCard from '@/features/product/components/ProductCard';
 import HomeProductSlider from '@/features/home/components/HomeProductSlider';
 import SectionDoodleBackground from '@/features/home/components/SectionDoodleBackground';
-import { getCategoryColor } from '@/features/category/category-colors';
+import { cn } from '@/lib/utils';
 
 export default function HomeProductGridSection({
   title = '',
@@ -10,25 +10,16 @@ export default function HomeProductGridSection({
   products = [],
   viewAllHref = '',
   priorityCount = 0,
+  isTinted = false,
 }) {
   if (!products.length) return null;
 
   const sectionLabel = title || category?.label || 'Products';
-  
-  // Determine if it's category-specific or a general section (like New Arrivals)
-  const isGeneral = !category && (
-    sectionLabel.toLowerCase().includes('arrival') || 
-    sectionLabel.toLowerCase().includes('new') ||
-    sectionLabel.toLowerCase().includes('featured') ||
-    sectionLabel.toLowerCase().includes('top rated')
-  );
-  
-  const sectionBg = isGeneral ? '#f4f4f5' : (category?.bgColor || getCategoryColor(sectionLabel).hex);
 
   return (
-    <section className="home-product-section relative bg-transparent py-8 md:py-11 even:bg-card/50">
-      <SectionDoodleBackground categoryLabel={sectionLabel} />
-      <div className="relative z-10 mx-auto w-full max-w-[1500px] px-4">
+    <section className={cn('home-product-section store-section relative', isTinted ? 'section-tint [--dots-background:var(--color-tint)]' : 'bg-background')}>
+      {isTinted ? <SectionDoodleBackground categoryLabel={sectionLabel} /> : null}
+      <div className="store-container relative">
         <HomeProductSlider
           categoryLabel={sectionLabel}
           viewAllHref={viewAllHref || (category?.id ? `/products?category=${category.id}` : '')}
@@ -37,8 +28,7 @@ export default function HomeProductGridSection({
             <ProductCard
               key={key}
               product={product}
-              className="h-full shadow-none"
-              imageBg={sectionBg}
+              className="h-full"
               priority={index < priorityCount}
             />
           ))}

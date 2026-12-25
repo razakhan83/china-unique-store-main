@@ -564,15 +564,15 @@ export function generateCustomerOrderConfirmationHtml(order, brandingInput = {})
                 </tr>
               </table>
 
-              <!-- 100% Quality & 7-Day Easy Return Card -->
+              <!-- Quality and replacement card -->
               <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #E3FCEF; border: 1px solid #c7f2df; border-radius: 12px;">
                 <tr>
                   <td align="center" style="padding: 20px 16px;">
                     <div style="color: #064e3b; font-size: 15px; font-weight: 800; margin-bottom: 4px;">
-                      100% Quality &amp; 7-Day Easy Return
+                      Damaged or wrong item?
                     </div>
                     <p style="margin: 0 auto 14px auto; max-width: 400px; color: #2d5a49; font-size: 11.5px; line-height: 1.45;">
-                      All items are inspected before dispatch. 7-Day easy replacement guarantee across Pakistan.
+                      All items are inspected before dispatch. If anything arrives damaged or wrong, report it within 7 days of delivery for a replacement.
                     </p>
 
                     <!-- Centered Visit Store Button -->
@@ -1009,7 +1009,7 @@ export function generateCustomerOrderDeliveredHtml(order, brandingInput = {}) {
               <!-- DELIVERED ITEMS LIST -->
               ${deliveredItemsHtml || `<div style="padding: 14px; text-align: center; color: #64748b; font-size: 13px;">No items listed.</div>`}
 
-              <!-- 7-DAY REPLACEMENT / ISSUE REPORT CARD (#E3FCEF) -->
+              <!-- ISSUE REPORT CARD (#E3FCEF) -->
               <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #E3FCEF; border: 1px solid #c7f2df; border-radius: 12px;">
                 <tr>
                   <td align="center" style="padding: 18px 16px;">
@@ -1017,7 +1017,7 @@ export function generateCustomerOrderDeliveredHtml(order, brandingInput = {}) {
                       Got an issue with your parcel?
                     </div>
                     <p style="margin: 0 auto 14px auto; max-width: 400px; color: #2d5a49; font-size: 11.5px; line-height: 1.45;">
-                      If anything arrived damaged or missing, you are covered by our <strong>7-Day Free Replacement Guarantee</strong>.
+                      If anything arrived damaged or missing, report it <strong>within 7 days of delivery</strong> for a free replacement.
                     </p>
 
                     ${issueWhatsAppUrl ? `

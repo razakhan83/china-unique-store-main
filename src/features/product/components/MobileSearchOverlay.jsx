@@ -1,18 +1,23 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutGrid, Search, TrendingUp, X } from 'lucide-react';
+import { ChevronRight, Search, X } from 'lucide-react';
 
+import { Button } from '@/components/ui/button';
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty';
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import ProductCard, { ProductCardSkeleton } from '@/features/product/components/ProductCard';
 import { useOnChange } from '@/hooks/useClientState';
 import { useProductSearch } from '@/features/product/hooks/useProductSearch';
+import { cn } from '@/lib/utils';
 import { trackSearchEvent } from '@/features/analytics/analytics-client-tracking';
 
 const RESULT_LIMIT = 12;
 
 export default function MobileSearchOverlay({ open, onOpenChange }) {
   const router = useRouter();
+  const inputRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const { categories, trending, products, isSearching } = useProductSearch({
     searchTerm,
@@ -30,6 +35,11 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
     router.push(href, { scroll: true });
   }
 
+  function clearSearch() {
+    setSearchTerm('');
+    inputRef.current?.focus();
+  }
+
   function handleSearchSubmit(event) {
     event.preventDefault();
     const query = searchTerm.trim();
@@ -42,80 +52,86 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
   if (!open) return null;
 
   return (
-      <div className="fixed inset-0 bg-background w-full h-[100dvh] flex flex-col motion-safe:animate-in fade-in slide-in-from-bottom-4 transition-none duration-150 ease-out focus:outline-none md:hidden" style={{ zIndex: 300 }}>
-          <div className="flex items-center gap-3 p-3 border-b border-border/40 bg-background sticky top-0 z-10 shrink-0">
-            <form onSubmit={handleSearchSubmit} className="flex-1 relative flex items-center">
-              <Search className="absolute left-3.5 size-4.5 text-muted-foreground/70" />
-              <input 
-                autoFocus
-                id="mobile-search-input"
-                name="search"
-                type="search"
-                aria-label="Search products"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    handleSearchSubmit(e);
-                  }
-                }}
-                placeholder="Search products"
-                className="w-full h-11 pl-10 pr-9 bg-muted/40 border border-transparent focus:bg-background focus:border-primary/30 focus:ring-[3px] focus:ring-primary/10 rounded-full text-[15px] transition outline-none"
-              />
-              {searchTerm && (
-                <button aria-label="Clear search" type="button" onClick={() => setSearchTerm('')} className="absolute right-3 p-1 text-muted-foreground hover:text-foreground">
-                  <X className="size-4.5" />
-                </button>
-              )}
+      <div role="dialog" aria-label="Search" onKeyDown={(event) => { if (event.key === 'Escape') onOpenChange(false); }} className="fixed inset-0 bg-background w-full h-[100dvh] flex flex-col motion-safe:animate-in fade-in slide-in-from-bottom-4 transition-none duration-150 ease-out focus:outline-none md:hidden" style={{ zIndex: 300 }}>
+          <div className="sticky top-0 z-10 flex shrink-0 items-center gap-1 bg-background py-2 pl-4 pr-1">
+            <form onSubmit={handleSearchSubmit} className="min-w-0 flex-1">
+              <InputGroup>
+                <InputGroupAddon className="pl-3.5">
+                  <Search aria-hidden />
+                </InputGroupAddon>
+                <InputGroupInput
+                  ref={inputRef}
+                  autoFocus
+                  id="mobile-search-input"
+                  name="search"
+                  type="search"
+                  enterKeyHint="search"
+                  aria-label="Search products"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleSearchSubmit(e);
+                    }
+                  }}
+                  placeholder="Search products"
+                  className="h-full focus-visible:bg-transparent [&::-webkit-search-cancel-button]:hidden"
+                />
+                {searchTerm ? (
+                  <InputGroupAddon align="inline-end" className="py-0 pr-0 has-[>button]:mr-0">
+                    <InputGroupButton size="sm" aria-label="Clear search" onClick={clearSearch} className="size-10.5 px-0">
+                      <X />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                ) : null}
+              </InputGroup>
               <button type="submit" className="sr-only" tabIndex={-1} aria-hidden="true">Search</button>
             </form>
-            <button onClick={() => onOpenChange(false)} className="text-[15px] font-medium px-1 py-2 text-foreground active:opacity-70 transition-opacity">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="px-3">
               Cancel
-            </button>
+            </Button>
           </div>
-          
+
           <div className="flex-1 overflow-y-auto overscroll-contain pb-[calc(env(safe-area-inset-bottom)+5.5rem)]">
             {searchTerm.trim() === '' ? (
-              <div className="p-5 flex flex-col gap-6">
+              <div className="flex flex-col gap-8 px-4 py-4">
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-foreground/80">
-                    <LayoutGrid className="size-4.5 text-primary" />
-                    <h3 className="font-semibold text-sm uppercase tracking-wider">Popular categories</h3>
-                  </div>
+                  <h2 className="type-title">Popular categories</h2>
                   <div className="flex flex-wrap gap-2">
                     {categories.map((category) => (
-                      <button 
+                      <Button
+                        type="button"
+                        variant="soft"
                         key={category.id || category.slug}
                         onClick={() => goTo(`/products?category=${encodeURIComponent(category.slug || category.id)}`)}
-                        className="px-3.5 py-2 bg-muted/40 hover:bg-muted border border-border/40 rounded-full text-sm font-medium transition-colors active:scale-95"
+                        className="rounded-full font-medium"
                       >
                         {category.label || category.name}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
                 
-                <div className="flex flex-col gap-3 pt-2">
-                  <div className="flex items-center gap-2 text-foreground/80">
-                    <TrendingUp className="size-4 text-primary" />
-                    <h3 className="font-semibold text-sm uppercase tracking-wider">Trending products</h3>
-                  </div>
-                  <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1">
+                  <h2 className="type-title">Trending products</h2>
+                  <div className="flex flex-col divide-y divide-border">
                     {trending.map((product) => (
-                      <button 
+                      <button
+                        type="button"
                         key={product._id || product.id}
                         onClick={() => goTo(`/products/${product.slug || product._id}`)}
-                        className="flex items-center p-3 bg-muted/30 rounded-xl border border-border/40 text-left active:scale-[0.98] transition-transform"
+                        className="flex min-h-12 items-center justify-between gap-3 py-2 text-left active:scale-100"
                       >
-                        <span className="text-sm font-medium line-clamp-1">{product.Name || product.name}</span>
+                        <span className="min-w-0 truncate text-base">{product.Name || product.name}</span>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
-            ) : isSearching ? (
-              <div className="p-3">
+            ) : isSearching && products.length === 0 ? (
+              <div className="px-4 py-3">
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {Array.from({ length: 6 }).map((_, i) => (
                     <ProductCardSkeleton key={i} />
@@ -123,10 +139,10 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                 </div>
               </div>
             ) : products.length > 0 ? (
-              <div className="p-3 animate-in fade-in duration-300">
-                <div className="flex items-center justify-between mb-3 px-1">
-                  <p className="text-sm font-medium text-muted-foreground">Showing {products.length} results</p>
-                  <button onClick={handleSearchSubmit} className="text-sm font-semibold text-primary">View All</button>
+              <div aria-busy={isSearching} className={cn("px-4 py-3 transition-opacity motion-safe:animate-in fade-in duration-200", isSearching && "opacity-50")}>
+                <div className="flex items-center mb-2 justify-between">
+                  <p className="text-sm font-medium text-muted-foreground">{products.length === RESULT_LIMIT ? 'Top' : 'Showing'} {products.length} {products.length === 1 ? 'result' : 'results'}</p>
+                  <Button type="button" variant="link" onClick={handleSearchSubmit} className="-mr-4">View all</Button>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   {products.map((product) => (
@@ -134,26 +150,20 @@ export default function MobileSearchOverlay({ open, onOpenChange }) {
                   ))}
                 </div>
                 {products.length === RESULT_LIMIT && (
-                  <div className="mt-4 pb-6 px-1">
-                    <button 
-                      onClick={handleSearchSubmit}
-                      className="w-full py-3.5 bg-muted/50 hover:bg-muted text-foreground font-semibold rounded-xl transition-colors border border-border/50"
-                    >
-                      See more results for &quot;{searchTerm.trim()}&quot;
-                    </button>
-                  </div>
+                  <Button type="button" variant="outline" size="lg" onClick={handleSearchSubmit} className="mt-4 w-full min-w-0">
+                    <span className="truncate">See more results for &ldquo;{searchTerm.trim()}&rdquo;</span>
+                  </Button>
                 )}
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center p-8 pt-20 text-center animate-in fade-in duration-300">
-                <div className="flex size-16 items-center justify-center rounded-full bg-muted mb-4">
-                  <Search className="size-8 text-muted-foreground/60" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground mb-2">No results found</h3>
-                <p className="text-sm text-muted-foreground max-w-[250px] mx-auto">
-                  We couldn&apos;t find anything matching &quot;{searchTerm.trim()}&quot;. Try a category name or a different keyword.
-                </p>
-              </div>
+              <Empty className="border-0 pt-20">
+                <EmptyHeader>
+                  <EmptyTitle className="type-title" role="status">No products found</EmptyTitle>
+                  <EmptyDescription className="wrap-anywhere">
+                    We couldn&apos;t find anything matching &ldquo;{searchTerm.trim()}&rdquo;. Try a category name or a different keyword.
+                  </EmptyDescription>
+                </EmptyHeader>
+              </Empty>
             )}
           </div>
       </div>

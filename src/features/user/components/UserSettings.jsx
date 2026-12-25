@@ -32,56 +32,55 @@ export async function UserSettings() {
 /** Same cards and fields as the settings form. */
 export function UserSettingsSkeleton() {
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
-      <Skeleton className="-ml-2 mb-6 h-8 w-[74px] rounded-lg" />
-      <div className="space-y-6">
-        <div>
-          <SkeletonLines className="text-2xl md:text-3xl" widths={['6em']} />
-          <SkeletonLines className="mt-1 sm:hidden" widths={['95%', '25%']} />
-          <SkeletonLines className="mt-1 hidden sm:block" widths={['25rem']} />
+    <div className="store-container py-6 md:py-10">
+      <div className="mx-auto max-w-2xl">
+        <Skeleton className="mb-4 -ml-3 h-(--control-md) w-20 rounded-lg" />
+        <SkeletonLines className="type-page" widths={['8em']} />
+        <SkeletonLines className="mt-2 text-base" widths={['min(22rem, 95%)']} />
+
+        <div className="mt-6 flex flex-col gap-6">
+          <Card className="py-5">
+            <CardHeader>
+              <SkeletonLines className="type-title" widths={['4rem']} />
+              <SkeletonLines className="text-sm" widths={['17rem']} />
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-5 sm:grid-cols-2 sm:gap-4">
+                <FieldSkeleton label="4.5rem" />
+                <FieldSkeleton label="7rem" hasNote />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="pt-5">
+            <CardHeader>
+              <SkeletonLines className="type-title" widths={['9rem']} />
+              <SkeletonLines className="text-sm" widths={['19rem']} />
+            </CardHeader>
+            <CardContent className="flex flex-col gap-5">
+              <FieldSkeleton label="6.5rem" />
+              <div className="grid gap-5 md:grid-cols-2 md:gap-4">
+                <FieldSkeleton label="2rem" />
+                <FieldSkeleton label="7.5rem" />
+              </div>
+              <FieldSkeleton label="7.5rem" inputClassName="h-28" />
+            </CardContent>
+            <CardFooter className="mt-1">
+              <Skeleton className="ml-auto h-(--control-md) w-full rounded-lg sm:w-36" />
+            </CardFooter>
+          </Card>
         </div>
-
-        <Card className="border border-border/60">
-          <CardHeader>
-            <SkeletonLines className="text-xl leading-snug" widths={['11.5rem']} />
-            <SkeletonLines className="text-sm" widths={['17rem']} />
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FieldSkeleton label="4.5rem" />
-              <FieldSkeleton label="7rem" hasNote />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border border-border/60">
-          <CardHeader>
-            <SkeletonLines className="text-xl leading-snug" widths={['12rem']} />
-            <SkeletonLines className="text-sm" widths={['19rem']} />
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <FieldSkeleton label="6.5rem" />
-            <div className="grid gap-4 md:grid-cols-2">
-              <FieldSkeleton label="2rem" />
-              <FieldSkeleton label="7.5rem" />
-            </div>
-            <FieldSkeleton label="7.5rem" hasNote inputClassName="h-[100px]" />
-          </CardContent>
-          <CardFooter className="border-t border-border/40 bg-muted/10 px-6 py-4">
-            <Skeleton className="ml-auto h-8 w-[136px] rounded-lg" />
-          </CardFooter>
-        </Card>
       </div>
     </div>
   );
 }
 
-function FieldSkeleton({ label = '6rem', hasNote = false, inputClassName = 'h-8' }) {
+function FieldSkeleton({ label = '6rem', hasNote = false, inputClassName = 'h-(--control-field)' }) {
   return (
     <div className="flex flex-col gap-2">
       <SkeletonLines className="text-sm leading-snug" widths={[label]} />
       <Skeleton className={`w-full rounded-lg ${inputClassName}`} />
-      {hasNote ? <SkeletonLines className="px-1 text-[10px]" widths={['90%']} /> : null}
+      {hasNote ? <SkeletonLines className="text-sm" widths={['95%', '30%']} /> : null}
     </div>
   );
 }

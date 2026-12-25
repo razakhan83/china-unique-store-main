@@ -48,9 +48,9 @@ export default function AdminNotificationCenter() {
   const handleLiveToggle = (checked) => {
     setStoredLiveEnabled(String(checked));
     if (checked) {
-      toast.success('Live notifications enabled', { position: 'top-right' });
+      toast.success('Live notifications enabled');
     } else {
-      toast.info('Live notifications disabled', { position: 'top-right' });
+      toast.info('Live notifications disabled');
     }
   };
 
@@ -86,7 +86,7 @@ export default function AdminNotificationCenter() {
       );
     } catch (error) {
       console.error('Failed to mark notifications as read', error);
-      toast.error(error.message || 'Could not update notifications', { position: 'top-right' });
+      toast.error(error.message || 'Could not update notifications');
     }
   }, [mutate]);
 
@@ -189,7 +189,7 @@ export default function AdminNotificationCenter() {
 
   async function handleRefresh() {
     await mutate();
-    toast.success('Notifications refreshed', { position: 'top-right' });
+    toast.success('Notifications refreshed');
   }
 
   return (

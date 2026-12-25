@@ -5,31 +5,31 @@ import { scrollBehavior } from '@/lib/motion';
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
-import SectionDoodleBackground from '@/features/home/components/SectionDoodleBackground';
+import { ProductArrows } from '@/features/category/components/CategoryProductSlider';
+import SectionHeader from '@/features/home/components/SectionHeader';
 
 function ScrollableBannerCard({ banner, index }) {
   if (!banner?.image?.url) return null;
 
   const frame = (
-    <div className="relative aspect-[16/7] overflow-hidden rounded-[1.75rem] bg-muted shadow-sm">
+    <div className="relative aspect-[16/7] overflow-hidden rounded-2xl bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-black/10">
       <Image
         src={optimizeCloudinaryUrl(banner.image.url, CLOUDINARY_IMAGE_PRESETS.storeBanner)}
         alt={banner.alt || `Scrollable banner ${index + 1}`}
         fill
         sizes="(max-width: 768px) 88vw, (max-width: 1280px) 58vw, 42vw"
         loading="lazy"
-        className="object-cover transition-transform duration-500 hover:scale-[1.02]"
+        className="object-cover"
       />
     </div>
   );
 
   return (
-    <article className="min-w-[88%] scroll-ml-4 snap-start sm:min-w-[68%] lg:min-w-[44%]">
+    <article className="min-w-[88%] scroll-ml-4 snap-start md:scroll-ml-6 xl:scroll-ml-10 sm:min-w-[68%] lg:min-w-[44%]">
       {banner.link ? (
-        <Link href={banner.link} prefetch={false} className="block">
+        <Link href={banner.link} prefetch={false} className="block rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring">
           {frame}
         </Link>
       ) : (
@@ -99,61 +99,33 @@ export default function HomeScrollableBannerCarousel({
   }
 
   return (
-    <section className="relative bg-white py-8 md:py-10">
-      <SectionDoodleBackground categoryLabel={title} />
-      <div className="relative z-10 mx-auto max-w-7xl px-4">
-        {(title || description) ? (
-          <div className="mb-4 max-w-2xl">
-            {title ? (
-              <h2 className="text-xl md:text-2xl font-bold tracking-tight text-primary [text-wrap:balance]">
-                {title}
-              </h2>
+    <section className="store-section bg-background">
+      <div className="store-container">
+        {title || description || visibleBanners.length > 1 ? (
+          <SectionHeader title={title} description={description} className={title || description ? undefined : 'max-md:hidden'}>
+            {visibleBanners.length > 1 ? (
+              <ProductArrows
+                itemLabel="banners"
+                canGoToPrev={canScrollLeft}
+                canGoToNext={canScrollRight}
+                scrollPrev={() => scrollBanners('left')}
+                scrollNext={() => scrollBanners('right')}
+              />
             ) : null}
-            {description ? (
-              <p className="mt-2 text-sm text-muted-foreground [text-wrap:pretty] md:text-base">
-                {description}
-              </p>
-            ) : null}
-          </div>
+          </SectionHeader>
         ) : null}
 
-        <div className="relative">
-          <div
-            ref={carouselRef}
-            className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            aria-label={title || 'Scrollable banner carousel'}
-          >
-            {withKeys(visibleBanners, (banner) => banner.image.url).map(({ item: banner, key }, index) => (
-              <ScrollableBannerCard
-                key={key}
-                banner={banner}
-                index={index}
-              />
-            ))}
-          </div>
-
-          {visibleBanners.length > 1 ? (
-            <>
-              <button
-                type="button"
-                aria-label="Scroll banners left"
-                onClick={() => scrollBanners('left')}
-                disabled={!canScrollLeft}
-                className="absolute left-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border/70 bg-white/92 text-foreground shadow-[0_12px_24px_rgba(10,61,46,0.16)] transition hover:scale-[1.03] hover:bg-white disabled:pointer-events-none disabled:opacity-0 lg:flex"
-              >
-                <ChevronLeft className="size-5" />
-              </button>
-              <button
-                type="button"
-                aria-label="Scroll banners right"
-                onClick={() => scrollBanners('right')}
-                disabled={!canScrollRight}
-                className="absolute right-2 top-1/2 z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border/70 bg-white/92 text-foreground shadow-[0_12px_24px_rgba(10,61,46,0.16)] transition hover:scale-[1.03] hover:bg-white disabled:pointer-events-none disabled:opacity-0 lg:flex"
-              >
-                <ChevronRight className="size-5" />
-              </button>
-            </>
-          ) : null}
+        <div
+          ref={carouselRef}
+          role="region"
+          aria-roledescription="carousel"
+          tabIndex={0}
+          className="hide-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-4 md:-mx-6 md:px-6 xl:-mx-10 xl:px-10"
+          aria-label={title || 'Scrollable banner carousel'}
+        >
+          {withKeys(visibleBanners, (banner) => banner.image.url).map(({ item: banner, key }, index) => (
+            <ScrollableBannerCard key={key} banner={banner} index={index} />
+          ))}
         </div>
       </div>
     </section>

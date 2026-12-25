@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useTransition, useState } from 'react';
+import { useCallback } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Loader2 } from 'lucide-react';
 
+import { Spinner } from '@/components/ui/spinner';
+import { useProductsNavigationFeedback } from '@/features/product/components/ProductsNavigationFeedback';
 import { useIntentPrefetch } from '@/hooks/useIntentPrefetch';
 import { cn } from '@/lib/utils';
 
@@ -12,8 +13,8 @@ export default function ProductsSidebarClient({ categories = [], activeCategory 
   const intentProps = useIntentPrefetch();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [isPending, startTransition] = useTransition();
-  const [pendingCategoryId, setPendingCategoryId] = useState(null);
+  // Shared with the results, so they switch to placeholders on the same tap.
+  const { pendingCategoryId, startCategoryTransition } = useProductsNavigationFeedback();
 
   const buildUrl = useCallback((overrides = {}) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -35,54 +36,41 @@ export default function ProductsSidebarClient({ categories = [], activeCategory 
 
   function handleCategoryClick(categoryId) {
     if (activeCategory === categoryId) return;
-    setPendingCategoryId(categoryId);
-    startTransition(() => {
+    startCategoryTransition(categoryId, () => {
       router.push(buildUrl({ category: categoryId }), { scroll: false });
     });
   }
 
+  const items = [
+    { key: 'all', label: 'All products', isActive: activeCategory === 'all' },
+    ...categories.map((category) => ({
+      key: category.slug || category.id || category._id,
+      label: category.label,
+      isActive: [category.id, category._id, category.slug].includes(activeCategory),
+    })),
+  ];
+
   return (
-    <aside className="hidden md:flex flex-col w-[240px] lg:w-[260px] shrink-0 gap-6 py-2 sticky top-[100px] max-h-[calc(100vh-120px)] overflow-y-auto hide-scrollbar pr-4">
-      {/* Categories */}
-      <div className="space-y-2.5">
-        <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground px-1">Categories</h2>
-        <div className="flex flex-col space-y-0.5">
+    // Pulled out by the rows' own padding, so the text lines up with the page title.
+    <aside className="sticky top-[calc(118px+var(--announcement-height))] -ml-3 hidden max-h-[calc(100dvh-134px-var(--announcement-height))] w-60 shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain hide-scrollbar md:flex">
+      <h2 className="px-3 text-sm font-semibold text-foreground">Categories</h2>
+      <div className="flex flex-col gap-0.5">
+        {items.map(({ key, label, isActive }) => (
           <button
-            {...intentProps(buildUrl({ category: 'all' }))}
-            onClick={() => handleCategoryClick('all')}
+            key={key}
+            {...intentProps(buildUrl({ category: key }))}
+            onClick={() => handleCategoryClick(key)}
+            type="button"
+            aria-current={isActive ? 'true' : undefined}
             className={cn(
-              "flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors text-left w-full cursor-pointer",
-              activeCategory === 'all' 
-                ? "bg-primary/10 text-primary font-bold" 
-                : "text-foreground hover:bg-muted font-medium"
+              'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/65 focus-visible:ring-inset active:scale-100',
+              isActive ? 'bg-primary-soft font-semibold text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            <span>All Products</span>
-            {isPending && pendingCategoryId === 'all' && <Loader2 className="size-3.5 animate-spin opacity-70" />}
+            <span className="min-w-0 wrap-anywhere">{label}</span>
+            {pendingCategoryId === key && <Spinner className="size-4 shrink-0" />}
           </button>
-          
-          {categories.map((category) => {
-            const catKey = category.slug || category.id || category._id;
-            const isActive = activeCategory === category.id || activeCategory === category._id || activeCategory === category.slug;
-            const isLoading = isPending && pendingCategoryId === catKey;
-            return (
-              <button
-                key={category.id || category._id}
-                {...intentProps(buildUrl({ category: catKey }))}
-                onClick={() => handleCategoryClick(catKey)}
-                className={cn(
-                  "flex items-center justify-between px-3 py-2 text-sm rounded-md transition-colors text-left w-full cursor-pointer",
-                  isActive 
-                    ? "bg-primary/10 text-primary font-bold" 
-                    : "text-foreground hover:bg-muted font-medium"
-                )}
-              >
-                <span className="truncate pr-2">{category.label}</span>
-                {isLoading && <Loader2 className="size-3.5 animate-spin opacity-70 shrink-0" />}
-              </button>
-            );
-          })}
-        </div>
+        ))}
       </div>
     </aside>
   );

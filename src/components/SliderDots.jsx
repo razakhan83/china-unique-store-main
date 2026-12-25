@@ -32,16 +32,16 @@ export default function SliderDots({ count, index, onSelect, label = 'slide', to
             aria-label={`Go to ${label} ${i + 1} of ${count}`}
             aria-current={active ? 'true' : undefined}
             onClick={() => onSelect(i)}
-            className="group pointer-events-auto inline-flex h-8 w-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+            className="group pointer-events-auto inline-flex h-8 w-6 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span
               className={cn(
-                'pointer-events-none block shrink-0 rounded-full transition-[background-color,transform] duration-200',
-                active ? 'size-2' : 'size-1.5 group-hover:scale-125',
-                !active && hasMore && 'scale-75',
+                'pointer-events-none block shrink-0 rounded-full size-2 transition-[background-color,scale] duration-200',
+                !active && (hasMore ? 'scale-55' : 'scale-75 group-hover:scale-90'),
+                light && 'shadow-[0_0_0_1px_rgb(0_0_0/0.18)]',
                 light
-                  ? active ? 'bg-white' : 'bg-white/55 group-hover:bg-white/85'
-                  : active ? 'bg-primary' : 'bg-foreground/20 group-hover:bg-foreground/40',
+                  ? active ? 'bg-white' : 'bg-white/70 group-hover:bg-white/90'
+                  : active ? 'bg-primary' : 'bg-foreground/50 group-hover:bg-foreground/70',
               )}
             />
           </button>
@@ -66,10 +66,10 @@ export function CarouselSliderDots({ slideCount, ...props }) {
     };
     sync();
     api.on('select', sync);
-    api.on('reInit', sync);
+    api.on('reinit', sync);
     return () => {
       api.off('select', sync);
-      api.off('reInit', sync);
+      api.off('reinit', sync);
     };
   }, [api, slideCount]);
 

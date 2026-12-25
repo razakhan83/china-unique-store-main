@@ -298,23 +298,23 @@ export function getOrderStatusSummaryCounts(statusCountMap) {
 
 export function getStatusBadgeClass(status, isDraft = false) {
   if (isDraft) {
-    return 'border-slate-300 bg-slate-50 text-slate-700';
+    return 'border-border bg-muted text-muted-foreground';
   }
   const normalizedStatus = normalizeOrderStatus(status).toLowerCase();
 
   if (normalizedStatus === 'order confirmed') {
-    return 'border-sky-200 bg-sky-100 text-sky-800';
+    return 'border-info/20 bg-info/10 text-info';
   }
 
   if (normalizedStatus === 'delivered') {
-    return 'border-emerald-200 bg-emerald-100 text-emerald-800';
+    return 'border-success/20 bg-success/10 text-success';
   }
 
   if (
     normalizedStatus.includes('issue') ||
     normalizedStatus.includes('return')
   ) {
-    return 'border-red-200 bg-red-100 text-red-800';
+    return 'border-destructive/20 bg-destructive/10 text-destructive';
   }
 
   if (
@@ -323,10 +323,18 @@ export function getStatusBadgeClass(status, isDraft = false) {
     normalizedStatus === 'shipped' ||
     normalizedStatus === 'out for delivery'
   ) {
-    return 'border-amber-200 bg-amber-100 text-amber-800';
+    return 'border-warning/40 bg-warning/20 text-warning-foreground';
   }
 
-  return 'border-slate-200 bg-slate-100 text-slate-800';
+  return 'border-border bg-muted text-foreground';
+}
+
+/** Badge variant for shoppers. Every step on the way is plain news, so only the end states change color. */
+export function getCustomerStatusVariant(status) {
+  const normalizedStatus = normalizeOrderStatus(status);
+  if (normalizedStatus === 'Delivered') return 'success';
+  if (normalizedStatus === 'Returned' || normalizedStatus === 'Cancelled') return 'destructive';
+  return 'info';
 }
 
 export function getOrderOriginInfo(order) {

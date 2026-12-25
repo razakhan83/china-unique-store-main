@@ -9,15 +9,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
   ChevronDown,
-  LayoutGrid,
-  Phone,
   ShoppingBag,
-  Tag,
-  Heart,
-  Home,
-  Package,
-  MapPin,
-  User,
+  UserRound,
 } from 'lucide-react';
 
 import { useCartActions, useCartUi } from '@/features/cart/providers/CartContext';
@@ -30,30 +23,49 @@ import { cn } from '@/lib/utils';
 import AnnouncementMarquee from '@/features/settings/components/AnnouncementMarquee';
 import Link from '@/components/IntentLink';
 import MobileBottomNav from '@/components/MobileBottomNav';
+import MobileBottomNavLinks from '@/components/MobileBottomNavLinks';
 import MyWishlistButton from '@/features/product/components/MyWishlistButton';
 import NavbarAutoHide from '@/components/NavbarAutoHide';
 import NavbarCartButton from '@/features/cart/components/NavbarCartButton';
-import NavbarMenuButton from '@/components/NavbarMenuButton';
+import NavbarMenuButton, { MenuIcon } from '@/components/NavbarMenuButton';
 import NavbarSearchPanel from '@/features/product/components/NavbarSearchPanel';
 import SearchField from '@/features/product/components/SearchField';
 import NavbarDesktopAccountControl from '@/features/user/components/NavbarDesktopAccountControl';
 
 // Desktop navigation items: hover tint, pressed state and keyboard focus ring.
 const deskNavClass =
-  'group relative z-50 inline-flex h-8 cursor-pointer select-none items-center justify-center gap-1.5 rounded-full px-3 outline-none transition-[background-color,color,transform] duration-150 hover:bg-primary/10 hover:text-primary active:scale-[0.96] active:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring/50';
+  'relative inline-flex h-9 cursor-pointer select-none items-center justify-center gap-1 rounded-full px-3 font-medium outline-none transition-[background-color,color,scale] duration-150 hover:bg-primary-soft hover:text-primary active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-ring';
 
-const navActionButtonClass =
-  'nav-icon-button relative rounded-full md:border border-transparent md:border-border/60 bg-transparent md:bg-background p-0 text-foreground transition-[background-color,color,border-color,transform] duration-150 ease-out cursor-pointer hover:border-primary/30 hover:bg-primary/10 hover:text-primary active:scale-[0.92] focus-visible:ring-2 focus-visible:ring-ring/50';
+// Same weight either way: a bolder current page would shift its neighbours.
+const deskNavStateClass = (active) => (active ? 'bg-primary-soft text-primary' : 'text-foreground');
 
-// Feedback while the next page is loading, so a click is never silent.
+const navActionButtonClass = 'relative overflow-visible rounded-full hover:bg-primary-soft hover:text-primary';
+
+// Shared by the full navbar and its placeholder, so the two cannot drift apart. The outer glyphs, not the
+// buttons around them, line up with the edges of the page.
+const headerRowClass = 'store-container relative z-[60] flex h-14 items-center justify-between gap-4 md:h-16 md:gap-6 lg:gap-10';
+const headerLogoClass = 'absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0';
+const headerSearchClass = 'hidden min-w-0 max-w-2xl flex-1 md:block';
+const headerActionsClass = '-mr-2.5 flex shrink-0 items-center md:gap-1';
+const linkRowClass = 'store-container flex flex-wrap items-center justify-center gap-x-1 -mt-[3px] pb-[7px] text-sm';
+
+function AnnouncementBar({ items }) {
+  return (
+    <div className="announcement-bar relative flex min-h-7 items-center bg-primary py-1 text-primary-foreground before:absolute before:inset-x-0 before:-top-px before:h-px before:bg-primary before:content-[''] md:min-h-8 md:py-1.5">
+      <AnnouncementMarquee items={items} />
+    </div>
+  );
+}
+
+// A tint behind the link while its page is loading, so a click is never silent.
 function NavPending() {
   const { pending } = useLinkStatus();
   return (
     <span
       aria-hidden
       className={cn(
-        'pointer-events-none absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-primary transition-opacity duration-150',
-        pending ? 'animate-pulse opacity-100' : 'opacity-0',
+        'pointer-events-none absolute inset-0 rounded-full bg-primary/10 transition-opacity duration-150',
+        pending ? 'opacity-100' : 'opacity-0',
       )}
     />
   );
@@ -109,7 +121,8 @@ function ExtraMenuLinks({ items, pathname = '' }) {
         href={item.url}
         target={item.openInNewTab ? '_blank' : undefined}
         rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-        className={cn(deskNavClass, pathname === item.url ? 'font-bold text-primary' : 'font-semibold text-foreground/85')}
+        className={cn(deskNavClass, deskNavStateClass(pathname === item.url))}
+        aria-current={pathname === item.url ? 'page' : undefined}
       >
         <span>{item.label}</span>
       </Link>
@@ -134,7 +147,7 @@ function NavbarContent({
   const router = useRouter();
   const pathname = usePathname();
 
-  const { setActiveCategory, setIsSidebarOpen } = useCartActions();
+  const { setActiveCategory, setIsCartOpen, setIsSidebarOpen } = useCartActions();
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
@@ -152,6 +165,19 @@ function NavbarContent({
       }
     };
   }, []);
+
+  // The browser's Back and Forward buttons change the page under an open panel. Links close panels themselves.
+  useEffect(() => {
+    const closeAll = () => {
+      setIsCartOpen(false);
+      setIsSidebarOpen(false);
+      setIsSearchOpen(false);
+      setIsAccountDrawerOpen(false);
+      setIsCategoriesOpen(false);
+    };
+    window.addEventListener('popstate', closeAll);
+    return () => window.removeEventListener('popstate', closeAll);
+  }, [setIsCartOpen, setIsSidebarOpen]);
 
   function revealNavbar() {
     window.dispatchEvent(new CustomEvent('reveal-navbar'));
@@ -228,11 +254,11 @@ function NavbarContent({
       setIsCategoriesOpen(false);
       router.push('/categories');
     },
-    className: cn(deskNavClass, 'group/button', isCategoriesPage ? 'font-bold text-primary' : 'font-semibold text-foreground/85'),
+    className: cn(deskNavClass, deskNavStateClass(isCategoriesPage)),
     children: (
       <>
-        <LayoutGrid className="size-3.5 transition-transform duration-200 ease-out group-hover/button:scale-105" strokeWidth={isCategoriesPage ? 2.5 : 2.2} /> Categories
-        <ChevronDown className={cn('size-3 transition-transform duration-200 ease-out', isCategoriesOpen && 'rotate-180')} />
+        Categories
+        <ChevronDown className={cn('size-4 transition-[rotate] duration-200', isCategoriesOpen && 'rotate-180')} />
       </>
     ),
   };
@@ -243,8 +269,7 @@ function NavbarContent({
     </div>
   );
   const announcementItems = normalizeAnnouncementItems(announcementBarMessages, announcementBarText);
-  const isHomePage = pathname === '/';
-  const showAnnouncementBar = isHomePage && announcementBarEnabled && announcementItems.length > 0;
+  const showAnnouncementBar = announcementBarEnabled && announcementItems.length > 0;
 
   if (pathname?.startsWith('/checkout')) {
     return null;
@@ -253,170 +278,129 @@ function NavbarContent({
   return (
     <>
       <NavbarAutoHide isPanelOpen={isSearchOpen || isAccountDrawerOpen} />
-      <div className="navbar-shell sticky top-0 z-[200] translate-y-0 overflow-visible bg-card shadow-[0_1px_0_color-mix(in_oklab,var(--color-border)_72%,white)] transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-full">
+      <div className="navbar-shell sticky top-0 z-[200] translate-y-0 overflow-visible bg-card transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-full">
       {showAnnouncementBar ? (
-        <div className="relative flex min-h-7 md:min-h-8 items-center bg-primary py-1 md:py-1.5 text-primary-foreground shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)] before:absolute before:-top-px before:left-0 before:right-0 before:h-px before:bg-primary before:content-['']">
-          <AnnouncementMarquee items={announcementItems} />
-        </div>
+        <AnnouncementBar items={announcementItems} />
       ) : null}
 
       <div className="relative z-50">
-          <header className="relative z-[60] mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 xl:px-10">
-            <div className="flex items-center gap-4 lg:gap-8 shrink-0">
-              <NavbarMenuButton />
+          <header className={headerRowClass}>
+            <NavbarMenuButton />
 
-              <StoreLogo
-                storeName={storeName}
-                lightLogoUrl={lightLogoUrl}
-                darkLogoUrl={darkLogoUrl}
-                logoScalePercent={logoScalePercent * 0.85}
-                variant="light-surface"
-                priority
-                onClick={closePanels}
-                className="absolute left-1/2 -translate-x-1/2 md:static md:left-auto md:translate-x-0 cursor-pointer"
-              />
-            </div>
+            <StoreLogo
+              storeName={storeName}
+              lightLogoUrl={lightLogoUrl}
+              darkLogoUrl={darkLogoUrl}
+              logoScalePercent={logoScalePercent * 0.85}
+              variant="light-surface"
+              priority
+              onClick={closePanels}
+              className={headerLogoClass}
+            />
 
-            {/* Center Zone: Search (Desktop only) */}
-            <div className="hidden md:block flex-1 w-full mx-6 xl:mx-10">
+            <div className={headerSearchClass}>
               <NavbarSearchPanel placeholder="Search products" />
             </div>
 
-            {/* Right Zone: Actions */}
-            <div className="flex items-center gap-2 md:gap-4 shrink-0">
-              {/* Desktop Wishlist Button */}
-              <div className="hidden md:flex items-center">
-                <MyWishlistButton iconOnly className={navActionButtonClass} />
-              </div>
-
+            <div className={headerActionsClass}>
+              <MyWishlistButton iconOnly className={cn(navActionButtonClass, 'hidden md:inline-flex')} />
               <NavbarCartButton className={navActionButtonClass} />
-
               <NavbarDesktopAccountControl navActionButtonClass={navActionButtonClass} />
             </div>
           </header>
 
-          <MobileSearchOverlay 
+          <MobileSearchOverlay
             open={isSearchOpen}
             onOpenChange={setIsSearchOpen}
           />
 
-          {/* Top Secondary Navbar (now below header) */}
-          <div className="hidden md:flex relative z-40 bg-muted/30 py-1.5 border-y border-border/50">
-            <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4 sm:px-6 xl:px-10 text-[13px] font-semibold text-foreground/85">
-              <div className="flex flex-wrap items-center justify-center gap-1.5 xl:gap-2.5">
-                {/* Home Link */}
-                <Link 
-                  href="/" 
-                  className={cn(
-                    deskNavClass,
-                    pathname === '/' ? "font-bold text-primary" : "font-semibold text-foreground/85"
-                  )}
-                >
-                  <Home className="size-3.5" strokeWidth={pathname === '/' ? 2.5 : 2.2} /> Home
-                  <NavPending />
-                </Link>
+          <div className="relative z-40 hidden md:block">
+            <div className={linkRowClass}>
+              <Link
+                href="/"
+                aria-current={pathname === '/' ? 'page' : undefined}
+                className={cn(deskNavClass, deskNavStateClass(pathname === '/'))}
+              >
+                Home
+                <NavPending />
+              </Link>
 
-                {/* Categories Dropdown & Direct Link */}
-                <Suspense
-                  fallback={categoriesButton}
-                >
-                  {isDesktop ? (
-                    <NavbarCategoriesMenu
-                      open={isCategoriesOpen}
-                      onOpenChange={setIsCategoriesOpen}
-                      hoverProps={categoriesHoverProps}
-                      triggerProps={categoriesTriggerProps}
-                      categories={categories}
-                    />
-                  ) : (
-                    categoriesButton
-                  )}
-                </Suspense>
-
-                {/* All Products */}
-                <Link 
-                  href="/products" 
-                  className={cn(
-                    deskNavClass,
-                    pathname === '/products' ? "font-bold text-primary" : "font-semibold text-foreground/85"
-                  )}
-                >
-                  <ShoppingBag className="size-3.5" strokeWidth={pathname === '/products' ? 2.5 : 2.2} /> All Products
-                  <NavPending />
-                </Link>
-
-                {/* Orders / Track Order */}
-                {mounted && session ? (
-                  <Link 
-                    href="/orders" 
-                    className={cn(
-                      deskNavClass,
-                      pathname?.startsWith('/orders') ? "font-bold text-primary" : "font-semibold text-foreground/85"
-                    )}
-                  >
-                    <Package className="size-3.5" strokeWidth={pathname?.startsWith('/orders') ? 2.5 : 2.2} /> My Orders
-                    <NavPending />
-                  </Link>
+              <Suspense fallback={categoriesButton}>
+                {isDesktop ? (
+                  <NavbarCategoriesMenu
+                    open={isCategoriesOpen}
+                    onOpenChange={setIsCategoriesOpen}
+                    hoverProps={categoriesHoverProps}
+                    triggerProps={categoriesTriggerProps}
+                    categories={categories}
+                  />
                 ) : (
-                  <Link 
-                    href="/orders" 
-                    className={cn(
-                      deskNavClass,
-                      pathname?.startsWith('/orders') ? "font-bold text-primary" : "font-semibold text-foreground/85"
-                    )}
-                  >
-                    <MapPin className="size-3.5" strokeWidth={pathname?.startsWith('/orders') ? 2.5 : 2.2} /> Track Order
-                    <NavPending />
-                  </Link>
+                  categoriesButton
                 )}
+              </Suspense>
 
-                {/* Wishlist */}
-                <Link 
-                  href="/wishlist" 
-                  className={cn(
-                    deskNavClass,
-                    pathname?.startsWith('/wishlist') ? "font-bold text-primary" : "font-semibold text-foreground/85"
-                  )}
+              <Link
+                href="/products"
+                aria-current={pathname === '/products' ? 'page' : undefined}
+                className={cn(deskNavClass, deskNavStateClass(pathname === '/products'))}
+              >
+                All products
+                <NavPending />
+              </Link>
+
+              {mounted && session ? (
+                <Link
+                  href="/orders"
+                  aria-current={pathname?.startsWith('/orders') ? 'page' : undefined}
+                  className={cn(deskNavClass, deskNavStateClass(pathname?.startsWith('/orders')))}
                 >
-                  <Heart className="size-3.5" strokeWidth={pathname?.startsWith('/wishlist') ? 2.5 : 2.2} /> Wishlist
+                  My orders
                   <NavPending />
                 </Link>
-
-                {/* Dollar Store */}
-                <Link 
-                  href="/products?price=under300" 
-                  className={cn(
-                    deskNavClass,
-                    "font-semibold text-foreground/85"
-                  )}
+              ) : (
+                <Link
+                  href="/orders"
+                  aria-current={pathname?.startsWith('/orders') ? 'page' : undefined}
+                  className={cn(deskNavClass, deskNavStateClass(pathname?.startsWith('/orders')))}
                 >
-                  <Tag className="size-3.5" strokeWidth={2.2} /> Dollar Store
+                  Track order
                   <NavPending />
                 </Link>
+              )}
 
-                {/* Contact Us */}
-                <Link 
-                  href="/contact-us" 
-                  className={cn(
-                    deskNavClass,
-                    pathname === '/contact-us' || pathname === '/about-us' || pathname === '/faq'
-                      ? "font-bold text-primary" 
-                      : "font-semibold text-foreground/85"
-                  )}
-                >
-                  <Phone className="size-3.5" strokeWidth={pathname === '/contact-us' ? 2.5 : 2.2} /> Contact Us
-                  <NavPending />
-                </Link>
+              <Link
+                href="/wishlist"
+                aria-current={pathname?.startsWith('/wishlist') ? 'page' : undefined}
+                className={cn(deskNavClass, deskNavStateClass(pathname?.startsWith('/wishlist')))}
+              >
+                Wishlist
+                <NavPending />
+              </Link>
 
-                <ExtraMenuLinks items={navigationMenuItems} pathname={pathname} />
-              </div>
+              <Link
+                href="/products?price=under300"
+                className={cn(deskNavClass, deskNavStateClass(false))}
+              >
+                Dollar store
+                <NavPending />
+              </Link>
+
+              <Link
+                href="/contact-us"
+                aria-current={pathname === '/contact-us' ? 'page' : undefined}
+                className={cn(deskNavClass, deskNavStateClass(pathname === '/contact-us' || pathname === '/about-us' || pathname === '/faq'))}
+              >
+                Contact us
+                <NavPending />
+              </Link>
+
+              <ExtraMenuLinks items={navigationMenuItems} pathname={pathname} />
             </div>
           </div>
         </div>
 
       {mounted && !isDesktop ? (
         <DeferredMobileMenu
-          hasAnnouncementBar={showAnnouncementBar}
           pathname={pathname}
           categories={categories}
           handleCategoryClick={handleCategoryClick}
@@ -441,10 +425,7 @@ function NavbarContent({
   );
 }
 
-/**
- * What the page shows until the full navbar has arrived. It must look the same, or the page jumps.
- * It cannot know which page it is on, so CSS hides its announcement bar everywhere but on the home page.
- */
+/** What the page shows until the full navbar has arrived. It must look the same, or the page jumps. */
 function NavbarStaticShell({
   storeName = SITE_NAME,
   lightLogoUrl = '',
@@ -458,106 +439,78 @@ function NavbarStaticShell({
   const announcementItems = normalizeAnnouncementItems(announcementBarMessages, announcementBarText);
 
   return (
-    <div className="navbar-shell sticky top-0 z-[200] overflow-visible bg-card shadow-[0_1px_0_color-mix(in_oklab,var(--color-border)_72%,white)]">
+    <div className="navbar-shell sticky top-0 z-[200] overflow-visible bg-card">
       {announcementBarEnabled && announcementItems.length > 0 ? (
-        <div className="home-only-announcement relative flex min-h-7 md:min-h-8 items-center bg-primary py-1 md:py-1.5 text-primary-foreground shadow-[inset_0_-1px_0_rgba(255,255,255,0.08)]">
-          <AnnouncementMarquee items={announcementItems} />
-        </div>
+        <AnnouncementBar items={announcementItems} />
       ) : null}
       <div className="relative z-50">
-        <header className="relative z-[60] mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 xl:px-10">
-          <div className="flex items-center gap-4 lg:gap-8 shrink-0">
-            <Button variant="ghost" size="icon" aria-label="Open menu" className="md:hidden relative">
-              <span className="relative flex size-6 items-center justify-center">
-                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className="absolute inset-0 size-full opacity-100 scale-100 rotate-0">
-                  <line x1="4" y1="6" x2="16" y2="6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                  <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                  <line x1="4" y1="18" x2="18" y2="18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-                </svg>
-              </span>
-            </Button>
+        <header className={headerRowClass}>
+          <Button variant="ghost" size="icon" aria-label="Open menu" className="-ml-2.5 rounded-full md:hidden">
+            <MenuIcon className="size-6" />
+          </Button>
 
-            <StoreLogo
-              storeName={storeName}
-              lightLogoUrl={lightLogoUrl}
-              darkLogoUrl={darkLogoUrl}
-              logoScalePercent={logoScalePercent * 0.85}
-              variant="light-surface"
-              priority
-              className="absolute left-1/2 -translate-x-1/2 md:static md:left-auto md:translate-x-0 cursor-pointer"
-            />
-          </div>
+          <StoreLogo
+            storeName={storeName}
+            lightLogoUrl={lightLogoUrl}
+            darkLogoUrl={darkLogoUrl}
+            logoScalePercent={logoScalePercent * 0.85}
+            variant="light-surface"
+            priority
+            className={headerLogoClass}
+          />
 
-          <div className="hidden md:block flex-1 w-full mx-6 xl:mx-10">
+          <div className={headerSearchClass}>
             <SearchField value="" onChange={() => {}} />
           </div>
 
-          <div className="flex items-center gap-2 md:gap-4 shrink-0">
-            <div className="hidden md:flex items-center">
-              <MyWishlistButton iconOnly className={navActionButtonClass} />
-            </div>
+          <div className={headerActionsClass}>
+            <MyWishlistButton iconOnly className={cn(navActionButtonClass, 'hidden md:inline-flex')} />
+            <Button type="button" variant="ghost" size="icon" className={navActionButtonClass} aria-label="Open cart" title="Cart">
+              <ShoppingBag className="size-6" />
+            </Button>
             <Button
               type="button"
               variant="ghost"
-              size="icon-lg"
-              className={navActionButtonClass}
-              aria-label="Open cart"
-              title="Cart"
+              size="icon"
+              className={cn(navActionButtonClass, 'hidden md:inline-flex')}
+              aria-label="Account"
             >
-              <span className="relative flex size-5 md:size-[1.65rem] items-center justify-center">
-                <ShoppingBag strokeWidth={1.5} className="size-full" />
-              </span>
+              <UserRound className="size-6" />
             </Button>
-
-            <div className="hidden md:block">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-lg"
-                className={navActionButtonClass}
-                aria-label="Account"
-              >
-                <span className="relative flex size-6 items-center justify-center">
-                  <User strokeWidth={1.5} className="size-[1.45rem]" />
-                </span>
-              </Button>
-            </div>
           </div>
         </header>
 
-        <div className="hidden md:flex relative z-40 bg-muted/30 py-1.5 border-y border-border/50">
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-center px-4 sm:px-6 xl:px-10 text-[13px] font-semibold text-foreground/85">
-            <div className="flex flex-wrap items-center justify-center gap-1.5 xl:gap-2.5">
-              <Link href="/" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <Home className="size-3.5" strokeWidth={2.2} /> Home
-                <NavPending />
-              </Link>
-              <Link href="/categories" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <LayoutGrid className="size-3.5" strokeWidth={2.2} /> Categories
-                <ChevronDown className="size-3" />
-              </Link>
-              <Link href="/products" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <ShoppingBag className="size-3.5" strokeWidth={2.2} /> All Products
-                <NavPending />
-              </Link>
-              <Link href="/orders" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <MapPin className="size-3.5" strokeWidth={2.2} /> Track Order
-                <NavPending />
-              </Link>
-              <Link href="/wishlist" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <Heart className="size-3.5" strokeWidth={2.2} /> Wishlist
-                <NavPending />
-              </Link>
-              <Link href="/products?price=under300" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <Tag className="size-3.5" strokeWidth={2.2} /> Dollar Store
-                <NavPending />
-              </Link>
-              <Link href="/contact-us" className={cn(deskNavClass, 'font-semibold text-foreground/85')}>
-                <Phone className="size-3.5" strokeWidth={2.2} /> Contact Us
-                <NavPending />
-              </Link>
-              <ExtraMenuLinks items={navigationMenuItems} />
-            </div>
+        <div className="relative z-40 hidden md:block">
+          <div className={linkRowClass}>
+            <Link href="/" className={cn(deskNavClass, deskNavStateClass(false))}>
+              Home
+              <NavPending />
+            </Link>
+            <Link href="/categories" className={cn(deskNavClass, deskNavStateClass(false))}>
+              Categories
+              <ChevronDown className="size-4" />
+            </Link>
+            <Link href="/products" className={cn(deskNavClass, deskNavStateClass(false))}>
+              All products
+              <NavPending />
+            </Link>
+            <Link href="/orders" className={cn(deskNavClass, deskNavStateClass(false))}>
+              Track order
+              <NavPending />
+            </Link>
+            <Link href="/wishlist" className={cn(deskNavClass, deskNavStateClass(false))}>
+              Wishlist
+              <NavPending />
+            </Link>
+            <Link href="/products?price=under300" className={cn(deskNavClass, deskNavStateClass(false))}>
+              Dollar store
+              <NavPending />
+            </Link>
+            <Link href="/contact-us" className={cn(deskNavClass, deskNavStateClass(false))}>
+              Contact us
+              <NavPending />
+            </Link>
+            <ExtraMenuLinks items={navigationMenuItems} />
           </div>
         </div>
       </div>
@@ -583,16 +536,19 @@ export default function Navbar({
   return (
     <Suspense
       fallback={
-        <NavbarStaticShell
-          storeName={storeName}
-          lightLogoUrl={lightLogoUrl}
-          darkLogoUrl={darkLogoUrl}
-          logoScalePercent={logoScalePercent}
-          announcementBarEnabled={announcementBarEnabled}
-          announcementBarText={announcementBarText}
-          announcementBarMessages={announcementBarMessages}
-          navigationMenuItems={navigationMenuItems}
-        />
+        <>
+          <NavbarStaticShell
+            storeName={storeName}
+            lightLogoUrl={lightLogoUrl}
+            darkLogoUrl={darkLogoUrl}
+            logoScalePercent={logoScalePercent}
+            announcementBarEnabled={announcementBarEnabled}
+            announcementBarText={announcementBarText}
+            announcementBarMessages={announcementBarMessages}
+            navigationMenuItems={navigationMenuItems}
+          />
+          <MobileBottomNavLinks />
+        </>
       }
     >
       <NavbarContent

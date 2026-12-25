@@ -1,10 +1,9 @@
 import { redirect } from 'next/navigation';
 import { getServerSession } from 'next-auth';
-import { ChevronLeft, Home, Truck } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton, SkeletonLines } from '@/components/ui/skeleton';
 import OrderDetailsClient from '@/features/order/components/OrderDetailsClient';
 import { toCustomerOrderView } from '@/features/order/order-customer-view';
@@ -51,144 +50,91 @@ export async function OrderDetails({ id, token }) {
   };
 
   return (
-    <main className="min-h-screen bg-background pb-20 pt-12">
-      <div className="container mx-auto max-w-7xl px-4">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <Link 
-              href="/orders" 
-              className="group mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
-            >
-              <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-              Back to My Orders
-            </Link>
-            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">Order Status</h1>
-            <p className="mt-2 text-muted-foreground">Manage your shipment and download your invoice below.</p>
-          </div>
-          
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-            <Button render={<Link href="#shipment-tracking" />} nativeButton={false} className="h-11">
-              <Truck className="size-4" />
-              Track order
-            </Button>
-            <Button variant="outline" render={<Link href="/" />} nativeButton={false} className="h-11">
-              <Home className="size-4" />
-              Home
-            </Button>
-          </div>
+    <main className="min-h-screen bg-background pt-4 pb-16 md:pt-8 md:pb-24">
+      <div className="store-container">
+        <Button render={<Link href="/orders" />} nativeButton={false} variant="ghost" className="-ml-3 text-muted-foreground">
+          <ChevronLeft data-icon="inline-start" />
+          Back to my orders
+        </Button>
+        <h1 className="type-page mt-2">Order status</h1>
+
+        <div className="mt-6 md:mt-8">
+          <OrderDetailsClient order={order} invoiceBranding={invoiceBranding} />
         </div>
 
-        <OrderDetailsClient order={order} invoiceBranding={invoiceBranding} />
-        
-        {!session && (
-          <div className="mt-8 rounded-xl border border-accent/25 bg-accent/12 p-6 text-center">
-            <p className="text-sm font-medium text-accent-foreground">
-              Viewing as Guest. <Link href="/api/auth/signin" className="font-bold underline hover:text-foreground">Sign in</Link> to save this order to your account permanently.
-            </p>
-          </div>
-        )}
+        {!session ? (
+          <p className="mt-8 rounded-lg bg-muted px-4 py-3 text-sm">
+            You are viewing this order as a guest.{' '}
+            <Link href="/api/auth/signin" className="font-semibold text-primary underline underline-offset-4">Sign in</Link>
+            {' '}to save it to your account.
+          </p>
+        ) : null}
       </div>
     </main>
   );
 }
 
-/** Same cards and columns as the order page. */
+/** Same rows and columns as the order page. */
 export function OrderDetailsSkeleton() {
   return (
-    <main className="min-h-screen bg-background pb-20 pt-12">
-      <div className="container mx-auto max-w-7xl px-4">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <SkeletonLines className="mb-4 text-sm" widths={['10rem']} />
-            <SkeletonLines className="text-2xl md:text-3xl" widths={['5.8em']} />
-            <SkeletonLines className="mt-2 sm:hidden" widths={['95%', '45%']} />
-            <SkeletonLines className="mt-2 hidden sm:block" widths={['28rem']} />
-          </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <Skeleton className="h-11 rounded-lg sm:w-[122px]" />
-            <Skeleton className="h-11 rounded-lg sm:w-[88px]" />
-          </div>
+    <main className="min-h-screen bg-background pt-4 pb-16 md:pt-8 md:pb-24">
+      <div className="store-container">
+        <div className="flex h-11 items-center">
+          <SkeletonLines className="text-sm" widths={['9.5rem']} />
         </div>
+        <SkeletonLines className="type-page mt-2" widths={['5.8em']} />
 
-        <div className="grid gap-4 md:grid-cols-3 md:gap-6">
-          <div className="flex min-w-0 flex-col gap-4 md:col-span-2 md:gap-6">
-            <Card>
-              <CardHeader className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-                <div className="flex min-w-0 flex-col space-y-1.5">
-                  <SkeletonLines className="text-lg leading-snug md:text-xl md:leading-snug" widths={['12rem']} />
-                  <SkeletonLines className="text-xs sm:text-sm" widths={['18rem']} />
-                </div>
-                <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end sm:gap-3">
-                  <Skeleton className="h-5 w-28 rounded-full" />
-                  <Skeleton className="h-8 w-28 rounded-lg sm:h-9" />
-                </div>
-              </CardHeader>
-            </Card>
+        <div className="mt-6 grid gap-8 md:mt-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start lg:gap-12 xl:gap-16">
+          <div className="min-w-0">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
+                <SkeletonLines className="type-title" widths={['15rem']} />
+                <SkeletonLines className="mt-1 text-sm" widths={['18rem']} />
+              </div>
+              <Skeleton className="h-11 w-[148px] shrink-0 rounded-lg" />
+            </div>
 
-            <Card>
-              <CardHeader>
-                <SkeletonLines className="text-base leading-snug" widths={['2.75rem']} />
-                <SkeletonLines className="text-sm" widths={['9.5rem']} />
-              </CardHeader>
-              <CardContent className="px-0 sm:px-6">
-                <Skeleton className="mb-2 hidden h-8 w-full sm:block" />
-                {[0, 1].map((index) => (
-                  <div key={index} className="max-sm:border-b max-sm:px-4 max-sm:py-4 sm:border-b sm:p-2">
-                    <div className="flex items-center gap-4">
-                      <Skeleton className="size-16 shrink-0 rounded-md sm:size-12" />
-                      <SkeletonLines className="min-w-0 flex-1 text-sm" widths={['70%']} />
-                      <SkeletonLines className="hidden text-sm sm:block" widths={['4rem']} />
-                    </div>
-                    <div className="mt-4 flex justify-between border-t pt-2 sm:hidden">
-                      <SkeletonLines className="text-sm" widths={['2.5rem']} />
-                      <SkeletonLines className="text-sm" widths={['4rem']} />
-                    </div>
+            <SkeletonLines className="type-title mt-8" widths={['4rem']} />
+            <div className="mt-3 divide-y divide-border border-y border-border">
+              {[0, 1].map((index) => (
+                <div key={index} className="flex items-start gap-3 py-4 sm:gap-4">
+                  <Skeleton className="size-18 shrink-0 rounded-lg" />
+                  <div className="min-w-0 flex-1">
+                    <SkeletonLines className="text-sm leading-snug" widths={['70%']} />
+                    <SkeletonLines className="mt-1 text-sm" widths={['5.5rem']} />
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                  <SkeletonLines className="shrink-0 text-sm leading-snug" widths={['4rem']} />
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-col gap-4 md:gap-6">
-            <Card>
-              <CardHeader className="pb-3">
-                <SkeletonLines className="text-base leading-snug" widths={['9.5rem']} />
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <SkeletonLines className="text-xs leading-relaxed" widths={['100%', '90%']} />
-                <Skeleton className="h-10 w-full rounded-xl" />
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <SkeletonLines className="text-base leading-snug" widths={['5rem']} />
-              </CardHeader>
-              <CardContent className="space-y-4">
+          <div className="divide-y divide-border rounded-xl border border-border bg-card px-5 text-sm">
+            <div className="py-5">
+              <SkeletonLines className="type-title" widths={['9.5rem']} />
+              <SkeletonLines className="mt-2 leading-relaxed" widths={['100%', '80%']} />
+            </div>
+            <div className="py-5">
+              <SkeletonLines className="type-title" widths={['5rem']} />
+              <div className="mt-3 flex flex-col gap-2">
                 {['4rem', '3.75rem'].map((width) => (
                   <div key={width} className="flex justify-between">
-                    <SkeletonLines className="text-sm" widths={[width]} />
-                    <SkeletonLines className="text-sm" widths={['4rem']} />
+                    <SkeletonLines widths={[width]} />
+                    <SkeletonLines widths={['4rem']} />
                   </div>
                 ))}
-                <div className="h-px bg-border" />
-                <div className="flex justify-between">
-                  <SkeletonLines className="text-lg" widths={['2.5rem']} />
+                <div className="mt-1 flex items-baseline justify-between border-t border-border pt-3">
+                  <SkeletonLines className="text-base" widths={['2.5rem']} />
                   <SkeletonLines className="text-lg" widths={['5rem']} />
                 </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <SkeletonLines className="text-base leading-snug" widths={['10rem']} />
-              </CardHeader>
-              <CardContent>
-                <SkeletonLines className="text-sm" widths={['7rem']} />
-                <SkeletonLines className="mt-1 text-sm leading-relaxed" widths={['100%', '55%']} />
-                <SkeletonLines className="mt-1 text-sm" widths={['6.5rem']} />
-              </CardContent>
-            </Card>
+              </div>
+            </div>
+            <div className="py-5">
+              <SkeletonLines className="type-title" widths={['8rem']} />
+              <SkeletonLines className="mt-2" widths={['7rem']} />
+              <SkeletonLines className="mt-0.5 leading-relaxed" widths={['100%', '55%']} />
+              <SkeletonLines className="mt-0.5" widths={['6.5rem']} />
+            </div>
           </div>
         </div>
       </div>

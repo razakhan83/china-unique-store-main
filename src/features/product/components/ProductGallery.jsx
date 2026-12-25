@@ -3,7 +3,7 @@ import { withKeys } from '@/lib/withKeys';
 import SliderDots from '@/components/SliderDots';
 import { useEffect, useMemo, useState } from 'react';
 import Image from 'next/image';
-import { ImageIcon, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ImageIcon, Maximize2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { Badge } from '@/components/ui/badge';
@@ -12,6 +12,10 @@ import { normalizeProductImage } from '@/features/product/product-images';
 import { getProductTagById } from '@/features/product/product-labels';
 import ProductWishlistButton from '@/features/product/components/ProductWishlistButton';
 import { useFlashSaleActive } from '@/features/product/components/FlashSaleTimer';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+
+const photoButtonClass = 'absolute rounded-full bg-card/90 hover:bg-card hover:text-primary';
 
 export default function ProductGallery({ images, product }) {
   const flashLive = useFlashSaleActive(product?.discountType === 'time-based' ? product.discountEndsAt : null);
@@ -78,8 +82,9 @@ export default function ProductGallery({ images, product }) {
 
   if (normalizedImages.length === 0) {
     return (
-      <div className="surface-card relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl text-muted-foreground" style={{ backgroundColor: '#ffffff' }}>
-        <ImageIcon className="size-16" />
+      <div className="relative flex aspect-square w-full items-center justify-center rounded-xl bg-muted text-field-strong">
+        <ImageIcon className="size-14" strokeWidth={1.5} aria-hidden="true" />
+        <ProductWishlistButton product={product} mode="detail" className={cn(photoButtonClass, 'max-sm:size-11 max-sm:px-0', 'right-3 top-3')} />
       </div>
     );
   }
@@ -88,43 +93,38 @@ export default function ProductGallery({ images, product }) {
     mainApi?.goTo(index);
   };
 
+  const showNeighbour = (step) => {
+    const count = normalizedImages.length;
+    handleThumbnailClick((selectedIndex + step + count) % count);
+  };
+
+  const handleFullViewKey = (event) => {
+    if (!hasMultipleImages) return;
+    if (event.key === 'ArrowLeft') showNeighbour(-1);
+    if (event.key === 'ArrowRight') showNeighbour(1);
+  };
+
   const mainTag = product?.primaryTag ? getProductTagById(product.primaryTag) : null;
   const discountOn = product?.discountType === 'time-based'
     ? flashLive
     : Boolean(product?.isDiscounted && product?.discountPercentage > 0);
-  const discountLabel = discountOn ? `${product.discountPercentage}% OFF` : null;
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <div className="surface-card relative aspect-square overflow-hidden rounded-xl" style={{ backgroundColor: '#ffffff' }}>
-        
-        {discountLabel ? (
-          <div className="absolute left-3 top-3 z-20 pointer-events-auto">
-            <Badge className="pointer-events-auto rounded bg-destructive text-destructive-foreground px-2.5 py-1 text-[11px] sm:text-xs font-bold tracking-wide shadow-sm border-none">
-              {product.discountPercentage}% OFF
-            </Badge>
-          </div>
-        ) : (
-          mainTag && (
-            <div className="absolute left-3 top-3 z-20 pointer-events-auto">
-              <div 
-                className={`flex items-center justify-center rounded-full p-2 shadow-sm border border-white/20 bg-background/95 ${mainTag.bgColor} ${mainTag.color}`}
-                title={mainTag.label}
-              >
-                <mainTag.icon className="size-5 drop-shadow-sm" />
-              </div>
-            </div>
-          )
-        )}
+      <div className="relative aspect-square overflow-hidden rounded-xl border border-border bg-card">
+        {discountOn ? (
+          <Badge className="absolute left-3 top-3 z-20 border-transparent bg-destructive text-destructive-foreground tabular-nums">
+            {product.discountPercentage}% off
+          </Badge>
+        ) : mainTag ? (
+          <Badge variant="outline" className="absolute left-3 top-3 z-20 gap-1.5 text-primary">
+            <mainTag.icon className="size-3.5" aria-hidden="true" />
+            {mainTag.label}
+          </Badge>
+        ) : null}
 
         {product && (
-          <div className="absolute right-3 top-3 z-20 pointer-events-auto md:hidden">
-            <ProductWishlistButton
-              product={product}
-              mode="detail"
-              className="!bg-transparent !border-transparent !shadow-none text-foreground hover:text-red-500 [&>span]:hidden flex items-center justify-center transition-colors [&_svg]:!size-6 p-0"
-            />
-          </div>
+          <ProductWishlistButton product={product} mode="detail" className={cn(photoButtonClass, 'max-sm:size-11 max-sm:px-0', 'right-3 top-3 z-20')} />
         )}
 
         <Carousel
@@ -138,13 +138,13 @@ export default function ProductGallery({ images, product }) {
               const productName = product?.Name || product?.name || 'Product';
               return (
                 <CarouselItem key={key} className="h-full basis-full pl-0">
-                  <div className="relative h-full min-h-0 w-full bg-white rounded-2xl overflow-hidden flex items-center justify-center">
+                  <div className="relative h-full w-full">
                     <Image
                       src={optimizeCloudinaryUrl(image.url, CLOUDINARY_IMAGE_PRESETS.productGalleryMain)}
                       alt={`${productName} - View ${index + 1}`}
                       fill
-                      sizes="(max-width: 768px) 100vw, 50vw"
-                      className="object-contain transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.25,1,0.5,1)] lg:hover:scale-105"
+                      sizes="(min-width: 1440px) 660px, (min-width: 768px) 50vw, 100vw"
+                      className="object-contain"
                       preload={index === 0}
                       fetchPriority={index === 0 ? 'high' : 'auto'}
                     />
@@ -168,22 +168,40 @@ export default function ProductGallery({ images, product }) {
         {/* Full View Button */}
         {normalizedImages.length > 0 && (
           <Dialog>
-            <DialogTrigger 
-              className="absolute bottom-3 right-3 z-20 pointer-events-auto flex size-8 items-center justify-center rounded-full bg-white/95 shadow-sm border border-border/40 text-foreground hover:bg-white hover:scale-105 active:scale-95 transition md:bottom-4 md:right-4 md:size-9"
-              title="View Full Size"
+            <DialogTrigger
+              render={<Button variant="outline" size="icon" />}
+              className={cn(photoButtonClass, 'bottom-3 right-3 z-20')}
+              aria-label="View full size"
+              title="View full size"
             >
-              <Maximize2 className="size-4" />
+              <Maximize2 />
             </DialogTrigger>
-            <DialogContent className="max-w-[100vw] h-[100dvh] sm:max-w-4xl sm:h-[90vh] p-0 bg-black border-none shadow-none [&>button]:text-black [&>button]:bg-white/80 [&>button]:hover:bg-white [&>button]:size-10 [&>button]:top-4 [&>button]:right-4 z-[510]">
-              <div className="relative size-full flex items-center justify-center rounded-none overflow-hidden bg-white">
+            <DialogContent
+              aria-label={`${product?.Name || product?.name || 'Product'} photos`}
+              onKeyDown={handleFullViewKey}
+              className="max-w-[100vw] h-[100dvh] max-h-none rounded-none sm:rounded-xl sm:max-w-4xl sm:h-[90vh] overflow-hidden p-0 z-[510] [&>button]:border-border [&>button]:bg-card">
+              <div className="relative size-full bg-card">
                 <Image
                   src={optimizeCloudinaryUrl(normalizedImages[selectedIndex]?.url || normalizedImages[selectedIndex], CLOUDINARY_IMAGE_PRESETS.productModal)}
-                  alt="Full view"
+                  alt={`${product?.Name || product?.name || 'Product'} - View ${selectedIndex + 1}`}
                   fill
                   sizes="100vw"
                   className="object-contain" 
                   draggable={false} 
                 />
+                {hasMultipleImages ? (
+                  <>
+                    <Button variant="outline" size="icon" aria-label="Previous photo" onClick={() => showNeighbour(-1)} className={cn(photoButtonClass, 'left-3 top-1/2 -mt-[22px]')}>
+                      <ChevronLeft />
+                    </Button>
+                    <Button variant="outline" size="icon" aria-label="Next photo" onClick={() => showNeighbour(1)} className={cn(photoButtonClass, 'right-3 top-1/2 -mt-[22px]')}>
+                      <ChevronRight />
+                    </Button>
+                    <p role="status" className="absolute bottom-[calc(env(safe-area-inset-bottom)+1rem)] left-1/2 -translate-x-1/2 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold tabular-nums text-foreground">
+                      <span className="sr-only">Photo </span>{selectedIndex + 1} / {normalizedImages.length}
+                    </p>
+                  </>
+                ) : null}
               </div>
             </DialogContent>
           </Dialog>
@@ -196,29 +214,28 @@ export default function ProductGallery({ images, product }) {
           opts={thumbsOptions}
           className="hidden w-full md:block"
         >
-          <CarouselContent className="-ml-3 md:-ml-4">
+          <CarouselContent className="-ml-3">
             {withKeys(normalizedImages, (image) => image.url).map(({ item: image, key }, index) => (
               <CarouselItem
                 key={key}
-                className="basis-[31.25%] pl-3 md:basis-[33.33%] md:pl-4"
+                className="basis-1/5 pl-3"
               >
                 <button
                   type="button"
                   onClick={() => handleThumbnailClick(index)}
                   aria-label={`Show product image ${index + 1}`}
                   aria-pressed={index === selectedIndex}
-                  className={`relative block aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-2 transition-[opacity,transform,border-color,box-shadow] duration-300 ease-out ${
+                  className={`relative block aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-card outline-none transition-[opacity,border-color] focus-visible:ring-3 focus-visible:ring-ring/65 focus-visible:ring-inset ${
                     index === selectedIndex
-                      ? 'border-primary shadow-sm shadow-primary/30 opacity-100'
-                      : 'border-transparent opacity-60 hover:scale-[1.02] hover:opacity-100'
+                      ? 'border-primary'
+                      : 'border-border hover:border-field-strong'
                   }`}
                 >
-                  <div className="absolute inset-0 bg-white" />
                   <Image
                     src={optimizeCloudinaryUrl(image.url, CLOUDINARY_IMAGE_PRESETS.productGalleryThumb)}
                     alt={`${product?.Name || product?.name || 'Product'} thumbnail ${index + 1}`}
                     fill
-                    sizes="(max-width: 768px) 33vw, 20vw"
+                    sizes="130px"
                     className="object-contain"
                   />
                 </button>

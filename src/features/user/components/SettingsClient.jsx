@@ -6,30 +6,16 @@ import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useOnChange } from '@/hooks/useClientState';
-import { 
-  User, 
-  Mail, 
-  Phone, 
-  MapPin,
-  Save, 
-  Loader2, 
-  ChevronLeft,
-  Navigation,
-  Building2,
-  ShieldCheck,
-  MapPinned,
-  Check,
-  ChevronsUpDown
-} from 'lucide-react';
+import { Check, ChevronLeft, ChevronsUpDown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { InlineCombobox, InlineComboboxItem } from '@/components/ui/inline-combobox';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Field,
-  FieldContent,
   FieldDescription,
   FieldGroup,
   FieldLabel,
@@ -68,75 +54,55 @@ export default function SettingsClient({ profile }) {
 
       if (!result.success) throw new Error('Failed to update settings');
       
-      toast.success('Settings updated successfully');
+      toast.success('Settings saved');
     }, (error) => {
       console.error(error);
-      toast.error('Failed to save settings');
+      toast.error('Unable to save. Check your connection and try again.');
     }, () => {
       setSaving(false);
     });
   };
 
+  const setField = (name) => (event) => setFormData({ ...formData, [name]: event.target.value });
+
   return (
-    <div className="container mx-auto max-w-2xl px-4 py-8">
-      <Button 
-        variant="ghost" 
-        className="mb-6 -ml-2 text-muted-foreground hover:text-foreground"
-        onClick={() => router.back()}
-      >
-        <ChevronLeft className="mr-1 size-4" />
-        Back
-      </Button>
+    <div className="store-container py-6 md:py-10">
+      <div className="mx-auto max-w-2xl">
+        <Button variant="ghost" className="mb-4 -ml-3 text-muted-foreground" onClick={() => router.back()}>
+          <ChevronLeft data-icon="inline-start" />
+          Back
+        </Button>
 
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-foreground">User Settings</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage your default contact and delivery information.
-          </p>
-        </div>
+        <h1 className="type-page">Account settings</h1>
+        <p className="mt-2 text-base text-muted-foreground">
+          Your contact and delivery details for checkout.
+        </p>
 
-        <form onSubmit={handleSave} className="space-y-6">
-          <Card className="surface-card border-border/60">
+        <form onSubmit={handleSave} className="mt-6 flex flex-col gap-6">
+          <Card className="py-5">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <User className="size-5 text-primary" />
-                Profile Information
-              </CardTitle>
+              <CardTitle className="type-title font-semibold">Profile</CardTitle>
               <CardDescription>
                 Basic account details synced from your login.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <FieldGroup className="grid gap-5 sm:grid-cols-2 sm:gap-4">
                 <Field>
-                  <FieldLabel htmlFor="name">Full Name</FieldLabel>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-                    <Input 
-                      id="name" 
-                      value={formData.name} 
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      className="pl-10 focus:ring-primary/20"
-                      placeholder="Your Full Name"
-                    />
-                  </div>
+                  <FieldLabel htmlFor="name">Full name</FieldLabel>
+                  <Input
+                    id="name"
+                    name="name"
+                    autoComplete="name"
+                    value={formData.name}
+                    onChange={setField('name')}
+                    placeholder="e.g. Ayesha Khan"
+                  />
                 </Field>
                 <Field>
-                  <FieldLabel htmlFor="email" className="flex items-center gap-2">
-                    Email Address
-                    <ShieldCheck className="size-3 text-primary" title="Locked to your Google account" />
-                  </FieldLabel>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-                    <Input 
-                      id="email" 
-                      value={formData.email} 
-                      disabled 
-                      className="pl-10 bg-muted/30"
-                    />
-                  </div>
-                  <FieldDescription className="px-1 text-[10px]">
+                  <FieldLabel htmlFor="email">Email address</FieldLabel>
+                  <Input id="email" value={formData.email} disabled />
+                  <FieldDescription>
                     Email is locked to your signed-in Google account for security.
                   </FieldDescription>
                 </Field>
@@ -144,12 +110,9 @@ export default function SettingsClient({ profile }) {
             </CardContent>
           </Card>
 
-          <Card className="surface-card border-border/60">
+          <Card className="pt-5">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <MapPin className="size-5 text-primary" />
-                Default Delivery Info
-              </CardTitle>
+              <CardTitle className="type-title font-semibold">Delivery details</CardTitle>
               <CardDescription>
                 These details will be pre-filled during checkout.
               </CardDescription>
@@ -157,42 +120,39 @@ export default function SettingsClient({ profile }) {
             <CardContent>
               <FieldGroup>
                 <Field>
-                  <FieldLabel htmlFor="phone">Phone Number</FieldLabel>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-                  <Input 
-                    id="phone" 
+                  <FieldLabel htmlFor="phone">Phone number</FieldLabel>
+                  <Input
+                    id="phone"
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
                     placeholder="e.g. 0300 1234567"
                     value={formData.phone}
-                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="pl-10 focus:ring-primary/20"
+                    onChange={setField('phone')}
                   />
-                </div>
                 </Field>
-                <FieldGroup className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="grid gap-5 md:grid-cols-2 md:gap-4">
                   <Field>
                     <FieldLabel htmlFor="city">City</FieldLabel>
                     <Popover open={cityOpen} onOpenChange={setCityOpen}>
                       <PopoverTrigger
                         render={
                           <Button
+                            id="city"
                             variant="outline"
                             role="combobox"
                             aria-expanded={cityOpen}
-                            className={cn("w-full justify-between font-normal", !formData.city && "text-muted-foreground")}
+                            className={cn('w-full justify-between border-field bg-card px-3.5 text-base font-normal hover:border-field-strong hover:bg-card md:text-sm', !formData.city && 'text-muted-foreground')}
                           />
                         }
                       >
-                        <div className="flex items-center gap-2">
-                          <Building2 className="size-4 text-muted-foreground/60" />
-                          {formData.city || "Select your city"}
-                        </div>
-                        <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
+                        {formData.city || 'Select your city'}
+                        <ChevronsUpDown className="text-muted-foreground" />
                       </PopoverTrigger>
                       <PopoverContent className="w-[var(--anchor-width)] p-0" align="start">
                         <InlineCombobox
                           items={PAKISTAN_CITIES}
-                          placeholder="Search city..."
+                          placeholder="Search city"
                           empty="No city found."
                           onChoose={city => {
                             setFormData({ ...formData, city: city === formData.city ? "" : city });
@@ -215,57 +175,33 @@ export default function SettingsClient({ profile }) {
                     </Popover>
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="landmark">Nearest Landmark</FieldLabel>
-                    <div className="relative">
-                      <Navigation className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-                      <Input 
-                        id="landmark" 
-                        placeholder="e.g. Near ABC Hospital"
-                        value={formData.landmark}
-                        onChange={(e) => setFormData({ ...formData, landmark: e.target.value })}
-                        className="pl-10"
-                      />
-                    </div>
+                    <FieldLabel htmlFor="landmark">Nearest landmark</FieldLabel>
+                    <Input
+                      id="landmark"
+                      placeholder="e.g. Near ABC Hospital"
+                      value={formData.landmark}
+                      onChange={setField('landmark')}
+                    />
                   </Field>
-                </FieldGroup>
+                </div>
 
                 <Field>
-                  <FieldLabel htmlFor="address">Complete Address</FieldLabel>
-                  <FieldContent>
-                    <div className="relative">
-                      <MapPinned className="absolute left-3 top-3 size-4 text-muted-foreground/60" />
-                      <Textarea
-                        id="address"
-                        className="min-h-[100px] pl-10"
-                        placeholder="Enter your complete home or office address (Street, Area, etc.)"
-                        value={formData.address}
-                        onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                      />
-                    </div>
-                    <FieldDescription>
-                      These details are used to pre-fill checkout for faster ordering.
-                    </FieldDescription>
-                  </FieldContent>
+                  <FieldLabel htmlFor="address">Complete address</FieldLabel>
+                  <Textarea
+                    id="address"
+                    name="address"
+                    autoComplete="street-address"
+                    placeholder="House or office number, street, area"
+                    value={formData.address}
+                    onChange={setField('address')}
+                  />
                 </Field>
               </FieldGroup>
             </CardContent>
-            <CardFooter className="bg-muted/10 border-t border-border/40 px-6 py-4">
-              <Button 
-                type="submit" 
-                className="ml-auto min-w-[120px] font-semibold"
-                disabled={saving}
-              >
-                {saving ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 size-4" />
-                    Save Changes
-                  </>
-                )}
+            <CardFooter className="mt-1">
+              <Button type="submit" className="ml-auto min-w-36 max-sm:w-full" disabled={saving}>
+                {saving ? <Spinner data-icon="inline-start" /> : null}
+                {saving ? 'Saving…' : 'Save changes'}
               </Button>
             </CardFooter>
           </Card>

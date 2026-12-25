@@ -2,9 +2,10 @@
 
 import { withKeys } from '@/lib/withKeys';
 import { CarouselSliderDots } from '@/components/SliderDots';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from '@/components/IntentLink';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import SectionHeader from '@/features/home/components/SectionHeader';
 import { cn } from '@/lib/utils';
 import {
   Carousel,
@@ -14,46 +15,68 @@ import {
 } from '@/components/ui/carousel';
 import { useAutoplayInView } from '@/hooks/useAutoplayInView';
 
-// ─── Arrow Buttons ────────────────────────────────────────────────────────────
+// 36px, with a 44px tap area around it.
+const ARROW_CLASS = 'relative rounded-full after:absolute after:-inset-1';
 
-function CarouselArrows() {
-  const { scrollPrev, scrollNext, canGoToPrev, canGoToNext } = useCarousel();
+/** Arrows for the surrounding <Carousel>, greyed out at the ends when it does not loop. */
+export function CarouselArrows({ onInteract, ...props }) {
+  const { api, scrollPrev, scrollNext, canGoToPrev, canGoToNext } = useCarousel();
+  const subscribe = useCallback((onChange) => {
+    if (!api) return () => {};
+    api.on('select', onChange);
+    api.on('reinit', onChange);
+    return () => {
+      api.off('select', onChange);
+      api.off('reinit', onChange);
+    };
+  }, [api]);
+  const hasPrev = useSyncExternalStore(subscribe, () => !api || canGoToPrev(), () => true);
+  const hasNext = useSyncExternalStore(subscribe, () => !api || canGoToNext(), () => true);
+
   return (
     <ProductArrows
-      scrollPrev={scrollPrev}
-      scrollNext={scrollNext}
-      canGoToPrev={canGoToPrev}
-      canGoToNext={canGoToNext}
+      scrollPrev={() => { onInteract?.(); scrollPrev(); }}
+      scrollNext={() => { onInteract?.(); scrollNext(); }}
+      canGoToPrev={hasPrev}
+      canGoToNext={hasNext}
+      {...props}
     />
   );
 }
 
-export function ProductArrows({ scrollPrev, scrollNext, canGoToPrev = true, canGoToNext = true }) {
+export function ProductArrows({
+  scrollPrev,
+  scrollNext,
+  canGoToPrev = true,
+  canGoToNext = true,
+  itemLabel = 'products',
+  className = 'hidden md:flex',
+}) {
   return (
-    <div className="hidden md:flex items-center gap-2">
-      <button
-        type="button"
-        className="flex size-9 items-center justify-center rounded-full border border-primary/15 bg-background/80 text-primary shadow-[0_4px_12px_rgba(10,61,46,0.06)] transition-transform hover:scale-105 hover:bg-primary hover:text-primary-foreground disabled:opacity-40 disabled:pointer-events-none"
+    <div className={cn('shrink-0 items-center gap-2', className)}>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        className={ARROW_CLASS}
         disabled={!canGoToPrev}
         onClick={() => scrollPrev()}
-        aria-label="Previous slide"
+        aria-label={`Previous ${itemLabel}`}
       >
-        <ChevronLeft className="size-5" />
-      </button>
-      <button
-        type="button"
-        className="flex size-9 items-center justify-center rounded-full border border-primary/15 bg-background/80 text-primary shadow-[0_4px_12px_rgba(10,61,46,0.06)] transition-transform hover:scale-105 hover:bg-primary hover:text-primary-foreground disabled:opacity-40 disabled:pointer-events-none"
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+      <Button
+        variant="outline"
+        size="icon-sm"
+        className={ARROW_CLASS}
         disabled={!canGoToNext}
         onClick={() => scrollNext()}
-        aria-label="Next slide"
+        aria-label={`Next ${itemLabel}`}
       >
-        <ChevronRight className="size-5" />
-      </button>
+        <ChevronRight aria-hidden="true" />
+      </Button>
     </div>
   );
 }
-
-// ─── Main Component ───────────────────────────────────────────────────────────
 
 export default function CategoryProductSlider({ categoryLabel, children, viewAllHref }) {
   const slides = Array.isArray(children)
@@ -62,7 +85,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
     ? [children]
     : [];
   const slideCount = slides.length;
-  const isInteractive = slideCount >= 5;
+  const isInteractive = slideCount >= 6;
 
   // All hooks must be before any early return
   const [emblaApi, setEmblaApi] = useState(null);
@@ -70,7 +93,9 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
   const wrapperRef = useRef(null);
 
   const advance = useCallback(() => {
-    if (emblaApi) emblaApi.goToNext();
+    if (!emblaApi || wrapperRef.current?.querySelector(':focus-visible')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    emblaApi.goToNext();
   }, [emblaApi]);
 
   const { handlePointerInteraction } = useAutoplayInView({
@@ -84,10 +109,10 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
 
   useEffect(() => {
     if (!emblaApi) return;
-    emblaApi.on('pointerDown', handlePointerInteraction);
+    emblaApi.on('pointerdown', handlePointerInteraction);
     return () => {
       if (typeof emblaApi.off === 'function') {
-        emblaApi.off('pointerDown', handlePointerInteraction);
+        emblaApi.off('pointerdown', handlePointerInteraction);
       }
     };
   }, [emblaApi, handlePointerInteraction]);
@@ -103,6 +128,7 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
     >
       <Carousel
         lazy
+        aria-label={categoryLabel || undefined}
         setApi={setEmblaApi}
         opts={{
           align: 'start',
@@ -112,66 +138,21 @@ export default function CategoryProductSlider({ categoryLabel, children, viewAll
         }}
         className="w-full"
       >
-        <ProductHeader categoryLabel={categoryLabel} viewAllHref={viewAllHref}>
-          {isInteractive && <CarouselArrows />}
-        </ProductHeader>
+        <SectionHeader title={categoryLabel} viewAllHref={viewAllHref}>
+          {isInteractive && <CarouselArrows onInteract={handlePointerInteraction} />}
+        </SectionHeader>
         <CarouselContent className="-ml-3 md:-ml-4" viewportClassName="pt-6 pb-6 -mt-6 -mb-6">
           {withKeys(slides, (slide) => slide.key).map(({ item: slide, key }) => (
             <CarouselItem
               key={key}
-              className="pl-3 md:pl-4 basis-[50%] md:basis-[33.33%] lg:basis-[28%] xl:basis-[25%]"
+              className="pl-3 md:pl-4 basis-1/2 md:basis-1/3 lg:basis-1/4 xl:basis-1/5"
             >
-              <div className="h-full min-w-0 pb-1">{slide}</div>
+              <div className="h-full min-w-0">{slide}</div>
             </CarouselItem>
           ))}
         </CarouselContent>
-        <CarouselSliderDots slideCount={slideCount} label="products page" className="relative z-30 mt-4" />
+        <CarouselSliderDots slideCount={slideCount} label="products page" className="mt-3 md:hidden" />
       </Carousel>
-      <ProductFooter viewAllHref={viewAllHref} />
     </div>
-  );
-}
-
-export function ProductHeader({ categoryLabel, viewAllHref, children }) {
-  return (
-        <div className="mb-3 md:mb-6 flex items-center justify-between gap-4 md:items-end">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-xl md:text-2xl leading-tight font-bold tracking-tight text-primary [text-wrap:balance]">
-              {categoryLabel}
-            </h2>
-          </div>
-          <div className="flex items-center gap-3">
-            {children}
-            {viewAllHref ? (
-              <Link
-                href={viewAllHref}
-                className={cn(
-                  'inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-primary/15 bg-background/80 bg-clip-padding px-3 text-[13px] font-semibold text-primary outline-none select-none shadow-[0_12px_30px_rgba(10,61,46,0.08)] transition-[transform,background-color,color,box-shadow] duration-300 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-primary hover:text-primary-foreground hover:shadow-[0_16px_36px_rgba(10,61,46,0.14)] active:scale-[0.96] md:hidden'
-                )}
-              >
-                View All
-                <ArrowRight className="ml-1 size-3.5" />
-              </Link>
-            ) : null}
-          </div>
-        </div>
-
-  );
-}
-
-export function ProductFooter({ viewAllHref }) {
-  if (!viewAllHref) return null;
-  return (
-        <div className="mt-6 hidden justify-center md:flex">
-          <Link
-            href={viewAllHref}
-            className={cn(
-              'inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-primary/15 bg-background/80 bg-clip-padding px-5 text-sm font-semibold text-primary outline-none select-none shadow-[0_12px_30px_rgba(10,61,46,0.08)] transition-[transform,background-color,color,box-shadow] duration-300 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 hover:bg-primary hover:text-primary-foreground hover:shadow-[0_16px_36px_rgba(10,61,46,0.14)] active:scale-[0.96]'
-            )}
-          >
-            View All
-            <ArrowRight className="ml-1 size-4" />
-          </Link>
-        </div>
   );
 }

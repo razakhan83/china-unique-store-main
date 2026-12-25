@@ -6,6 +6,14 @@ import { Button } from '@/components/ui/button';
 import { useCartActions, useCartUi } from '@/features/cart/providers/CartContext';
 import { cn } from '@/lib/utils';
 
+export function MenuIcon({ className }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" className={className}>
+      <path d="M4 6h12M4 12h16M4 18h14" />
+    </svg>
+  );
+}
+
 /** Opens and closes the phone menu. */
 export default function NavbarMenuButton() {
   const { isSidebarOpen } = useCartUi();
@@ -17,15 +25,11 @@ export default function NavbarMenuButton() {
       size="icon"
       onClick={() => (isSidebarOpen ? setIsSidebarOpen(false) : openSidebar())}
       aria-label={isSidebarOpen ? 'Close menu' : 'Open menu'}
-      className="md:hidden relative"
+      className="-ml-2.5 rounded-full md:hidden"
     >
-      <span className="relative flex size-6 items-center justify-center">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" className={cn('absolute inset-0 size-full transition-[opacity,transform] duration-200', isSidebarOpen ? 'opacity-0 scale-50 rotate-90' : 'opacity-100 scale-100 rotate-0')}>
-          <line x1="4" y1="6" x2="16" y2="6" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-          <line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-          <line x1="4" y1="18" x2="18" y2="18" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        </svg>
-        <X strokeWidth={2.2} className={cn('absolute inset-0 size-full transition-[opacity,transform] duration-200', isSidebarOpen ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-90')} />
+      <span className="relative size-6">
+        <MenuIcon className={cn('absolute inset-0 size-full transition-[opacity,scale,rotate] duration-200', isSidebarOpen && 'scale-50 rotate-90 opacity-0')} />
+        <X className={cn('absolute inset-0 size-full transition-[opacity,scale,rotate] duration-200', !isSidebarOpen && 'scale-50 -rotate-90 opacity-0')} />
       </span>
     </Button>
   );

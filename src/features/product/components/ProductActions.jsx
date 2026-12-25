@@ -3,28 +3,27 @@ import { withKeys } from '@/lib/withKeys';
 import { runTask } from '@/lib/runTask';
 import { useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+import CartCheckIcon from '@/features/cart/components/CartCheckIcon';
 import { useCartActions } from '@/features/cart/providers/CartContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Spinner } from '@/components/ui/spinner';
-import ProductWishlistButton from '@/features/product/components/ProductWishlistButton';
 import { cn } from '@/lib/utils';
-import { BellRing, Share2, Minus, Plus, BadgeCheck, PackageCheck, Truck, Banknote, RotateCcw, ShoppingCart, Check } from 'lucide-react';
+import { BellRing, Share2, Minus, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { buildProductWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { SITE_NAME } from '@/lib/siteSeo';
-import { DELIVERY_DAYS_MAJOR_CITIES, DELIVERY_DAYS_OTHER_CITIES, DISPATCH_HOURS, RETURN_WINDOW_DAYS } from '@/features/settings/settings-policy';
 import { requestRestockAction } from '@/features/product/product-actions';
 import { getProductTagById } from '@/features/product/product-labels';
-import { flyToCart } from '@/features/cart/cart-fly-animation';
 import FlashSaleTimer, { useFlashSaleActive } from '@/features/product/components/FlashSaleTimer';
 import { useActionLock } from '@/features/product/hooks/use-action-lock';
 import { formatPrice } from '@/features/product/product-pricing';
 
-export function ProductSocialActions({ product, className = '' }) {
+export function ProductShareButton({ product, className = '' }) {
     const handleShare = async () => {
         const url = typeof window !== 'undefined' ? window.location.href : '';
         const title = product.Name || product.name || 'Check out this product!';
@@ -38,33 +37,24 @@ export function ProductSocialActions({ product, className = '' }) {
         } else {
             try {
                 await navigator.clipboard.writeText(url);
-                toast.success('Link copied to clipboard!');
+                toast.success('Link copied.');
             } catch {
                 toast.error('Failed to copy link.');
             }
         }
     };
 
-    const secondaryActionClass =
-        "h-11 shrink-0 rounded-xl border-[color:color-mix(in_oklab,var(--color-primary)_16%,var(--color-border))] bg-[color:color-mix(in_oklab,var(--color-input)_92%,white)] text-foreground shadow-[0_1px_0_color-mix(in_oklab,var(--color-background)_65%,white)] transition duration-300 hover:bg-[color:color-mix(in_oklab,var(--color-muted)_74%,white)] active:scale-[0.96]";
-
     return (
-        <div className={cn('flex gap-3', className)}>
-            <Button
-                onClick={handleShare}
-                variant="outline"
-                className={cn(secondaryActionClass, "size-11 px-0 hover:text-blue-500 hover:border-blue-500/40 hover:bg-blue-50/50 dark:hover:bg-blue-500/10")}
-                title="Share"
-            >
-                <Share2 className="size-5" />
-            </Button>
-            <ProductWishlistButton
-                product={product}
-                mode="detail"
-                className={cn(secondaryActionClass, "hidden md:inline-flex size-11 shrink-0 px-0 [&>span]:hidden hover:text-red-500 hover:border-red-500/40 hover:bg-red-50/50 dark:hover:bg-red-500/10")}
-                title="Save to Wishlist"
-            />
-        </div>
+        <Button
+            onClick={handleShare}
+            variant="outline"
+            size="icon"
+            className={className}
+            aria-label="Share this product"
+            title="Share"
+        >
+            <Share2 />
+        </Button>
     );
 }
 
@@ -87,16 +77,57 @@ export function ProductWhatsAppTextLink({ product, whatsappNumber = '', storeNam
     };
 
     return (
-        <button
-            type="button"
-            onClick={handleWhatsApp}
-            className={cn(
-                "inline-flex items-center text-sm font-medium text-muted-foreground hover:text-foreground transition-colors underline underline-offset-4",
-                className
-            )}
-        >
+        <Button variant="link" onClick={handleWhatsApp} className={className}>
             Order on WhatsApp instead
-        </button>
+        </Button>
+    );
+}
+
+const ADDED_MS = 1800;
+
+/** Turns "Add to cart" into "Added" in place, so the button never changes size. */
+function AddToCartLabel({ added, hideIcon = false }) {
+    const layer = 'col-start-1 row-start-1 transition-[opacity,translate,filter] duration-300 ease-morph';
+    return (
+        <span className="inline-flex items-center gap-2">
+            {hideIcon ? null : <CartCheckIcon isDone={added} />}
+            <span className="grid items-center justify-items-start">
+                <span aria-hidden={added} className={cn(layer, added ? '-translate-y-1 opacity-0 blur-xs' : 'translate-y-0 opacity-100 blur-none')}>
+                    Add to cart
+                </span>
+                <span aria-hidden={!added} className={cn(layer, added ? 'translate-y-0 opacity-100 blur-none' : 'translate-y-1 opacity-0 blur-xs')}>
+                    Added
+                </span>
+            </span>
+        </span>
+    );
+}
+
+/** One choice out of a few, such as a size or a pack. Something is always chosen. */
+function OptionGroup({ labelId, options, isSelected, onSelect, renderOption }) {
+    const selected = options.find(({ item }) => isSelected(item));
+    return (
+        <ToggleGroup
+            aria-labelledby={labelId}
+            value={selected ? [selected.key] : []}
+            onValueChange={([key]) => {
+                const next = options.find((option) => option.key === key);
+                if (next) onSelect(next.item);
+            }}
+            variant="outline"
+            spacing={2}
+            className="w-full flex-wrap"
+        >
+            {options.map(({ item, key }) => (
+                <ToggleGroupItem
+                    key={key}
+                    value={key}
+                    className="h-auto min-h-(--control-md) min-w-16 max-w-full shrink cursor-pointer whitespace-normal px-3.5 py-1.5 aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary"
+                >
+                    {renderOption(item)}
+                </ToggleGroupItem>
+            ))}
+        </ToggleGroup>
     );
 }
 
@@ -110,6 +141,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
     const addLock = useActionLock();
     const buyLock = useActionLock();
     const [didJustAdd, setDidJustAdd] = useState(false);
+    const addedTimerRef = useRef(null);
     const [quantity, setQuantity] = useState(1);
     const [notifyModalOpen, setNotifyModalOpen] = useState(false);
     const [notifySubmitting, setNotifySubmitting] = useState(false);
@@ -135,6 +167,8 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         return () => observer.disconnect();
     }, []);
 
+    useEffect(() => () => window.clearTimeout(addedTimerRef.current), []);
+
     useEffect(() => {
         router.prefetch('/checkout');
     }, [router]);
@@ -142,12 +176,8 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
     const increment = () => setQuantity(q => q + 1);
     const decrement = () => setQuantity(q => (q > 1 ? q - 1 : 1));
 
-    const handleAddToCart = (event) => addLock.run(async () => {
+    const handleAddToCart = () => addLock.run(async () => {
         if (isOutOfStock) return;
-        if (event?.currentTarget) {
-            const imageSrc = product?.Images?.[0]?.url || product?.images?.[0]?.url || (typeof product?.images?.[0] === 'string' ? product.images[0] : '') || product?.image || '';
-            flyToCart({ sourceEl: event.currentTarget, imageSrc });
-        }
         const startedAt = performance.now();
         await runTask(async () => {
             const finalPackPrice = selectedPack ? getPackDiscountedPrice(selectedPack.price) : 0;
@@ -177,7 +207,8 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                 await new Promise((resolve) => window.setTimeout(resolve, remaining));
             }
         }, undefined, () => {
-            window.setTimeout(() => setDidJustAdd(false), 650);
+            window.clearTimeout(addedTimerRef.current);
+            addedTimerRef.current = window.setTimeout(() => setDidJustAdd(false), ADDED_MS);
         });
     });
 
@@ -291,249 +322,176 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         return calculatedCompare > displayPrice ? calculatedCompare : null;
     })();
 
+    const extraTags = (Array.isArray(product.tags) ? product.tags : [])
+        .filter((tagId) => tagId !== product.primaryTag)
+        .map(getProductTagById)
+        .filter(Boolean);
+
     return (
         <>
-        <div className="flex flex-col gap-6 md:gap-8">
-            <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                {product.discountType === 'time-based' && discountOn ? (
-                    <FlashSaleTimer targetDate={product.discountEndsAt} variant="full" />
-                ) : null}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <span className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="text-2xl font-bold leading-tight text-foreground tabular-nums">
                         {formatPrice(displayPrice)}
                     </span>
                     {displayComparePrice ? (
-                        <div className="flex items-center gap-2.5">
-                            <span className="text-[15px] font-medium text-muted-foreground line-through">
+                        <>
+                            <span className="text-base text-muted-foreground line-through tabular-nums">
+                                <span className="sr-only">Was </span>
                                 {formatPrice(displayComparePrice)}
                             </span>
-                            <Badge className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-bold text-emerald-700 dark:text-emerald-400 tracking-tight border-none shadow-none hover:bg-emerald-500/15 transition-colors">
+                            <Badge variant="destructive" className="tabular-nums">
                                 {`Save ${formatPrice(displayComparePrice - displayPrice)}`}
                             </Badge>
-                        </div>
+                        </>
                     ) : null}
-                    
-                    <div className="flex items-center gap-1 text-primary font-semibold text-[13px] ml-1">
-                        <BadgeCheck className="size-4" />
-                        <span>COD Available</span>
-                    </div>
                 </div>
-                </div>
-
-                {/* Store promises: hairline rules, one icon colour, no tinted boxes. */}
-                <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border">
-                    {[
-                        { Icon: PackageCheck, title: isOutOfStock ? 'Out of Stock' : 'In Stock', detail: `Ships within ${DISPATCH_HOURS} hrs` },
-                        { Icon: Truck, title: `${DELIVERY_DAYS_MAJOR_CITIES} Day Delivery`, detail: `Other cities ${DELIVERY_DAYS_OTHER_CITIES} days` },
-                        { Icon: Banknote, title: 'Cash on Delivery', detail: 'Pay when it arrives' },
-                        { Icon: RotateCcw, title: `${RETURN_WINDOW_DAYS}-Day Replacement`, detail: 'Damaged or wrong' },
-                    ].map(({ Icon, title, detail }) => (
-                        <li key={title} className="flex items-start gap-2 bg-background px-2.5 py-3">
-                            <Icon className="mt-px size-[18px] shrink-0 text-foreground/70" strokeWidth={1.25} aria-hidden />
-                            <span className="min-w-0">
-                                <span className="block text-xs font-semibold leading-tight text-foreground">{title}</span>
-                                <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{detail}</span>
-                            </span>
-                        </li>
+                {product.discountType === 'time-based' && discountOn ? (
+                    <FlashSaleTimer targetDate={product.discountEndsAt} variant="full" />
+                ) : null}
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium">
+                    <span className={cn('inline-flex items-center gap-1.5', isOutOfStock ? 'text-muted-foreground' : 'text-success')}>
+                        <span className="size-2 rounded-full bg-current" aria-hidden="true" />
+                        {isOutOfStock ? 'Out of stock' : 'In stock'}
+                    </span>
+                    {extraTags.map((tag) => (
+                        <span key={tag.id} className="inline-flex items-center gap-1.5 text-muted-foreground">
+                            <tag.icon className="size-4" aria-hidden="true" />
+                            {tag.label}
+                        </span>
                     ))}
-                </ul>
-
-                {/* Variant Options Selector */}
-                {variants.length > 0 && (
-                    <div className="space-y-2 mt-2">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs sm:text-[13px] font-semibold text-muted-foreground">Select Variant:</span>
-                            {selectedVariant && (
-                                <span className="text-xs font-semibold text-foreground">
-                                    {selectedVariant.name} {Number(selectedVariant.stockQuantity || 0) <= 0 ? '(Out of stock)' : `(${selectedVariant.stockQuantity} available)`}
-                                </span>
-                            )}
-                        </div>
-                        <div className="flex flex-wrap gap-2.5">
-                            {withKeys(variants, (variant) => variant.id || variant.name).map(({ item: variant, key }) => {
-                                const isSelected = selectedVariant?.id ? selectedVariant.id === variant.id : selectedVariant?.name === variant.name;
-                                const isOutOfStock = Number(variant.stockQuantity || 0) <= 0;
-                                return (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => setSelectedVariant(variant)}
-                                        className={cn(
-                                            "flex h-9 min-w-[70px] items-center justify-center whitespace-nowrap rounded-lg px-4 text-xs sm:text-[13px] font-bold transition duration-200 active:scale-[0.96] outline-none cursor-pointer border shadow-xs gap-1.5",
-                                            isSelected
-                                                ? "bg-foreground text-background border-foreground shadow-sm ring-1 ring-foreground ring-offset-1"
-                                                : "bg-card text-foreground/80 border-border hover:border-foreground/50 hover:text-foreground hover:bg-muted/30",
-                                            isOutOfStock && "opacity-60 border-dashed"
-                                        )}
-                                    >
-                                        <span>{variant.name}</span>
-                                        <span className="text-[11px] font-normal opacity-80 font-mono">
-                                            Rs. {Number(variant.price || 0).toLocaleString('en-PK')}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {packOptions.length > 1 && (
-                    <div className="space-y-2 mt-2">
-                        <span className="text-xs sm:text-[13px] font-semibold text-muted-foreground">Select Pack:</span>
-                        <div className="flex flex-wrap gap-2.5">
-                            {withKeys(packOptions, (pack) => pack.label).map(({ item: pack, key }) => {
-                                const isSelected = selectedPack?.label === pack.label;
-                                return (
-                                    <button
-                                        key={key}
-                                        type="button"
-                                        onClick={() => setSelectedPack(pack)}
-                                        className={cn(
-                                            "flex h-9 min-w-[70px] items-center justify-center whitespace-nowrap rounded-lg px-4 text-xs sm:text-[13px] font-bold transition duration-200 active:scale-[0.96] outline-none cursor-pointer border shadow-xs",
-                                            isSelected
-                                                ? "bg-foreground text-background border-foreground shadow-sm ring-1 ring-foreground ring-offset-1"
-                                                : "bg-card text-foreground/80 border-border hover:border-foreground/50 hover:text-foreground hover:bg-muted/30"
-                                        )}
-                                    >
-                                        {pack.label}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
-
-                {Array.isArray(product.tags) && product.tags.filter(tagId => tagId !== product.primaryTag).length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2 mt-1">
-                        {product.tags.filter(tagId => tagId !== product.primaryTag).map(tagId => {
-                            const tag = getProductTagById(tagId);
-                            if (!tag) return null;
-                            const Icon = tag.icon;
-                            return (
-                                <Badge 
-                                    key={tag.id}
-                                    variant="outline" 
-                                    className={cn("text-[11px] sm:text-xs font-semibold px-2 py-0.5 rounded-md border-0 shadow-none flex items-center gap-1.5", tag.bgColor, tag.color)}
-                                >
-                                    <Icon className="size-3.5" />
-                                    {tag.label}
-                                </Badge>
-                            );
-                        })}
-                    </div>
-                )}
+                </p>
             </div>
 
-
-
-            <div className="space-y-4 pt-2">
-                {!isOutOfStock ? (
-                    <div className="space-y-1.5">
-                        <span className="text-sm font-medium text-muted-foreground block">Quantity</span>
-                        <div className="inline-flex h-11 w-32 items-center justify-between rounded-lg bg-background border border-border overflow-hidden">
-                            <button
-                                onClick={decrement}
-                                className="inline-flex h-full w-10 items-center justify-center bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                aria-label="Decrease quantity"
-                            >
-                                <Minus className="size-4" />
-                            </button>
-                            <span className="inline-flex flex-1 items-center justify-center text-[15px] font-medium text-foreground">{quantity}</span>
-                            <button
-                                onClick={increment}
-                                className="inline-flex h-full w-10 items-center justify-center bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                aria-label="Increase quantity"
-                            >
-                                <Plus className="size-4" />
-                            </button>
-                        </div>
+            {variants.length > 0 && (
+                <div className="flex flex-col gap-2">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span id="product-variant-label" className="text-sm font-semibold text-foreground">Select variant</span>
+                        {selectedVariant && (
+                            <span className="min-w-0 text-sm text-muted-foreground tabular-nums wrap-anywhere">
+                                {selectedVariant.name} {Number(selectedVariant.stockQuantity || 0) <= 0 ? '(Out of stock)' : `(${selectedVariant.stockQuantity} available)`}
+                            </span>
+                        )}
                     </div>
-                ) : null}
-
-                <div ref={mainActionsRef} className="flex flex-col gap-3">
-                    {isOutOfStock ? (
-                        <Button
-                            onClick={() => setNotifyModalOpen(true)}
-                            size="lg"
-                            className="h-12 w-full rounded-xl active:scale-[0.96] shadow-none font-semibold text-[15px]"
-                        >
-                            <BellRing className="size-5 mr-2" />
-                            Notify Me When In Stock
-                        </Button>
-                    ) : (
-                        <>
-                            <button
-                                type="button"
-                                onClick={handleAddToCart}
-                                disabled={addLock.isPending || isOutOfStock}
-                                className={cn(
-                                    "add-to-cart-button h-12 w-full inline-flex items-center justify-center rounded-xl active:scale-[0.98] font-medium text-[15px] transition duration-200 border border-border bg-background text-foreground hover:bg-muted disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
-                                    addLock.isPending || isOutOfStock ? "opacity-80" : ""
-                                )}
-                            >
-                                {addLock.isPending ? (
-                                    <Spinner className="absolute size-5 is-visible" />
-                                ) : (
-                                    <span>{didJustAdd ? "Added" : "Add to cart"}</span>
-                                )}
-                            </button>
-                            <Button
-                                onClick={handleBuyNow}
-                                onMouseEnter={() => router.prefetch('/checkout')}
-                                disabled={buyLock.isPending || isOutOfStock}
-                                className={cn(
-                                    "buy-now-button h-12 w-full rounded-xl active:scale-[0.98] font-medium text-[15px] transition duration-200 bg-primary text-primary-foreground hover:bg-primary/90",
-                                    buyLock.isPending ? "opacity-90 cursor-wait" : ""
-                                )}
-                            >
-                                {buyLock.isPending ? (
-                                    <span className="flex items-center justify-center gap-1.5">
-                                        <Spinner className="size-4 animate-spin text-white" />
-                                        <span>Opening Checkout...</span>
-                                    </span>
-                                ) : (
-                                    <span>Buy it now</span>
-                                )}
-                            </Button>
-                        </>
-                    )}
+                    <OptionGroup
+                        labelId="product-variant-label"
+                        options={withKeys(variants, (variant) => variant.id || variant.name)}
+                        isSelected={(variant) => selectedVariant?.id ? selectedVariant.id === variant.id : selectedVariant?.name === variant.name}
+                        onSelect={setSelectedVariant}
+                        renderOption={(variant) => (
+                            <span className="flex flex-wrap items-baseline justify-center gap-x-2">
+                                <span className="wrap-anywhere">{variant.name}</span>
+                                <span className="text-xs font-normal tabular-nums">
+                                    {Number(variant.stockQuantity || 0) <= 0 ? 'Out of stock' : formatPrice(variant.price)}
+                                </span>
+                            </span>
+                        )}
+                    />
                 </div>
+            )}
+
+            {packOptions.length > 1 && (
+                <div className="flex flex-col gap-2">
+                    <span id="product-pack-label" className="text-sm font-semibold text-foreground">Select pack</span>
+                    <OptionGroup
+                        labelId="product-pack-label"
+                        options={withKeys(packOptions, (pack) => pack.label)}
+                        isSelected={(pack) => selectedPack?.label === pack.label}
+                        onSelect={setSelectedPack}
+                        renderOption={(pack) => <span className="wrap-anywhere">{pack.label}</span>}
+                    />
+                </div>
+            )}
+
+            <div ref={mainActionsRef} className="flex flex-col gap-3">
+                {isOutOfStock ? (
+                    <Button onClick={() => setNotifyModalOpen(true)} size="lg" className="w-full">
+                        <BellRing data-icon="inline-start" />
+                        Notify me when in stock
+                    </Button>
+                ) : (
+                    <>
+                        <div className="flex gap-3">
+                            <div role="group" aria-label="Quantity" className="flex h-(--control-lg) shrink-0 items-center rounded-lg border border-field bg-card">
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={decrement}
+                                    disabled={quantity <= 1}
+                                    aria-label="Decrease quantity"
+                                >
+                                    <Minus />
+                                </Button>
+                                <span role="status" className="min-w-9 text-center text-base font-semibold text-foreground tabular-nums">{quantity}</span>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={increment}
+                                    aria-label="Increase quantity"
+                                >
+                                    <Plus />
+                                </Button>
+                            </div>
+                            {/* Never disabled while adding: that would drop keyboard focus. The lock ignores extra taps. */}
+                            <Button variant="soft" size="lg" onClick={handleAddToCart} className="min-w-0 flex-1 px-3">
+                                <AddToCartLabel added={didJustAdd} />
+                            </Button>
+                        </div>
+                        <Button
+                            onClick={handleBuyNow}
+                            onMouseEnter={() => router.prefetch('/checkout')}
+                            disabled={buyLock.isPending || isOutOfStock}
+                            aria-busy={buyLock.isPending}
+                            size="lg"
+                            className="w-full disabled:opacity-90"
+                        >
+                            {buyLock.isPending ? <Spinner /> : null}
+                            {buyLock.isPending ? 'Opening checkout…' : 'Buy it now'}
+                        </Button>
+                    </>
+                )}
             </div>
         </div>
         <Dialog open={notifyModalOpen} onOpenChange={setNotifyModalOpen}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Notify Me When In Stock</DialogTitle>
-                    <DialogDescription>
+                    <DialogTitle className="font-heading text-lg font-semibold pr-8">Notify me when in stock</DialogTitle>
+                    <DialogDescription className="wrap-anywhere">
                         Leave your WhatsApp number or email and we will save your restock request for {product.Name}.
                     </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleNotifySubmit} className="space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="stock-request-whatsapp">WhatsApp Number</Label>
+                <form onSubmit={handleNotifySubmit} className="flex flex-col gap-4">
+                    <FieldGroup className="gap-4">
+                    <Field>
+                        <FieldLabel htmlFor="stock-request-whatsapp">WhatsApp number</FieldLabel>
                         <Input
                             id="stock-request-whatsapp"
                             type="tel"
+                            name="tel"
+                            autoComplete="tel"
                             value={notifyForm.whatsappNumber}
                             onChange={handleNotifyFieldChange('whatsappNumber')}
                             placeholder="03XXXXXXXXX"
                         />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="stock-request-email">Email Address</Label>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="stock-request-email">Email address</FieldLabel>
                         <Input
                             id="stock-request-email"
                             type="email"
+                            name="email"
+                            autoComplete="email"
                             value={notifyForm.email}
                             onChange={handleNotifyFieldChange('email')}
                             placeholder="you@example.com"
                         />
-                    </div>
-                    <p className="text-xs leading-5 text-muted-foreground">
+                    </Field>
+                    </FieldGroup>
+                    <p className="text-sm text-muted-foreground">
                         Enter at least one contact method. We will only use it for this restock alert.
                     </p>
-                    <DialogFooter className="gap-2 sm:gap-2">
+                    <DialogFooter>
                         <Button
                             type="button"
                             variant="outline"
@@ -543,7 +501,7 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
                             Cancel
                         </Button>
                         <Button type="submit" disabled={notifySubmitting}>
-                            {notifySubmitting ? 'Saving...' : 'Save My Request'}
+                            {notifySubmitting ? 'Saving…' : 'Save my request'}
                         </Button>
                     </DialogFooter>
                 </form>
@@ -553,44 +511,37 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         {!isOutOfStock && showStickyBar && (
             <div
                 data-slot="product-purchase-bar"
-                className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-background via-background/90 to-transparent px-4 pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+var(--mobile-bottom-nav-offset))] motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out in-data-[nav-hidden=true]:translate-y-[calc(var(--mobile-bottom-nav-offset)-1rem)] md:hidden"
+                className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-background via-background/90 to-transparent px-4 pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+var(--mobile-bottom-nav-offset))] transition-[translate,opacity] duration-300 ease-out-soft in-data-[nav-hidden=true]:translate-y-[calc(var(--mobile-bottom-nav-offset)-1rem)] starting:translate-y-full starting:opacity-0 md:hidden"
             >
                 <div
                     role="group"
                     aria-label={product.Name}
-                    className="mobile-floating-bar pointer-events-auto mx-auto flex max-w-md items-center gap-1.5 bg-card p-1.5 pl-4 min-[375px]:gap-2 min-[375px]:pl-5"
+                    className="mobile-floating-bar pointer-events-auto mx-auto flex max-w-md items-center gap-2 bg-card p-1.5 pl-4"
                 >
-                    <p className="shrink-0 text-sm leading-tight font-bold whitespace-nowrap text-primary tabular-nums min-[375px]:text-base">
+                    <p className="shrink-0 text-sm font-bold whitespace-nowrap text-foreground tabular-nums min-[375px]:text-base">
                         {formatPrice(displayPrice)}
                     </p>
-                    <div className="flex flex-1 items-center justify-end gap-1.5 min-[375px]:gap-2">
+                    <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
                         <Button
                             type="button"
-                            variant="secondary"
+                            variant="soft"
                             onClick={handleAddToCart}
-                            disabled={addLock.isPending}
-                            aria-label={didJustAdd ? "Added to cart" : "Add to Cart"}
-                            className="h-11 flex-[1.2] gap-1.5 rounded-full bg-primary/10 px-2 text-xs font-semibold text-primary hover:bg-primary/15 has-data-[icon=inline-start]:pl-2 min-[375px]:text-[13px]"
+                            className="min-w-0 flex-[1.2] rounded-full px-2 max-[374px]:text-xs"
                         >
-                            {addLock.isPending ? (
-                                <Spinner />
-                            ) : didJustAdd ? (
-                                <><Check data-icon="inline-start" />Added</>
-                            ) : (
-                                <><ShoppingCart data-icon="inline-start" className="max-[375px]:hidden" />Add to Cart</>
-                            )}
+                            <AddToCartLabel added={didJustAdd} hideIcon />
                         </Button>
                         <Button
                             type="button"
                             onClick={handleBuyNow}
                             disabled={buyLock.isPending}
-                            aria-label="Buy Now"
-                            className="h-11 flex-1 rounded-full px-2 text-xs font-semibold min-[375px]:text-[13px]"
+                            aria-label="Buy now"
+                            aria-busy={buyLock.isPending}
+                            className="min-w-0 flex-1 rounded-full px-2 max-[374px]:text-xs"
                         >
                             {buyLock.isPending ? (
                                 <Spinner />
                             ) : (
-                                "Buy Now"
+                                "Buy now"
                             )}
                         </Button>
                     </div>

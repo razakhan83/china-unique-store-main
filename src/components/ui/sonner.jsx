@@ -29,14 +29,15 @@ function Toaster({ ...props }) {
         },
       }}
       closeButton
-      // Top of the screen, under the header: never covers the phone navigation or buy bar.
-      position="top-center"
-      offset={{ top: 76 }}
-      mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 64px)', left: 12, right: 12 }}
+      // Under the header, next to the cart. Phones get the full width; the bottom there belongs to the
+      // navigation, the buy bar and the keyboard. The distances are set per page in theme.css.
+      position="top-right"
+      offset={{ top: 'var(--toast-top)', right: 'var(--toast-right)' }}
+      mobileOffset={{ top: 'var(--toast-top)', left: 12, right: 12 }}
       expand={false}
       visibleToasts={2}
       gap={8}
-      duration={3000}
+      duration={4000}
       {...props}
     />
   )

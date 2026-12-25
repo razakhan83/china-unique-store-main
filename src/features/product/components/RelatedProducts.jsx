@@ -1,5 +1,6 @@
 import CategoryProductSlider from '@/features/category/components/CategoryProductSlider';
-import ProductCard from '@/features/product/components/ProductCard';
+import { SkeletonLines } from '@/components/ui/skeleton';
+import ProductCard, { ProductCardSkeleton } from '@/features/product/components/ProductCard';
 import { getProductCategories } from '@/features/product/product-categories';
 import { getProductForPage, getRelatedProducts } from '@/features/product/product-queries';
 import { withKeys } from '@/lib/withKeys';
@@ -32,18 +33,16 @@ export async function RelatedProducts({ slug }) {
   }
 
   return (
-    <div className="border-t border-border bg-primary/5 py-8 md:py-12">
-      <div className="container mx-auto max-w-7xl px-4">
+    <div className="store-section bg-tint">
+      <div className="store-container">
         <CategoryProductSlider
-          categoryLabel="You May Also Like"
-          kicker="More to Explore"
+          categoryLabel="You may also like"
           viewAllHref={primaryCategory ? `/products?category=${primaryCategory.id}` : '/products'}
         >
           {withKeys(relatedProducts, (item) => item.slug || item._id || item.id).map(({ item, key }) => (
             <ProductCard
               key={key}
               product={item}
-              className="h-full shadow-none"
             />
           ))}
         </CategoryProductSlider>
@@ -54,22 +53,14 @@ export async function RelatedProducts({ slug }) {
 
 export function RelatedProductsSkeleton() {
   return (
-    <div className="border-t border-border bg-primary/5 py-8 md:py-12">
-      <div className="container mx-auto max-w-7xl px-4">
-        <div className="mb-6 flex items-center justify-between">
-          <div className="space-y-1">
-            <div className="h-3 w-20 rounded bg-muted animate-pulse" />
-            <div className="h-6 w-44 rounded-lg bg-muted animate-pulse" />
-          </div>
-          <div className="h-7 w-20 rounded-lg bg-muted animate-pulse" />
+    <div className="store-section bg-tint">
+      <div className="store-container">
+        <div className="mb-5 flex min-h-9 items-center md:mb-6">
+          <SkeletonLines className="type-section" widths={['11rem']} />
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div key={index} className="space-y-2.5 rounded-2xl border border-border/60 bg-card p-2.5">
-              <div className="aspect-square w-full rounded-xl bg-muted animate-pulse" />
-              <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
-              <div className="h-5 w-1/2 rounded bg-muted animate-pulse" />
-            </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          {['', '', 'hidden md:flex', 'hidden lg:flex', 'hidden xl:flex'].map((className, index) => (
+            <ProductCardSkeleton key={index} className={className} />
           ))}
         </div>
       </div>

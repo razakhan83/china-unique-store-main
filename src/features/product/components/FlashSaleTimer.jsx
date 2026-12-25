@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { formatPrice } from '@/features/product/product-pricing';
 
 function subscribeToClock(notify) {
   const timer = setInterval(notify, 1000);
@@ -22,17 +23,9 @@ function pad(value) {
   return String(value).padStart(2, '0');
 }
 
-function timeParts(remaining) {
-  return [
-    remaining.days > 0 ? `${remaining.days}d` : null,
-    pad(remaining.hours),
-    pad(remaining.minutes),
-    pad(remaining.seconds),
-  ].filter(Boolean);
-}
-
-function timeLabel(remaining) {
-  return timeParts(remaining).join(':');
+function timeLabel({ days, hours, minutes, seconds }) {
+  const clock = [hours, minutes, seconds].map(pad).join(':');
+  return days > 0 ? `${days}d ${clock}` : clock;
 }
 
 export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
@@ -76,7 +69,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
 
   if (!remaining) {
     if (variant === 'full' && !checked) {
-      return <div className="h-7" aria-hidden="true" />;
+      return <div className="h-5" aria-hidden="true" />;
     }
     return null;
   }
@@ -84,61 +77,40 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
   const spoken = `Offer ends in ${timeLabel(remaining)}`;
 
   if (variant === 'full') {
-    const parts = [
-      remaining.days > 0 ? { val: pad(remaining.days), lbl: 'd' } : null,
-      { val: pad(remaining.hours), lbl: 'h' },
-      { val: pad(remaining.minutes), lbl: 'm' },
-      { val: pad(remaining.seconds), lbl: 's' }
-    ].filter(Boolean);
-
     return (
-      <div className="flex flex-wrap items-center gap-2.5" aria-label={spoken}>
-        <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground whitespace-nowrap">
-          Ends in:
-        </span>
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
-          {parts.map((part, index) => (
-            <div key={part.lbl} className="flex items-center gap-1.5">
-              {index > 0 ? <span className="text-muted-foreground/40 font-bold mb-[2px]">:</span> : null}
-              <span className="inline-flex h-[26px] min-w-[26px] items-baseline justify-center gap-0.5 rounded md:rounded-md bg-muted px-1.5 py-0.5 text-[13px] font-bold tabular-nums text-foreground shadow-none border border-border">
-                {part.val}<span className="text-[10px] font-bold uppercase text-muted-foreground">{part.lbl}</span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <p className="text-sm text-muted-foreground" role="timer" aria-label={spoken}>
+        Offer ends in <span className="font-semibold text-foreground tabular-nums">{timeLabel(remaining)}</span>
+      </p>
     );
   }
 
   if (variant === 'overlay') {
     return (
       <span
-        className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-background/95 px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-foreground shadow-sm ring-1 ring-border/50"
+        className="inline-flex max-w-full items-center gap-1 rounded-md bg-card px-2 py-1 text-xs font-semibold whitespace-nowrap tabular-nums text-foreground"
+        role="timer"
         aria-label={spoken}
       >
-        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Ends</span>
+        <span className="font-medium text-muted-foreground">Ends</span>
         <span>{timeLabel(remaining)}</span>
       </span>
     );
   }
 
   return (
-    <span className="inline-flex h-6 items-center rounded-full border border-border bg-card px-2 text-[11px] font-semibold tabular-nums text-foreground" aria-label={spoken}>
+    <span className="inline-flex h-6 items-center rounded-md border border-border bg-card px-2 text-xs font-semibold tabular-nums text-foreground" role="timer" aria-label={spoken}>
       {timeLabel(remaining)}
     </span>
   );
 }
-
-import { formatPrice } from '@/features/product/product-pricing';
-const formatRupee = formatPrice;
 
 export function FlashSaleCardBadge({ percentage, endsAt }) {
   const active = useFlashSaleActive(endsAt);
   if (!active) return null;
 
   return (
-    <Badge className="pointer-events-auto rounded bg-destructive text-destructive-foreground px-2 py-0.5 text-[11px] sm:text-[11px] font-bold tracking-wide shadow-sm border-none">
-      {percentage}% OFF
+    <Badge className="border-transparent bg-destructive text-destructive-foreground tabular-nums">
+      {percentage}% off
     </Badge>
   );
 }
@@ -148,16 +120,14 @@ export function FlashSaleCardPrice({ basePrice, salePrice, endsAt }) {
   const price = active ? salePrice : basePrice;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:gap-1.5">
-      <p className="text-sm font-bold leading-none tabular-nums text-foreground @min-[260px]:text-[15px] sm:text-base">
-        {formatRupee(price)}
-      </p>
+    <div className="flex min-h-10 min-w-0 flex-1 flex-col justify-end">
       {active && Number(basePrice) > Number(price) ? (
-        <p className="text-[10px] font-normal leading-none text-muted-foreground/60 line-through @min-[260px]:text-[11px] sm:text-[13px]">
-          {formatRupee(basePrice)}
+        <p className="text-xs text-muted-foreground line-through tabular-nums">
+          <span className="sr-only">Was </span>
+          {formatPrice(basePrice)}
         </p>
       ) : null}
+      <p className="text-base font-bold leading-tight text-foreground tabular-nums">{formatPrice(price)}</p>
     </div>
   );
 }
-

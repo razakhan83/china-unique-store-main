@@ -1,7 +1,6 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Tag } from 'lucide-react';
 
 import {
   DropdownMenu,
@@ -22,7 +21,7 @@ export default function NavbarCategoriesMenu({ open, onOpenChange, hoverProps, t
         <DropdownMenuTrigger {...triggerProps} />
       </div>
       <DropdownMenuContent
-        className="w-60 p-1 rounded-2xl bg-white border border-border shadow-lg"
+        className="w-60"
         align="start"
         sideOffset={8}
         {...hoverProps}
@@ -32,15 +31,14 @@ export default function NavbarCategoriesMenu({ open, onOpenChange, hoverProps, t
           return (
           <DropdownMenuItem
             key={category.id || category._id}
-            className="rounded-xl cursor-pointer hover:bg-muted text-foreground"
+            className="cursor-pointer"
             {...intentProps(href)}
             onClick={() => {
               onOpenChange(false);
               router.push(href);
             }}
           >
-            <Tag className="text-muted-foreground size-4" />
-            <span>{category.label || category.name}</span>
+            {category.label || category.name}
           </DropdownMenuItem>
           );
         })}

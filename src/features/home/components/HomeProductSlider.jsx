@@ -1,9 +1,13 @@
 'use client';
 
 import { Children, useEffect, useRef, useState } from 'react';
-import { ProductArrows, ProductFooter, ProductHeader } from '@/features/category/components/CategoryProductSlider';
+import { ProductArrows } from '@/features/category/components/CategoryProductSlider';
+import SectionHeader from '@/features/home/components/SectionHeader';
 import SliderDots from '@/components/SliderDots';
 import { useAutoplayInView } from '@/hooks/useAutoplayInView';
+
+// Five fit side by side on a wide screen, so fewer than six have nowhere to go.
+const AUTOPLAY_MIN_PRODUCTS = 6;
 
 export default function HomeProductSlider({ categoryLabel, viewAllHref, children }) {
   const wrapper = useRef(null);
@@ -59,7 +63,7 @@ export default function HomeProductSlider({ categoryLabel, viewAllHref, children
 
   const { handlePointerInteraction } = useAutoplayInView({
     containerRef: wrapper,
-    enabled: size >= 5,
+    enabled: size >= AUTOPLAY_MIN_PRODUCTS,
     onAdvance() {
       if (!wrapper.current.matches(':focus-within') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const el = track.current;
@@ -94,8 +98,8 @@ export default function HomeProductSlider({ categoryLabel, viewAllHref, children
   }
 
   return (
-    <div ref={wrapper} className="relative isolate" onPointerDownCapture={size >= 5 ? handlePointerInteraction : undefined}>
-      <ProductHeader categoryLabel={categoryLabel} viewAllHref={viewAllHref}>
+    <div ref={wrapper} className="relative isolate" onPointerDownCapture={size >= AUTOPLAY_MIN_PRODUCTS ? handlePointerInteraction : undefined}>
+      <SectionHeader title={categoryLabel} viewAllHref={viewAllHref}>
         {count > 1 && (
           <ProductArrows
             canGoToPrev={index > 0}
@@ -104,7 +108,7 @@ export default function HomeProductSlider({ categoryLabel, viewAllHref, children
             scrollNext={() => select(index + 1)}
           />
         )}
-      </ProductHeader>
+      </SectionHeader>
       <div
         ref={track}
         role="region"
@@ -124,13 +128,12 @@ export default function HomeProductSlider({ categoryLabel, viewAllHref, children
         onDragStart={(event) => event.preventDefault()}
       >
         {Children.map(children, (child, i) => (
-          <div data-marker={`Show products starting at ${i + 1}`} className="min-w-0 shrink-0 basis-1/2 snap-start pb-1 pl-3 md:basis-1/3 md:pl-4 lg:basis-[28%] xl:basis-1/4">
+          <div data-marker={`Show products starting at ${i + 1}`} className="min-w-0 shrink-0 basis-1/2 snap-start pl-3 md:basis-1/3 md:pl-4 lg:basis-1/4 xl:basis-1/5">
             {child}
           </div>
         ))}
       </div>
-      <SliderDots count={count} index={index} onSelect={select} label="products page" className="relative z-30 mt-4" />
-      <ProductFooter viewAllHref={viewAllHref} />
+      <SliderDots count={count} index={index} onSelect={select} label="products page" className="mx-auto mt-3 w-fit rounded-full bg-(--dots-background) px-2 md:hidden" />
     </div>
   );
 }

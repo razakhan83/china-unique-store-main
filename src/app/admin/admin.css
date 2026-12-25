@@ -6,39 +6,53 @@
 @import "tw-animate-css";
 @import "../theme.css";
 
-@theme inline {
-  --color-skeleton: color-mix(in oklab, var(--color-muted) 50%, transparent);
-}
-
 @layer utilities {
   .admin-theme {
-    --color-background: #f8fafc;
+    --color-background: #fafafa;
     --color-foreground: #0f172a;
     --color-card: #ffffff;
     --color-card-foreground: #0f172a;
     --color-popover: #ffffff;
     --color-popover-foreground: #0f172a;
-    --color-primary: #0f172a;
+    --color-primary: #015347;
     --color-primary-foreground: #ffffff;
     --color-secondary: #f1f5f9;
     --color-secondary-foreground: #1e293b;
     --color-muted: #f1f5f9;
-    --color-muted-foreground: #64748b;
+    --color-muted-foreground: #526071;
     --color-accent: #f1f5f9;
     --color-accent-foreground: #0f172a;
     --color-border: #e2e8f0;
     --color-input: #ffffff;
-    --color-ring: #0f172a;
-    --color-success: #16a34a;
-    --color-success-foreground: #ffffff;
+    --color-field: #cbd5e1;
+    --color-field-strong: #94a3b8;
+    --color-ring: #015347;
+    --color-skeleton: color-mix(in oklab, #f1f5f9 50%, transparent);
+    --color-destructive: #c81e1e;
+    --color-success: #047857;
+    --color-info: #0369a1;
+    --color-warning: #f59e0b;
+    --color-warning-foreground: #1f2937;
     --color-sidebar: #ffffff;
     --color-sidebar-foreground: #0f172a;
-    --color-sidebar-primary: #0f172a;
-    --color-sidebar-primary-foreground: #ffffff;
+    --color-sidebar-primary: #015347;
     --color-sidebar-accent: #f8fafc;
     --color-sidebar-accent-foreground: #0f172a;
     --color-sidebar-border: #e2e8f0;
-    --color-sidebar-ring: #94a3b8;
+    --color-sidebar-ring: #015347;
+
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --radius-2xl: 1rem;
+
+    --control-sm: 2rem;
+    --control-sm-text: 0.75rem;
+    --control-md: 2.25rem;
+    --control-lg: 2.75rem;
+    --control-icon-lg: 2.5rem;
+    --control-select: 2.5rem;
+    --control-group: 2rem;
+    --control-toggle: 2rem;
 
     background: #f8fafc;
     color: var(--color-foreground);

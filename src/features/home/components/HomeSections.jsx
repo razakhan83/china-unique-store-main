@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag } from 'next/cache';
-import HomeSectionRenderer from '@/features/home/components/HomeSectionRenderer';
+import HomeSectionRenderer, { isProductSection } from '@/features/home/components/HomeSectionRenderer';
 import { HOME_PAGE_LIFE, homeTags } from '@/features/home/home-cache';
 import { getStorefrontHomePage } from '@/features/home/home-queries';
 import { productTags } from '@/features/product/product-cache';
@@ -15,11 +15,13 @@ export default async function HomeSections({ isLowerPart = false }) {
 
   const homeData = await getStorefrontHomePage().catch(() => ({ sections: [] }));
   const sections = homeData?.sections || [];
+  const firstScreen = sections.slice(0, FIRST_SCREEN_SECTIONS);
 
   return (
     <HomeSectionRenderer
-      sections={isLowerPart ? sections.slice(FIRST_SCREEN_SECTIONS) : sections.slice(0, FIRST_SCREEN_SECTIONS)}
+      sections={isLowerPart ? sections.slice(FIRST_SCREEN_SECTIONS) : firstScreen}
       isLowerPart={isLowerPart}
+      productSectionsBefore={isLowerPart ? firstScreen.filter(isProductSection).length : 0}
     />
   );
 }

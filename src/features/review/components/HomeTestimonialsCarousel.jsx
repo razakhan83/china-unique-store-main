@@ -2,45 +2,20 @@
 
 import { CarouselSliderDots } from '@/components/SliderDots';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, BadgeCheck, Star } from 'lucide-react';
+import { BadgeCheck, Star } from 'lucide-react';
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  useCarousel,
 } from '@/components/ui/carousel';
+import { CarouselArrows } from '@/features/category/components/CategoryProductSlider';
+import SectionHeader from '@/features/home/components/SectionHeader';
 import { cn } from '@/lib/utils';
 import { useAutoplayInView } from '@/hooks/useAutoplayInView';
 
-function TestimonialCarouselArrows() {
-  const { scrollPrev, scrollNext, canGoToPrev, canGoToNext } = useCarousel();
-  return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        className="flex size-9 items-center justify-center rounded-full border border-primary/15 bg-background/80 text-primary shadow-[0_4px_12px_rgba(10,61,46,0.06)] transition-transform hover:scale-105 hover:bg-primary hover:text-primary-foreground disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-        disabled={!canGoToPrev}
-        onClick={() => scrollPrev()}
-        aria-label="Previous review"
-      >
-        <ChevronLeft className="size-5" />
-      </button>
-      <button
-        type="button"
-        className="flex size-9 items-center justify-center rounded-full border border-primary/15 bg-background/80 text-primary shadow-[0_4px_12px_rgba(10,61,46,0.06)] transition-transform hover:scale-105 hover:bg-primary hover:text-primary-foreground disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-        disabled={!canGoToNext}
-        onClick={() => scrollNext()}
-        aria-label="Next review"
-      >
-        <ChevronRight className="size-5" />
-      </button>
-    </div>
-  );
-}
-
 export default function HomeTestimonialsCarousel({
   reviews = [],
-  title = 'Customer Reviews',
+  title = 'Customer reviews',
   description = '',
 }) {
   const [emblaApi, setEmblaApi] = useState(null);
@@ -50,7 +25,8 @@ export default function HomeTestimonialsCarousel({
   const isInteractive = reviewCount > 1;
 
   const advance = useCallback(() => {
-    if (!emblaApi) return;
+    if (!emblaApi || wrapperRef.current?.querySelector(':focus-visible')) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (typeof emblaApi.scrollNext === 'function') {
       emblaApi.scrollNext();
     } else if (typeof emblaApi.goToNext === 'function') {
@@ -69,10 +45,10 @@ export default function HomeTestimonialsCarousel({
 
   useEffect(() => {
     if (!emblaApi) return;
-    emblaApi.on('pointerDown', handlePointerInteraction);
+    emblaApi.on('pointerdown', handlePointerInteraction);
     return () => {
       if (typeof emblaApi.off === 'function') {
-        emblaApi.off('pointerDown', handlePointerInteraction);
+        emblaApi.off('pointerdown', handlePointerInteraction);
       }
     };
   }, [emblaApi, handlePointerInteraction]);
@@ -84,11 +60,11 @@ export default function HomeTestimonialsCarousel({
   return (
     <section
       ref={wrapperRef}
-      className="border-t border-border/60 bg-muted/15 py-10 md:py-14"
-      style={{ isolation: 'isolate' }}
+      className="store-section isolate bg-background"
     >
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="store-container">
         <Carousel
+          aria-label={title || 'Customer reviews'}
           setApi={setEmblaApi}
           opts={{
             align: 'start',
@@ -98,21 +74,9 @@ export default function HomeTestimonialsCarousel({
           }}
           className="flex flex-col"
         >
-          {/* Section Header with Arrows */}
-          <div className="mb-6 flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-xl md:text-2xl leading-tight font-bold tracking-tight text-primary [text-wrap:balance]">
-                {title || 'Customer Reviews'}
-              </h2>
-              {description ? (
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {description}
-                </p>
-              ) : null}
-            </div>
-
-            {isInteractive ? <TestimonialCarouselArrows /> : null}
-          </div>
+          <SectionHeader title={title || 'Customer reviews'} description={description}>
+            {isInteractive ? <CarouselArrows itemLabel="review" className="flex" onInteract={handlePointerInteraction} /> : null}
+          </SectionHeader>
 
           {/* Review Cards */}
           <CarouselContent className="-ml-3 md:-ml-4" viewportClassName="overflow-hidden">
@@ -122,62 +86,42 @@ export default function HomeTestimonialsCarousel({
               return (
                 <CarouselItem
                   key={review._id}
-                  className="pl-3 basis-[88%] sm:basis-[50%] lg:basis-[33.33%] md:pl-4"
+                  className="pl-3 basis-[88%] sm:basis-1/2 lg:basis-1/3 md:pl-4"
                 >
-                  <div className="flex h-full flex-col justify-between rounded-xl border border-border bg-card p-4 sm:p-5 shadow-none transition-colors">
-                    <div className="flex flex-col gap-2">
-                      {/* Top: Customer Name + Verified Buyer Badge */}
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[15px] font-bold text-foreground">
-                          {review.userName || 'Customer'}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-medium text-primary">
-                          <BadgeCheck className="size-[18px] shrink-0 fill-primary text-background stroke-[2.2]" />
-                          <span>Verified Buyer</span>
-                        </span>
-                      </div>
-
-                      {/* Rating Stars */}
-                      <div
-                        role="img"
-                        className="flex items-center gap-1 mt-0.5"
-                        aria-label={`${rating} out of 5 stars`}
-                      >
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <Star
-                            key={index}
-                            className={cn(
-                              'size-4',
-                              index < rating
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'fill-muted text-muted-foreground/25'
-                            )}
-                          />
-                        ))}
-                      </div>
-
-                      {/* Review Text */}
-                      <p className="mt-1 line-clamp-4 text-sm leading-relaxed text-foreground/80">
-                        &ldquo;{review.comment}&rdquo;
-                      </p>
+                  <figure className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">
+                    <div role="img" className="flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
+                      {Array.from({ length: 5 }).map((_, index) => (
+                        <Star
+                          key={index}
+                          className={cn('size-4', index < rating ? 'fill-rating text-rating' : 'fill-muted text-field')}
+                        />
+                      ))}
                     </div>
-
-                    {/* Bottom: Product Name (plain text, no link) */}
-                    {review.productName ? (
-                      <div className="mt-4 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
-                        <span className="block truncate font-medium" title={review.productName}>
+                    <blockquote className="line-clamp-4 text-base text-foreground wrap-anywhere">
+                      &ldquo;{review.comment}&rdquo;
+                    </blockquote>
+                    <figcaption className="mt-auto min-w-0 pt-1 text-sm">
+                      <span className="flex flex-wrap items-center gap-x-2">
+                        <span className="font-semibold text-foreground">{review.userName || 'Customer'}</span>
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+                          <BadgeCheck aria-hidden="true" className="size-4 shrink-0" />
+                          Verified buyer
+                        </span>
+                      </span>
+                      {review.productName ? (
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground" title={review.productName}>
                           {review.productName}
                         </span>
-                      </div>
-                    ) : null}
-                  </div>
+                      ) : null}
+                    </figcaption>
+                  </figure>
                 </CarouselItem>
               );
             })}
           </CarouselContent>
 
           {/* Carousel Pagination Dots */}
-          <CarouselSliderDots slideCount={reviewCount} label="review" className="relative z-30 mt-3" />
+          <CarouselSliderDots slideCount={reviewCount} label="review" className="mt-3" />
         </Carousel>
       </div>
     </section>

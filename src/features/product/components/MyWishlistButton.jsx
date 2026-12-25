@@ -5,6 +5,7 @@ import { Heart } from 'lucide-react';
 
 import { useCartActions } from '@/features/cart/providers/CartContext';
 import { useIsWishlistLoading, useWishlistCount } from '@/features/product/providers/WishlistContext';
+import CountBadge from '@/components/CountBadge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -28,17 +29,13 @@ export default function MyWishlistButton({ className, isMobile = false, iconOnly
         variant="ghost"
         onClick={handleClick}
         className={cn(
-          'h-auto w-full justify-start rounded-xl bg-transparent px-3.5 py-2.5 text-left text-sm font-medium text-foreground hover:bg-muted',
+          'w-full justify-start font-medium',
           className
         )}
       >
-        <Heart className="size-4" />
+        <Heart data-icon="inline-start" />
         Wishlist
-        {!isLoading && wishlistCount > 0 ? (
-          <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
-            {wishlistCount > 99 ? '99+' : wishlistCount}
-          </span>
-        ) : null}
+        {isLoading ? null : <CountBadge count={wishlistCount} className="ml-auto" />}
       </Button>
     );
   }
@@ -48,18 +45,14 @@ export default function MyWishlistButton({ className, isMobile = false, iconOnly
       <Button
         type="button"
         variant="ghost"
-        size="icon-lg"
+        size="icon"
         onClick={handleClick}
         aria-label="Open wishlist"
         title="Wishlist"
         className={cn('relative overflow-visible', className)}
       >
-        <Heart className="size-5" strokeWidth={1.5} />
-        {!isLoading && wishlistCount > 0 ? (
-          <span className="absolute -right-2 -top-2 inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-semibold leading-none text-primary-foreground">
-            {wishlistCount > 99 ? '99+' : wishlistCount}
-          </span>
-        ) : null}
+        <Heart className="size-6" />
+        {isLoading ? null : <CountBadge count={wishlistCount} className="absolute right-0 top-0" />}
       </Button>
     );
   }
@@ -68,15 +61,11 @@ export default function MyWishlistButton({ className, isMobile = false, iconOnly
     <Button
       variant="ghost"
       onClick={handleClick}
-      className={cn('text-muted-foreground hover:bg-muted hover:text-foreground gap-2', className)}
+      className={cn('text-muted-foreground', className)}
     >
-      <Heart className="size-4" />
+      <Heart data-icon="inline-start" />
       Wishlist
-      {!isLoading && wishlistCount > 0 ? (
-        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
-          {wishlistCount > 99 ? '99+' : wishlistCount}
-        </span>
-      ) : null}
+      {isLoading ? null : <CountBadge count={wishlistCount} />}
     </Button>
   );
 }

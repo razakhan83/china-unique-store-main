@@ -6,30 +6,31 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
 function ReviewCard({ name, body, rating, date }) {
-  const initial = (name || 'U').charAt(0).toUpperCase();
+  // Whole characters, so a name that starts with an emoji or an accent keeps it.
+  const initial = (Array.from((name || '').trim())[0] || 'U').toUpperCase();
 
   return (
-    <div className="rounded-xl border border-border bg-muted/35 p-4 transition duration-200 hover:border-primary/20">
-      <div className="mb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
-            {initial}
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-foreground">{name}</span>
-            <span className="text-[10px] text-muted-foreground">
-              {date ? new Date(date).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi' }) : ''}
-            </span>
-          </div>
+    <li className="flex gap-3 py-4 first:pt-0">
+      <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
+        {initial}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-3">
+          <span className="min-w-0 text-sm font-semibold text-foreground wrap-anywhere">{name}</span>
+          <span className="flex h-5 shrink-0 items-center text-rating" role="img" aria-label={`Rated ${rating} out of 5`}>
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Star key={index} className={cn('size-3.5 fill-current', index >= rating && 'text-border')} />
+            ))}
+          </span>
         </div>
-        <div className="flex gap-0.5 text-accent-foreground">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Star key={index} className={cn('size-3.5', index < rating ? 'fill-current' : 'text-muted/40')} />
-          ))}
-        </div>
+        {date ? (
+          <p className="text-xs text-muted-foreground tabular-nums">
+            {new Date(date).toLocaleDateString('en-PK', { timeZone: 'Asia/Karachi' })}
+          </p>
+        ) : null}
+        {body ? <p className="mt-2 text-sm leading-relaxed text-foreground wrap-anywhere">{body}</p> : null}
       </div>
-      <p className="text-sm leading-relaxed text-muted-foreground">{body}</p>
-    </div>
+    </li>
   );
 }
 
@@ -42,8 +43,8 @@ export default function ProductReviewsList({ reviews }) {
   const hasMore = reviews.length > visibleCount;
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4">
+    <div className="flex flex-col items-start gap-2">
+      <ul className="w-full divide-y divide-border">
         {displayedReviews.map((review) => (
           <ReviewCard
             key={review._id}
@@ -53,19 +54,12 @@ export default function ProductReviewsList({ reviews }) {
             date={review.createdAt}
           />
         ))}
-      </div>
+      </ul>
 
       {hasMore && (
-        <div className="mt-4 flex justify-center">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setVisibleCount((prev) => prev + 5)}
-            className="border-primary/20 text-primary hover:bg-primary/5 font-semibold"
-          >
-            See More Reviews ({reviews.length - visibleCount} remaining)
-          </Button>
-        </div>
+        <Button variant="outline" onClick={() => setVisibleCount((prev) => prev + 5)}>
+          Show more reviews ({reviews.length - visibleCount} left)
+        </Button>
       )}
     </div>
   );

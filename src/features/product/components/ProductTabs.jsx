@@ -5,8 +5,7 @@ import { getProductForPage } from '@/features/product/product-queries';
 import { getProductReviewSummaryOrEmpty } from '@/features/product/product-review-summary';
 import ProductReviews from '@/features/review/components/ProductReviews';
 
-const DESCRIPTION_FALLBACK =
-  'Discover the perfect addition to your collection. This premium item from China Unique Store is crafted with quality and elegance in mind.';
+const DESCRIPTION_FALLBACK = 'No description has been added for this product yet.';
 
 /** Description and reviews. */
 export async function ProductTabs({ slug }) {
@@ -15,25 +14,23 @@ export async function ProductTabs({ slug }) {
   const reviewSummary = await getProductReviewSummaryOrEmpty(product._id);
 
   return (
-    <div id="product-reviews" className="scroll-mt-24 md:scroll-mt-32">
-      <ProductDetailsTabs
-        reviewCount={reviewSummary.reviewCount}
-        detailsContent={null}
-        descriptionContent={<ProductDescription description={product.Description} fallback={DESCRIPTION_FALLBACK} />}
-        reviewsContent={<ProductReviews productId={product._id} productName={product.Name} />}
-      />
-    </div>
+    <ProductDetailsTabs
+      reviewCount={reviewSummary.reviewCount}
+      descriptionContent={<ProductDescription description={product.Description} fallback={DESCRIPTION_FALLBACK} />}
+      reviewsContent={<ProductReviews productId={product._id} productName={product.Name} />}
+    />
   );
 }
 
 export function ProductTabsSkeleton() {
   return (
-    <div className="mx-auto mt-6 w-full max-w-4xl px-4 md:mt-16 md:px-0">
-      <div className="border-t border-border/60">
-        {['6rem', '5.5rem'].map((width) => (
-          <SkeletonLines key={width} className="border-b border-border/60 py-3 text-base md:py-5 md:text-lg" widths={[width]} />
-        ))}
-      </div>
+    <div className="mt-8 md:mt-14 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+      {['7rem', '6rem'].map((width, index) => (
+        <div key={width} className="border-t border-border pb-6">
+          <SkeletonLines className="border border-transparent py-4 text-lg" widths={[width]} />
+          <SkeletonLines className="text-base leading-relaxed" widths={index === 0 ? ['95%', '90%', '60%'] : ['60%', '80%']} />
+        </div>
+      ))}
     </div>
   );
 }

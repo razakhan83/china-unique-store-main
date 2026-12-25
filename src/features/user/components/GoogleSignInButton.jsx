@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
-import { Loader2 } from 'lucide-react';
 
 import { callbackPath } from '@/features/user/user-callback-path';
 import { cn } from '@/lib/utils';
@@ -40,14 +40,16 @@ function GoogleSignInButtonContent({ className, callbackUrl }) {
     <Button
       variant="outline"
       disabled={isLoading}
-      className={`relative flex w-full items-center justify-center gap-3 border bg-background py-6 font-medium text-foreground transition duration-300 hover:bg-muted/50 shadow-none ${className}`}
+      size="lg"
+      className={cn('w-full gap-3', className)}
       onClick={handleSignIn}
     >
       {isLoading ? (
-        <Loader2 className="size-5 animate-spin text-primary" />
+        <Spinner className="size-5" />
       ) : (
         <svg
           className="size-5"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg"
         >
@@ -69,7 +71,7 @@ function GoogleSignInButtonContent({ className, callbackUrl }) {
           />
         </svg>
       )}
-      <span>{isLoading ? 'Connecting...' : 'Continue with Google'}</span>
+      <span>{isLoading ? 'Connecting…' : 'Continue with Google'}</span>
     </Button>
   );
 }

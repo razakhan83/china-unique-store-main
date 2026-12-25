@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect } from 'react';
+import { usePathname } from 'next/navigation';
 
 import { useCartUi } from '@/features/cart/providers/CartContext';
+
+const USER_SCROLL_EVENTS = ['wheel', 'touchmove', 'keydown', 'mousedown'];
 
 function setNavHidden(isHidden) {
   document.documentElement.setAttribute('data-nav-hidden', String(isHidden));
@@ -15,6 +18,7 @@ function setNavHidden(isHidden) {
  */
 export default function NavbarAutoHide({ isPanelOpen = false }) {
   const { isCartOpen, isSidebarOpen } = useCartUi();
+  const pathname = usePathname();
   const isLocked = isPanelOpen || isCartOpen || isSidebarOpen;
 
   useEffect(() => {
@@ -23,6 +27,8 @@ export default function NavbarAutoHide({ isPanelOpen = false }) {
     let anchorY = lastY;
     let maxScroll = 0;
     let frameId = null;
+    // Going back or forward restores the old scroll position. That jump is not the shopper scrolling.
+    let hasUserScrolled = false;
 
     function change(nextHidden) {
       anchorY = window.scrollY;
@@ -37,6 +43,10 @@ export default function NavbarAutoHide({ isPanelOpen = false }) {
       const delta = y - lastY;
       const previousY = lastY;
       lastY = y;
+      if (!hasUserScrolled) {
+        anchorY = y;
+        return;
+      }
       if (Math.abs(delta) < 3) return;
 
       const distance = y - anchorY;
@@ -50,6 +60,13 @@ export default function NavbarAutoHide({ isPanelOpen = false }) {
     }
 
     const reveal = () => change(false);
+    const markUserScroll = () => {
+      hasUserScrolled = true;
+    };
+    const onHistoryChange = () => {
+      hasUserScrolled = false;
+      change(false);
+    };
     const onScroll = () => {
       if (frameId === null) frameId = requestAnimationFrame(update);
     };
@@ -61,14 +78,18 @@ export default function NavbarAutoHide({ isPanelOpen = false }) {
     observer.observe(document.body);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('reveal-navbar', reveal);
+    window.addEventListener('popstate', onHistoryChange);
+    for (const type of USER_SCROLL_EVENTS) window.addEventListener(type, markUserScroll, { passive: true });
 
     return () => {
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('reveal-navbar', reveal);
+      window.removeEventListener('popstate', onHistoryChange);
+      for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, markUserScroll);
       if (frameId !== null) cancelAnimationFrame(frameId);
     };
-  }, [isLocked]);
+  }, [isLocked, pathname]);
 
   return null;
 }

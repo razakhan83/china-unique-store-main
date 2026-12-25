@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import { ErrorBoundary } from '@/components/ui/error-boundary';
 import AfterFirstPaint from '@/features/home/components/AfterFirstPaint';
-import HomeBelowFold, { HomeBelowFoldSkeleton, HomeStats, HomeStatsSkeleton } from '@/features/home/components/HomeBelowFold';
-import HomeProductMarquee, { HomeProductMarqueeSkeleton } from '@/features/home/components/HomeProductMarquee';
+import HomeBelowFold, { HomeFaqSkeleton, HomeStats, HomeStatsSkeleton } from '@/features/home/components/HomeBelowFold';
+import HomeTrendingProducts, { HomeTrendingProductsSkeleton } from '@/features/home/components/HomeTrendingProducts';
 import HomeSections from '@/features/home/components/HomeSections';
 import { HOME_PRODUCT_SLIDER_CSS } from '@/features/home/home-product-slider-css';
 import { SITE_DESCRIPTION, SITE_TITLE_DEFAULT } from '@/lib/siteSeo';
@@ -32,8 +32,8 @@ export default function HomePage() {
               fallback={
                 <>
                   <HomeStatsSkeleton />
-                  <HomeProductMarqueeSkeleton />
-                  <HomeBelowFoldSkeleton />
+                  <HomeTrendingProductsSkeleton />
+                  <HomeFaqSkeleton />
                 </>
               }
             >
@@ -41,9 +41,9 @@ export default function HomePage() {
                 <HomeStats />
                 <div id="store-marquee-wrapper" data-store-reveal>
                   <ErrorBoundary title="Trending products could not load">
-                    <Suspense fallback={<HomeProductMarqueeSkeleton />}>
+                    <Suspense fallback={<HomeTrendingProductsSkeleton />}>
                       <div className="store-fade">
-                        <HomeProductMarquee />
+                        <HomeTrendingProducts />
                       </div>
                     </Suspense>
                   </ErrorBoundary>

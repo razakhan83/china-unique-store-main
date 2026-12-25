@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { ClipboardList, Loader2, Phone, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import { trackGuestOrderAction } from '@/features/order/order-actions';
 import { Button } from '@/components/ui/button';
+import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
 
 export default function GuestOrderLookupForm() {
   const router = useRouter();
@@ -33,11 +34,11 @@ export default function GuestOrderLookupForm() {
           return;
         }
 
-        const message = result?.error || 'We could not find an order matching those details.';
+        const message = result?.error || 'No order matches these details. Check the order ID and phone number.';
         setSubmitError(message);
         toast.error(message);
       } catch {
-        const message = 'Something went wrong while checking your order.';
+        const message = 'Unable to check your order. Check your connection and try again.';
         setSubmitError(message);
         toast.error(message);
       }
@@ -45,69 +46,49 @@ export default function GuestOrderLookupForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label htmlFor="guest-order-id" className="block text-sm font-medium text-foreground mb-1.5">
-          Order ID
-        </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-            <ClipboardList className="size-4.5" />
-          </div>
-          <input
+    <form onSubmit={handleSubmit}>
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="guest-order-id">Order ID</FieldLabel>
+          <Input
             id="guest-order-id"
+            name="orderId"
             type="text"
-            placeholder="e.g. ORD-ABC123"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            placeholder="ORD-ABC123"
             value={orderId}
             onChange={(event) => setOrderId(event.target.value.toUpperCase())}
-            className="w-full h-11 pl-10 pr-4 text-sm rounded-lg border border-border bg-background shadow-2xs placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            aria-invalid={Boolean(submitError)}
+            aria-describedby={submitError ? 'guest-order-error' : undefined}
             disabled={isPending}
             required
           />
-        </div>
-      </div>
+        </Field>
 
-      <div>
-        <label htmlFor="guest-order-phone" className="block text-sm font-medium text-foreground mb-1.5">
-          Phone Number
-        </label>
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground">
-            <Phone className="size-4.5" />
-          </div>
-          <input
+        <Field>
+          <FieldLabel htmlFor="guest-order-phone">Phone number</FieldLabel>
+          <Input
             id="guest-order-phone"
+            name="phone"
             type="tel"
-            placeholder="e.g. 0300 1234567"
+            autoComplete="tel"
+            placeholder="0300 1234567"
             value={phone}
             onChange={(event) => setPhone(event.target.value)}
-            className="w-full h-11 pl-10 pr-4 text-sm rounded-lg border border-border bg-background shadow-2xs placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            aria-invalid={Boolean(submitError)}
+            aria-describedby={submitError ? 'guest-order-error' : undefined}
             disabled={isPending}
             required
           />
-        </div>
-        {submitError && (
-          <p className="mt-1.5 text-xs font-medium text-destructive">{submitError}</p>
-        )}
-      </div>
+          <FieldError id="guest-order-error">{submitError}</FieldError>
+        </Field>
 
-      <Button 
-        type="submit" 
-        className="w-full h-11 text-sm font-semibold rounded-lg shadow-sm hover:bg-primary/90 transition mt-2"
-        disabled={isPending || !orderId.trim() || !phone.trim()}
-      >
-        {isPending ? (
-          <span className="flex items-center justify-center gap-2">
-            <Loader2 className="size-4 animate-spin" />
-            Checking Status...
-          </span>
-        ) : (
-          <span className="flex items-center justify-center gap-2">
-            Track Order
-            <ArrowRight className="size-4" />
-          </span>
-        )}
-      </Button>
+        <Button type="submit" size="lg" loading={isPending}>
+          {isPending ? 'Checking order…' : 'Track order'}
+        </Button>
+      </FieldGroup>
     </form>
   );
 }

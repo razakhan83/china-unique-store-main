@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function CheckoutPage() {
   return (
-    <div id="checkout-root" className="min-h-screen bg-background pb-24 md:pb-0">
+    <div id="checkout-root" className="min-h-screen bg-background pb-24 lg:pb-0">
       <Suspense fallback={<CheckoutSkeleton />}>
         <Checkout />
       </Suspense>

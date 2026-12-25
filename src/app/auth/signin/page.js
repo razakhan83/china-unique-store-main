@@ -2,57 +2,57 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Suspense } from 'react';
 
+import MobileBottomNavLinks from '@/components/MobileBottomNavLinks';
+import { buttonVariants } from '@/components/ui/button-variants';
 import GoogleSignInButton, { GoogleSignInButtonSkeleton } from '@/features/user/components/GoogleSignInButton';
 import { SignInDesktop, SignInMobile } from '@/features/user/components/SignIn';
 import SignInBackButton from '@/features/user/components/SignInBackButton';
 import SignInFormClient, { SignInFormSkeleton } from '@/features/user/components/SignInFormClient';
+import { cn } from '@/lib/utils';
 
 export const metadata = {
   title: 'Sign In',
   robots: { index: false, follow: false },
 };
 
+// Both layouts show it on the green panel, with the arrow on the text edge.
+const backClass = '-ml-3 text-primary-foreground hover:bg-primary-deep hover:text-primary-foreground focus-visible:border-white focus-visible:ring-white/50';
+
+function BackButton() {
+  return (
+    <Suspense fallback={
+      <Link href="/" className={cn(buttonVariants({ variant: 'ghost' }), backClass)}>
+        <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+        Back
+      </Link>
+    }>
+      <SignInBackButton className={backClass} />
+    </Suspense>
+  );
+}
+
+function GoogleButton() {
+  return (
+    <Suspense fallback={<GoogleSignInButtonSkeleton className="h-(--control-lg) rounded-lg" />}>
+      <GoogleSignInButton />
+    </Suspense>
+  );
+}
+
 export default function SignInPage() {
   return (
     <>
-      <SignInMobile
-        backButton={
-          <Suspense fallback={
-            <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-white">
-              <ArrowLeft className="size-6 drop-shadow-sm" />
-            </Link>
-          }>
-            <SignInBackButton iconClassName="size-6 drop-shadow-sm" text="" className="inline-flex items-center gap-1.5 text-sm font-medium text-white/90 transition-colors hover:text-white" />
-          </Suspense>
-        }
-        googleButton={
-          <Suspense fallback={<GoogleSignInButtonSkeleton className="h-12 rounded-xl" />}>
-            <GoogleSignInButton className="h-12 rounded-xl text-sm font-medium bg-card ring-1 ring-inset ring-border hover:bg-muted/50 border-0" />
-          </Suspense>
-        }
-      />
+      <SignInMobile backButton={<BackButton />} googleButton={<GoogleButton />} />
       <SignInDesktop
-        backButton={
-          <Suspense fallback={
-            <Link href="/" className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              <ArrowLeft className="size-4" />
-              <span>Back</span>
-            </Link>
-          }>
-            <SignInBackButton />
-          </Suspense>
-        }
+        backButton={<BackButton />}
         form={
           <Suspense fallback={<SignInFormSkeleton />}>
             <SignInFormClient />
           </Suspense>
         }
-        googleButton={
-          <Suspense fallback={<GoogleSignInButtonSkeleton className="h-11 rounded-lg" />}>
-            <GoogleSignInButton className="h-11 text-sm bg-card ring-1 ring-inset ring-border hover:bg-muted/50 border-0" />
-          </Suspense>
-        }
+        googleButton={<GoogleButton />}
       />
+      <MobileBottomNavLinks activeHref="/auth/signin" />
     </>
   );
 }

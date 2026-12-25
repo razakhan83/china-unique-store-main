@@ -2,26 +2,22 @@
 
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocalStorage, useMounted } from '@/hooks/useClientState';
-import {
-  Package,
-  MessageSquare,
-  Clock,
-  CalendarDays,
-  ClipboardCheck,
-  Truck,
-  CheckCircle2,
-  Star,
-  X,
-  Camera,
-  BadgeCheck,
-} from 'lucide-react';
+import { Camera, Package, Star, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
 import { uploadImageDataUrl } from '@/lib/cloudinaryUpload';
 import { mapImages } from '@/lib/mapImages';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import {
   Select,
   SelectContent,
@@ -31,157 +27,60 @@ import {
 } from '@/components/ui/select';
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyTitle,
 } from '@/components/ui/empty';
+import { Textarea } from '@/components/ui/textarea';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 import NocTrackingModal from '@/features/order/components/NocTrackingModal';
-import { normalizeOrderStatus } from '@/features/order/order-status';
+import { getCustomerStatusVariant, normalizeOrderStatus } from '@/features/order/order-status';
+import { formatPrice } from '@/features/product/product-pricing';
 import { cn } from '@/lib/utils';
 import CopyButton from '@/features/order/components/CopyButton';
 import InvoiceButton from '@/features/invoice/components/InvoiceButtonWrapper';
 import { submitReviewAction } from '@/features/review/review-actions';
 
-const getOrderStatusDetails = (status) => {
-  const norm = normalizeOrderStatus(status);
-  switch (norm) {
-    case 'Order Confirmed':
-      return {
-        label: 'Order Confirmed',
-        icon: ClipboardCheck,
-        svgImage: '/undraw_order-confirmed_m9e9 (1).svg',
-        color: 'text-blue-600',
-      };
-    case 'In Process':
-    case 'Packed':
-      return {
-        label: norm,
-        icon: Clock,
-        svgImage: '/undraw_processing_bto8.svg',
-        color: 'text-amber-600',
-      };
-    case 'Shipped':
-    case 'Out for delivery':
-      return {
-        label: norm,
-        icon: Truck,
-        svgImage: '/undraw_delivery-address_409g.svg',
-        color: 'text-sky-600',
-      };
-    case 'Delivered':
-      return {
-        label: 'Delivered',
-        icon: BadgeCheck,
-        svgImage: '/undraw_order-delivered_gy61.svg',
-        color: 'text-emerald-600',
-      };
-    case 'Cancelled':
-      return {
-        label: 'Cancelled',
-        icon: X,
-        svgImage: null,
-        color: 'text-red-500',
-      };
-    case 'Returned':
-      return {
-        label: 'Returned',
-        icon: CheckCircle2,
-        svgImage: null,
-        color: 'text-purple-600',
-      };
-    default:
-      return {
-        label: norm,
-        icon: Package,
-        svgImage: '/undraw_order-confirmed_m9e9 (1).svg',
-        color: 'text-muted-foreground',
-      };
-  }
-};
+const PROGRESS_STEPS = ['Order Confirmed', 'In Process', 'Shipped', 'Delivered'];
+const TAB = 'h-11 flex-1 px-4 font-semibold sm:flex-none aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary';
 
-const ProgressTracker = ({ status }) => {
-  const steps = [
-    { label: 'Order Confirmed', key: 'Order Confirmed', Icon: ClipboardCheck },
-    { label: 'In Process', key: 'In Process', Icon: Clock },
-    { label: 'Shipped', key: 'Shipped', Icon: Truck },
-    { label: 'Delivered', key: 'Delivered', Icon: CheckCircle2 },
-  ];
-  
+function formatOrderDate(date, options) {
+  return new Date(date).toLocaleDateString('en-US', { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric', ...options });
+}
+
+function getDeliveryEstimate(createdAt) {
+  const placed = new Date(createdAt).getTime();
+  const day = 24 * 60 * 60 * 1000;
+  return `${formatOrderDate(placed + 3 * day)} – ${formatOrderDate(placed + 5 * day)}`;
+}
+
+function ProgressTracker({ status }) {
   const norm = normalizeOrderStatus(status);
-  const isDelivered = norm === 'Delivered';
-  
-  let currentIndex = 0;
-  if (isDelivered) {
-    currentIndex = 3;
-  } else if (norm === 'Shipped') {
-    currentIndex = 2;
-  } else if (norm === 'In Process' || norm === 'Packed') {
-    currentIndex = 1;
-  } else {
-    currentIndex = 0; // 'Order Confirmed'
-  }
-  
-  if (norm === 'Cancelled' || norm === 'Returned') {
-    return null;
-  }
-  
+  let currentIndex = 0; // 'Order Confirmed'
+  if (norm === 'Shipped' || norm === 'Out For Delivery') currentIndex = 2;
+  else if (norm === 'In Process' || norm === 'Packed') currentIndex = 1;
+
   return (
-    <div className="relative mt-4 mb-10 w-full max-w-3xl mx-auto md:mx-0">
-      <div className="flex items-center justify-between relative z-10 px-2 sm:px-4">
-        {/* Background Line */}
-        <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-[3px] bg-border -z-10 rounded-full" />
-        {/* Active Line */}
-        {currentIndex >= 0 && (
-          <div 
-            className="absolute left-4 top-1/2 -translate-y-1/2 h-[3px] bg-primary -z-10 rounded-full transition duration-700 ease-out" 
-            style={{ width: `calc(${isDelivered ? 100 : (currentIndex / (steps.length - 1)) * 100}% - 2rem)` }} 
-          />
-        )}
-        
-        {steps.map((step, index) => {
-          const isCompleted = isDelivered || index < currentIndex;
-          const isActive = !isDelivered && index === currentIndex;
-          const StepIcon = step.Icon;
-          
-          return (
-            <div key={step.key} className="relative flex flex-col items-center justify-center">
-              
-              {isCompleted && (
-                <div className="size-[26px] sm:size-[30px] rounded-full bg-primary ring-[3px] ring-white flex items-center justify-center shadow-sm z-10">
-                  <StepIcon className="size-3.5 sm:size-4 text-primary-foreground" strokeWidth={2.5} />
-                </div>
-              )}
-              
-              {isActive && (
-                <div className="flex items-center justify-center bg-white z-10 px-1 sm:px-2">
-                  <StepIcon className="size-[22px] sm:size-[26px] text-blue-600 animate-pulse drop-shadow-[0_0_6px_rgba(37,99,235,0.4)]" strokeWidth={2.5} />
-                </div>
-              )}
+    <ol aria-label="Order progress" className="grid grid-cols-4 gap-1.5 sm:gap-2">
+      {PROGRESS_STEPS.map((step, index) => {
+        const isCompleted = index < currentIndex;
+        const isActive = index === currentIndex;
 
-              {(!isCompleted && !isActive) && (
-                <div className="flex items-center justify-center bg-white z-10 p-1 rounded-full">
-                  <div className="size-2.5 rounded-full bg-border ring-2 ring-white" />
-                </div>
-              )}
-
-              <span className={cn(
-                "absolute top-8 sm:top-10 text-[10px] sm:text-xs font-bold transition-colors duration-500",
-                "text-center w-[56px] sm:w-auto leading-[1.1] sm:leading-normal whitespace-normal sm:whitespace-nowrap",
-                "hidden min-[360px]:block", // Hide text on extremely small screens (<360px) like old SE
-                isCompleted ? "text-foreground" :
-                isActive ? "text-blue-700" : "text-muted-foreground/70"
-              )}>
-                {step.label}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+        return (
+          <li key={step} aria-current={isActive ? 'step' : undefined} className="flex min-w-0 flex-col gap-2">
+            <span aria-hidden className={cn('h-1.5 rounded-full', isCompleted || isActive ? 'bg-primary' : 'bg-border')} />
+            <span className={cn('text-xs leading-tight', isActive ? 'font-semibold text-primary' : isCompleted ? 'text-foreground' : 'text-muted-foreground')}>
+              {step}
+              {isCompleted ? <span className="sr-only"> (done)</span> : null}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
-};
-
+}
 
 export default function OrdersClient({ initialOrders, invoiceBranding }) {
   const orders = initialOrders || [];
@@ -263,282 +162,131 @@ export default function OrdersClient({ initialOrders, invoiceBranding }) {
 
   return (
     <>
-      <div className="flex flex-col lg:flex-row gap-8 items-start w-full font-sans">
-        {/* Left Column (80%) */}
-        <div className="w-full lg:flex-1 flex flex-col min-w-0">
-          
-          <div className="mb-4">
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground tracking-tight">Your Orders</h1>
-          </div>
+      <h1 className="type-page">My orders</h1>
 
-          {/* Tabs Header */}
-          <div className="mb-3">
-            <div className="grid grid-cols-2 sm:inline-flex p-1 bg-muted rounded-xl ring-1 ring-black/5 w-full sm:w-auto">
-              <button 
-                type="button"
-                onClick={() => setActiveTab('not_shipped')} 
-                className={cn(
-                  "flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-lg transition text-center cursor-pointer select-none",
-                  activeTab === 'not_shipped' 
-                    ? "bg-white text-foreground shadow-sm ring-1 ring-black/5 font-bold" 
-                    : "text-muted-foreground hover:text-foreground hover:bg-border/50"
-                )}
-              >
-                Not Yet Shipped
-              </button>
-              <button 
-                type="button"
-                onClick={() => setActiveTab('delivered')} 
-                className={cn(
-                  "flex items-center justify-center px-3 py-2 sm:px-4 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-lg transition text-center cursor-pointer select-none",
-                  activeTab === 'delivered' 
-                    ? "bg-white text-foreground shadow-sm ring-1 ring-black/5 font-bold" 
-                    : "text-muted-foreground hover:text-foreground hover:bg-border/50"
-                )}
-              >
-                Delivered Orders
-              </button>
-            </div>
-          </div>
+      <div className="mt-5 grid gap-10 md:mt-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:gap-12 xl:gap-16">
+        <div className="min-w-0">
+          <ToggleGroup
+            aria-label="Which orders to show"
+            variant="outline"
+            spacing={2}
+            value={[activeTab]}
+            onValueChange={([tab]) => tab && setActiveTab(tab)}
+            className="w-full sm:w-fit"
+          >
+            <ToggleGroupItem value="not_shipped" className={TAB}>In progress</ToggleGroupItem>
+            <ToggleGroupItem value="delivered" className={TAB}>Delivered</ToggleGroupItem>
+          </ToggleGroup>
 
-          {/* Subtitle Count & Sort Filter Row */}
-          <div className="flex items-center justify-between gap-3 mb-5">
-            <div className="text-xs sm:text-sm text-muted-foreground font-medium min-w-0">
-              {activeTab === 'not_shipped' ? (
-                <span>
-                  You have <strong className="text-foreground font-semibold">{activeOrders.length} active {activeOrders.length === 1 ? 'order' : 'orders'}</strong>
-                </span>
-              ) : (
-                <span>
-                  You have <strong className="text-foreground font-semibold">{filteredDeliveredOrders.length} delivered {filteredDeliveredOrders.length === 1 ? 'order' : 'orders'}</strong>
-                </span>
-              )}
-            </div>
+          <div className="mt-3 flex min-h-11 items-center justify-between gap-3">
+            <p className="min-w-0 text-sm text-muted-foreground">
+              {activeTab === 'not_shipped'
+                ? `${activeOrders.length} active ${activeOrders.length === 1 ? 'order' : 'orders'}`
+                : `${filteredDeliveredOrders.length} delivered ${filteredDeliveredOrders.length === 1 ? 'order' : 'orders'}`}
+            </p>
 
             {activeTab === 'delivered' && (
-              <div className="shrink-0">
-                <Select value={timeFilter} onValueChange={setTimeFilter}>
-                  <SelectTrigger className="w-auto min-w-[120px] sm:min-w-[140px] bg-white border border-border/90 font-medium text-[11px] sm:text-xs text-foreground/80 hover:bg-muted/80 focus:ring-0 rounded-lg h-8 px-2.5 shadow-none ring-0">
-                    <SelectValue placeholder="Time filter" />
-                  </SelectTrigger>
-                  <SelectContent align="end">
-                    <SelectItem value="past_30_days" className="font-medium text-xs sm:text-sm">Last 30 Days</SelectItem>
-                    <SelectItem value="past_3_months" className="font-medium text-xs sm:text-sm">Past 3 Months</SelectItem>
-                    <SelectItem value={String(currentYear)} className="font-medium text-xs sm:text-sm">{currentYear}</SelectItem>
-                    <SelectItem value={String(prevYear)} className="font-medium text-xs sm:text-sm">{prevYear}</SelectItem>
-                    <SelectItem value="older" className="font-medium text-xs sm:text-sm">Older</SelectItem>
-                    <SelectItem value="all" className="font-medium text-xs sm:text-sm">All Time</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+              <Select value={timeFilter} onValueChange={setTimeFilter}>
+                <SelectTrigger aria-label="Order period" className="w-auto min-w-40 shrink-0">
+                  <SelectValue placeholder="Time filter" />
+                </SelectTrigger>
+                <SelectContent align="end">
+                  <SelectItem value="past_30_days">Last 30 days</SelectItem>
+                  <SelectItem value="past_3_months">Past 3 months</SelectItem>
+                  <SelectItem value={String(currentYear)}>{currentYear}</SelectItem>
+                  <SelectItem value={String(prevYear)}>{prevYear}</SelectItem>
+                  <SelectItem value="older">Older</SelectItem>
+                  <SelectItem value="all">All time</SelectItem>
+                </SelectContent>
+              </Select>
             )}
           </div>
-          
-          {/* Orders List */}
-          <div className="flex flex-col gap-6">
-            {displayOrders.length > 0 ? displayOrders.map(order => {
-              const isDelivered = normalizeOrderStatus(order.status) === 'Delivered';
-              const norm = normalizeOrderStatus(order.status);
-              const itemCount = order.items.reduce((acc, item) => acc + item.quantity, 0);
-              const statusDetails = getOrderStatusDetails(order.status);
-              
-              return (
-                <div key={order._id} className="rounded-xl border border-border bg-white shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] overflow-hidden flex flex-col">
-                  {/* Card Header */}
-                  <div className="bg-muted px-4 sm:px-6 py-4 border-b border-border flex flex-col sm:flex-row justify-between sm:items-center text-sm gap-4 sm:gap-0 rounded-t-xl">
-                    
-                    {/* Left Side: Order Placed & Total (PC), Stacked (Mobile) */}
-                    <div className="flex flex-row sm:flex-row gap-8 sm:gap-16">
-                      <div className="flex flex-col gap-0.5 sm:gap-1">
-                        <div className="text-muted-foreground uppercase text-[10px] sm:text-[11px] font-bold tracking-widest flex items-center gap-1.5"><CalendarDays className="size-3.5 hidden sm:block" /> Order placed</div>
-                        <div className="font-semibold text-foreground text-[13px] sm:text-sm">
-                          {mounted ? new Date(order.createdAt).toLocaleDateString('en-US', { timeZone: 'Asia/Karachi', month: 'long', day: 'numeric', year: 'numeric' }) : '---'}
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-0.5 sm:gap-1">
-                        <div className="text-muted-foreground uppercase text-[10px] sm:text-[11px] font-bold tracking-widest">Total</div>
-                        <div className="font-semibold text-foreground text-[13px] sm:text-sm">Rs. {mounted ? order.totalAmount.toLocaleString('en-PK') : order.totalAmount}</div>
-                      </div>
-                    </div>
-                    
-                    {/* Right Side: Order # and Links */}
-                    <div className="flex flex-col sm:items-end gap-1.5 sm:gap-1 pt-3 sm:pt-0 border-t border-border sm:border-0 mt-1 sm:mt-0">
-                      <div className="text-foreground font-semibold text-[13px] sm:text-sm flex items-center gap-2">
-                        Order # {order.orderId}
-                        <CopyButton text={order.orderId} className="size-5 text-muted-foreground/70 hover:text-foreground hover:bg-border rounded-md transition-colors" />
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Link href={`/orders/${order._id}`} className="text-primary hover:underline font-bold text-[13px]">
-                          View order details
-                        </Link>
-                        <div className="w-px h-3 bg-border" />
-                        <InvoiceButton order={order} branding={invoiceBranding} variant="link" className="text-primary hover:underline font-bold text-[13px] p-0 h-auto" />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  {/* Card Body */}
-                  <div className="p-6">
-                    <div className="mb-6">
-                      {isDelivered ? (
-                        <div className="flex items-center justify-between gap-3 sm:gap-4">
-                          <div className="flex flex-col gap-1 min-w-0">
-                            <h3 className="text-base sm:text-[19px] font-bold text-foreground tracking-tight leading-tight">
-                              Delivered {mounted ? new Date(order.updatedAt).toLocaleDateString('en-US', { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric', year: 'numeric' }) : ''}
-                            </h3>
-                            <p className="text-xs sm:text-sm text-muted-foreground">Your package was delivered successfully.</p>
-                          </div>
-                          <div className="shrink-0 select-none">
-                            <Image
-                              src="/undraw_order-delivered_gy61.svg"
-                              alt="Delivered"
-                              width={90}
-                              height={65}
-                              className="h-12 sm:h-16 w-auto object-contain"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-between gap-3 sm:gap-4">
-                          <div className="flex flex-col gap-1 min-w-0">
-                            <h3 className="text-[15px] sm:text-[19px] font-bold text-foreground tracking-tight leading-snug">
-                              <span className="block sm:inline text-foreground">Estimated Delivery</span>
-                              <span className="hidden sm:inline sm:mx-1">:</span>
-                              <span className="block sm:inline text-foreground font-bold sm:font-bold">
-                                {mounted ? (() => {
-                                  const minD = new Date(new Date(order.createdAt).getTime() + 3 * 24 * 60 * 60 * 1000);
-                                  const maxD = new Date(new Date(order.createdAt).getTime() + 5 * 24 * 60 * 60 * 1000);
-                                  return `${minD.toLocaleDateString('en-US', { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric' })} – ${maxD.toLocaleDateString('en-US', { timeZone: 'Asia/Karachi', month: 'short', day: 'numeric' })}`;
-                                })() : ''}
-                              </span>
-                            </h3>
-                            <p className="text-xs sm:text-sm font-semibold text-muted-foreground">
-                              Currently <span className="text-foreground font-bold">{statusDetails.label}</span>
-                            </p>
-                          </div>
-                          {statusDetails.svgImage ? (
-                            <div className="shrink-0 select-none">
-                              <Image
-                                src={statusDetails.svgImage}
-                                alt={statusDetails.label}
-                                width={90}
-                                height={65}
-                                className="h-12 sm:h-16 w-auto object-contain"
-                              />
-                            </div>
-                          ) : null}
-                        </div>
-                      )}
-                    </div>
-                    
-                    {!isDelivered && norm !== 'Cancelled' && norm !== 'Returned' && (
-                      <ProgressTracker status={order.status} />
-                    )}
 
-                    {/* Order Action Buttons & Summary */}
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mt-8 pt-6 border-t border-border">
-                      <div className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
-                         <div className="size-10 rounded-full bg-muted border border-border flex items-center justify-center">
-                            <Package className="size-5 text-muted-foreground/70" />
-                         </div>
-                         <span>{itemCount} Item{itemCount === 1 ? '' : 's'}</span>
-                      </div>
-                      
-                      {/* Action Buttons */}
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto mt-6">
-                        {isDelivered ? (
-                          <>
-                            {((order.items?.length > 0 && order.items.every(i => i.isReviewed)) || reviewedOrders.has(order._id)) ? (
-                              <Button disabled className="bg-muted text-muted-foreground/70 rounded-xl h-11 px-6 shadow-none font-semibold w-full sm:w-auto cursor-not-allowed">
-                                <CheckCircle2 className="size-4 mr-2 text-emerald-600" />
-                                Reviewed
-                              </Button>
-                            ) : (
-                              <Button 
-                                onClick={() => setFeedbackOrder(order)}
-                                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 shadow-sm font-semibold transition active:scale-[0.98] w-full sm:w-auto"
-                              >
-                                <MessageSquare className="size-4 mr-2" />
-                                Give feedback
-                              </Button>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <Button render={<Link href={`/orders/${order._id}`} />} nativeButton={false} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 shadow-sm font-semibold transition active:scale-[0.98] w-full sm:w-auto">
-                              View your items
-                            </Button>
-                            {(order.nocThirdPartyNo || order.nocParcelNo || order.trackingNumber) ? (
-                              <Button 
-                                variant="outline" 
-                                className="h-11 px-6 rounded-xl border-sky-300 bg-sky-50/60 hover:bg-sky-100 text-sky-700 font-semibold shadow-sm transition active:scale-[0.98] w-full sm:w-auto flex items-center gap-2 cursor-pointer"
-                                onClick={() => setTrackingOrder(order)}
-                              >
-                                <Truck className="size-4 text-sky-600" />
-                                Track Package
-                              </Button>
-                            ) : (
-                              <Button 
-                                variant="outline" 
-                                disabled
-                                className="h-11 px-6 rounded-xl border-border bg-muted text-muted-foreground/70 font-semibold cursor-not-allowed w-full sm:w-auto flex items-center gap-2"
-                                title="Tracking details will activate once dispatched via courier"
-                              >
-                                <Truck className="size-4" />
-                                Track Package (Preparing)
-                              </Button>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </div>
+          <div className="mt-3 flex flex-col gap-4">
+            {displayOrders.length > 0 ? displayOrders.map(order => {
+              const norm = normalizeOrderStatus(order.status);
+              const isDelivered = norm === 'Delivered';
+              const isReturned = norm === 'Returned';
+              const itemCount = order.items.reduce((acc, item) => acc + item.quantity, 0);
+              const isReviewed = (order.items?.length > 0 && order.items.every(i => i.isReviewed)) || reviewedOrders.has(order._id);
+              const hasTracking = Boolean(order.nocThirdPartyNo || order.nocParcelNo || order.trackingNumber);
+
+              let headline = `Estimated delivery ${mounted ? getDeliveryEstimate(order.createdAt) : ''}`;
+              if (isDelivered) headline = `Delivered ${mounted ? formatOrderDate(order.updatedAt, { year: 'numeric' }) : ''}`;
+              else if (isReturned) headline = 'Order returned';
+
+              return (
+                <article key={order._id} aria-labelledby={`order-${order._id}`} className="rounded-xl border border-border bg-card p-4 sm:p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 id={`order-${order._id}`} className="type-title min-w-0">{headline}</h2>
+                    <Badge variant={getCustomerStatusVariant(order.status)} className="shrink-0">{norm}</Badge>
                   </div>
-                </div>
+
+                  <div className="mt-1 flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <span className="break-all">Order #{order.orderId}</span>
+                      <CopyButton text={order.orderId} className="-my-1" />
+                    </span>
+                    <span>Placed {mounted ? formatOrderDate(order.createdAt, { year: 'numeric' }) : ''}</span>
+                    <span>{itemCount} {itemCount === 1 ? 'item' : 'items'}</span>
+                    <span className="font-bold text-foreground tabular-nums">{formatPrice(order.totalAmount)}</span>
+                  </div>
+
+                  {!isDelivered && !isReturned ? (
+                    <div className="mt-4">
+                      <ProgressTracker status={order.status} />
+                    </div>
+                  ) : null}
+
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    {isDelivered && !isReviewed ? (
+                      <Button variant="soft" onClick={() => setFeedbackOrder(order)}>Give feedback</Button>
+                    ) : null}
+                    {!isDelivered && hasTracking ? (
+                      <Button variant="soft" onClick={() => setTrackingOrder(order)}>Track package</Button>
+                    ) : null}
+                    <Button render={<Link href={`/orders/${order._id}`} />} nativeButton={false} variant="outline">
+                      View order details
+                    </Button>
+                    <InvoiceButton order={order} branding={invoiceBranding} />
+                    {isDelivered && isReviewed ? (
+                      <Badge variant="success">Reviewed</Badge>
+                    ) : null}
+                  </div>
+                  {!isDelivered && !isReturned && !hasTracking ? (
+                    <p className="mt-3 text-sm text-muted-foreground">Tracking starts after dispatch.</p>
+                  ) : null}
+                </article>
               );
             }) : (
-              <Empty className="rounded-2xl border border-dashed border-border py-16 px-4 bg-white text-center">
+              <Empty className="border-0 py-12">
                 <EmptyHeader>
-                  <div className="mx-auto mb-4 flex items-center justify-center">
-                    <Image
-                      src="/undraw_delivery-address_409g.svg"
-                      alt="No orders illustration"
-                      width={180}
-                      height={140}
-                      className="h-auto w-[160px] sm:w-[180px] object-contain opacity-95 select-none"
-                    />
-                  </div>
-                  <EmptyTitle className="text-xl font-bold text-foreground mt-2">No orders found</EmptyTitle>
-                  <EmptyDescription className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
-                    {activeTab === 'not_shipped' 
-                      ? "You don't have any pending orders currently in progress." 
-                      : "You don't have any delivered orders matching this time period."}
+                  <EmptyTitle><span className="type-title">No orders here</span></EmptyTitle>
+                  <EmptyDescription>
+                    {activeTab === 'not_shipped'
+                      ? 'You have no orders in progress. Check Delivered for past orders.'
+                      : 'No orders were delivered in this period. Try a longer one from the menu above.'}
                   </EmptyDescription>
                 </EmptyHeader>
-                <div className="mt-6 flex justify-center">
-                  <Button render={<Link href="/products" />} nativeButton={false} className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 px-6 font-semibold shadow-sm transition active:scale-[0.98]">
-                    Start Shopping
+                <EmptyContent>
+                  <Button render={<Link href="/products" />} nativeButton={false}>
+                    Start shopping
                   </Button>
-                </div>
+                </EmptyContent>
               </Empty>
             )}
           </div>
         </div>
-        
-        {/* Right Column (20% Sticky Sidebar) */}
-        <div className="w-full lg:w-[280px] xl:w-[320px] shrink-0 pt-0 lg:pt-[72px]">
-          <div className="sticky top-24 rounded-2xl border border-border bg-muted p-6 shadow-sm flex flex-col">
-            <div className="size-12 rounded-xl bg-white ring-1 ring-gray-200/60 shadow-sm flex items-center justify-center mb-5">
-               <MessageSquare className="size-6 text-primary" />
-            </div>
-            <h3 className="text-[17px] font-bold text-foreground mb-2">Need help with an order?</h3>
-            <p className="text-[13px] text-muted-foreground mb-6 leading-relaxed">
-              If you have any questions about delivery, tracking, or refunds, our customer support team is available on WhatsApp and email.
-            </p>
-            <Button render={<Link href="/contact-us" />} nativeButton={false} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-11 font-semibold shadow-sm transition active:scale-[0.98]">
-              Contact Support
-            </Button>
-          </div>
-        </div>
+
+        <aside className="border-t border-border pt-6 lg:sticky lg:top-[calc(6rem+var(--announcement-height))] lg:border-t-0 lg:pt-0">
+          <h2 className="type-title">Need help with an order?</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            If you have any questions about delivery, tracking, or refunds, our customer support team is available on WhatsApp and email.
+          </p>
+          <Button render={<Link href="/contact-us" />} nativeButton={false} variant="outline" className="mt-4">
+            Contact support
+          </Button>
+        </aside>
       </div>
 
       {/* NOC Tracking Modal */}
@@ -621,18 +369,6 @@ async function submitReviews(reviews, order) {
 const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, onSuccess }) => {
   const getItemKey = (item, idx) => item._id ? item._id : `${item.productId}-${idx}`;
 
-  // Lock background scroll when review modal is open
-  useEffect(() => {
-    const originalBodyOverflow = document.body.style.overflow;
-    const originalHtmlOverflow = document.documentElement.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = originalBodyOverflow;
-      document.documentElement.style.overflow = originalHtmlOverflow;
-    };
-  }, []);
-
   // Initialize state for each product in the order
   const [reviews, setReviews] = useState(() => {
     return Object.fromEntries(order.items.map((item, idx) => [
@@ -696,159 +432,127 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
       if (onSuccess) {
         onSuccess(order._id);
       }
-      toast.success('Thank you! Review submitted successfully.');
+      toast.success('Thank you. Your review was sent.');
       setTimeout(() => {
         if (onClose) onClose();
         else onDismissPermanently();
       }, 2000);
     } catch (error) {
-      toast.error(error.message || 'Something went wrong while submitting review');
+      toast.error(error.message || 'Unable to send your review. Check your connection and try again.');
     }
     setIsSubmitting(false);
   };
 
+  // Escape means "not now". The close button means "not for this order".
+  const handleOpenChange = (open, details) => {
+    if (open || isSubmitting) return;
+    if (details?.reason === 'escape-key' && !submitted) onRemindLater();
+    else onClose();
+  };
+
   if (submitted) {
     return (
-      <div className="fixed inset-0 z-[500] flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-300">
-        <div className="bg-white rounded-3xl w-full max-w-sm p-8 text-center shadow-lg transform scale-100 animate-in zoom-in-95 duration-300 flex flex-col items-center">
-          <div className="mb-4 flex items-center justify-center">
-            <Image
-              src="/undraw_thumbs-up_f300.svg"
-              alt="Thank you for feedback"
-              width={140}
-              height={110}
-              className="h-auto w-[120px] object-contain select-none"
-            />
-          </div>
-          <h2 className="text-xl font-bold text-foreground mb-1.5">Thank you!</h2>
-          <p className="text-muted-foreground text-sm leading-relaxed">Your feedback will help other shoppers make better choices.</p>
-        </div>
-      </div>
+      <Dialog open onOpenChange={handleOpenChange}>
+        <DialogContent showCloseButton={false} className="bg-card p-8 text-center sm:max-w-sm">
+          <DialogTitle><span className="type-section">Thank you</span></DialogTitle>
+          <DialogDescription>Your feedback will help other shoppers make better choices.</DialogDescription>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 animate-in fade-in duration-300">
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-xl shadow-lg flex flex-col max-h-[90dvh] sm:max-h-[85vh] h-auto animate-in slide-in-from-bottom-10 sm:zoom-in-95 duration-300 overflow-hidden">
-        
-        {/* Fixed Header */}
-        <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border shrink-0 bg-white z-10 gap-3">
-          <div>
-            <h2 className="text-lg sm:text-xl font-bold text-foreground tracking-tight">Review your items</h2>
-            <p className="text-sm text-muted-foreground mt-0.5">Order #{order.orderId} • {order.items.length} {order.items.length === 1 ? 'item' : 'items'}</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button 
-              type="button"
-              onClick={onDismissPermanently}
-              className="text-xs text-muted-foreground hover:text-foreground bg-muted hover:bg-border px-2.5 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer"
-              title="Don't ask for reviews on any order again"
-            >
-              Close All
-            </button>
-            <button 
-              type="button"
-              onClick={onClose}
-              className="size-8 rounded-full bg-muted hover:bg-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-              aria-label="Close"
-            >
-              <X className="size-4.5" />
-            </button>
-          </div>
-        </div>
+    <Dialog open onOpenChange={handleOpenChange} disablePointerDismissal>
+      <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-2xl bg-card p-0 sm:max-w-xl">
+        <DialogHeader className="gap-1 border-b border-border p-4 pr-14 sm:p-5 sm:pr-14">
+          <DialogTitle><span className="type-title">Review your items</span></DialogTitle>
+          <DialogDescription>
+            Order #{order.orderId} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* Scrollable Products List (Mobile & PC) */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 overscroll-contain touch-pan-y divide-y divide-gray-100">
+        <div className="min-h-0 flex-1 touch-pan-y divide-y divide-border overflow-y-auto overscroll-contain px-4 sm:px-5">
           {order.items.map((item, index) => {
             const itemKey = getItemKey(item, index);
             const itemReview = reviews[itemKey];
-            
+
             return (
-              <div key={itemKey} className={cn("py-6 first:pt-0 last:pb-0")}>
-                {/* Product Info */}
-                <div className="flex items-center gap-4 mb-4">
-                  <div className="relative size-12 sm:size-14 rounded-lg bg-muted shrink-0 overflow-hidden border border-border">
+              <div key={itemKey} className="py-5">
+                <div className="flex items-center gap-3">
+                  <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
                     {item.image ? (
-                      <Image src={item.image} alt={item.name} fill className="object-cover" unoptimized />
+                      <Image src={item.image} alt="" fill className="object-cover" unoptimized />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Package className="size-5 text-muted-foreground/70" />
-                      </div>
+                      <Package className="size-5 text-muted-foreground" aria-hidden />
                     )}
                   </div>
-                  <div>
-                    <h4 className="font-semibold text-foreground text-sm line-clamp-1">{item.name}</h4>
-                    <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Rate this product</span>
-                  </div>
+                  <h3 className="line-clamp-2 min-w-0 text-sm font-semibold">{item.name}</h3>
                 </div>
 
-                {/* Star Rating */}
-                <div className="flex flex-col mb-4">
-                  <div className="flex gap-2">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button aria-label={`Rate ${star} out of 5`} aria-pressed={itemReview.rating === star}
-                        key={star}
-                        type="button"
-                        onClick={() => updateReview(itemKey, 'rating', star)}
-                        onMouseEnter={() => updateReview(itemKey, 'hoverRating', star)}
-                        onMouseLeave={() => updateReview(itemKey, 'hoverRating', 0)}
-                        className="transition-transform active:scale-90"
-                      >
-                        <Star 
-                          className={cn(
-                            "size-8 sm:size-10 transition duration-200",
-                            (itemReview.hoverRating || itemReview.rating) >= star 
-                              ? "fill-[#facc15] text-[#facc15] drop-shadow-[0_2px_4px_rgba(250,204,21,0.3)]" 
-                              : "fill-transparent text-muted-foreground/40 hover:text-muted-foreground/40"
-                          )} 
-                          strokeWidth={1.5}
-                        />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Expanded Section (Text & Images) - Only shows if rated */}
-                {itemReview.rating > 0 && (
-                  <div className="animate-in slide-in-from-top-2 fade-in duration-300 space-y-4">
-                    {/* Text Review */}
-                    <div>
-                      <textarea aria-label="Product review"
-                        value={itemReview.text}
-                        onChange={(e) => updateReview(itemKey, 'text', e.target.value)}
-                        placeholder="What did you like or dislike?"
-                        className="w-full rounded-xl border border-border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary resize-none h-24 bg-muted/50"
+                <div role="group" aria-label={`Rating for ${item.name}`} className="mt-2 -ml-1.5 flex">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      aria-label={`Rate ${star} out of 5`}
+                      aria-pressed={itemReview.rating === star}
+                      onClick={() => updateReview(itemKey, 'rating', star)}
+                      onMouseEnter={() => updateReview(itemKey, 'hoverRating', star)}
+                      onMouseLeave={() => updateReview(itemKey, 'hoverRating', 0)}
+                      className="flex size-11 items-center justify-center rounded-lg"
+                    >
+                      <Star
+                        className={cn(
+                          'size-8',
+                          (itemReview.hoverRating || itemReview.rating) >= star ? 'fill-rating text-rating' : 'fill-transparent text-field'
+                        )}
+                        strokeWidth={1.5}
+                        aria-hidden
                       />
-                    </div>
+                    </button>
+                  ))}
+                </div>
 
-                    {/* Image Upload */}
+                {/* Text and photos open once the product is rated */}
+                {itemReview.rating > 0 && (
+                  <div className="mt-3 flex flex-col gap-4">
+                    <Textarea
+                      aria-label={`Review of ${item.name}`}
+                      value={itemReview.text}
+                      onChange={(e) => updateReview(itemKey, 'text', e.target.value)}
+                      placeholder="What did you like or dislike?"
+                      className="resize-none"
+                    />
+
                     <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="block text-xs font-semibold text-muted-foreground uppercase tracking-wider">Add photos (optional)</span>
-                        <span className="text-xs text-muted-foreground/70">{itemReview.images.length} / 2</span>
+                      <div className="mb-2 flex items-center justify-between text-sm">
+                        <span className="font-medium">Add photos (optional)</span>
+                        <span className="text-muted-foreground tabular-nums">{itemReview.images.length} / 2</span>
                       </div>
                       <div className="flex gap-3">
                         {itemReview.images.map((img, idx) => (
-                          <div key={img.preview} className="relative size-16 sm:size-20 rounded-xl border border-border overflow-hidden group">
-                            <Image sizes="(min-width: 640px) 80px, 64px" src={img.preview} alt={`Upload ${idx+1}`} fill className="object-cover" />
-                            <button type="button" aria-label={`Remove photo ${idx + 1}`}
+                          <div key={img.preview} className="relative size-20 overflow-hidden rounded-lg border border-border">
+                            <Image sizes="80px" src={img.preview} alt={`Photo ${idx + 1}`} fill className="object-cover" />
+                            <button
+                              type="button"
+                              aria-label={`Remove photo ${idx + 1}`}
                               onClick={() => removeImage(itemKey, idx)}
-                              className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                              className="absolute inset-0 flex items-start justify-end p-1"
                             >
-                              <X className="size-5 text-white drop-shadow-md" />
+                              <X className="size-5 rounded-full bg-foreground p-0.5 text-background" aria-hidden />
                             </button>
                           </div>
                         ))}
-                        
+
                         {itemReview.images.length < 2 && (
-                          <label className="size-16 sm:size-20 rounded-xl border-2 border-dashed border-border bg-muted hover:bg-muted flex flex-col items-center justify-center cursor-pointer transition-colors text-muted-foreground">
-                            <Camera className="size-5 mb-1 text-muted-foreground/70" />
-                            <span className="text-[10px] font-bold uppercase tracking-wider">Upload</span>
-                            <input 
-                              type="file" 
-                              accept="image/*" 
-                              multiple 
-                              className="hidden" 
+                          <label className="flex size-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-field text-muted-foreground focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring hover:bg-muted">
+                            <Camera className="size-5" aria-hidden />
+                            <span className="text-xs font-semibold">Upload</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              className="sr-only"
                               onChange={(e) => handleImageChange(itemKey, e)}
                             />
                           </label>
@@ -862,29 +566,26 @@ const FeedbackModal = ({ order, onRemindLater, onDismissPermanently, onClose, on
           })}
         </div>
 
-        {/* Footer */}
-        <div className="p-4 sm:p-6 border-t border-border bg-muted rounded-b-2xl flex gap-3 mt-auto shrink-0 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:pb-6">
-          <Button 
-            variant="outline" 
-            onClick={onRemindLater}
-            className="flex-1 h-12 rounded-xl text-muted-foreground font-semibold border-border hover:bg-muted transition"
+        <div className="border-t border-border p-4 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:px-5">
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={onRemindLater} disabled={isSubmitting} className="flex-1">
+              Remind me later
+            </Button>
+            <Button onClick={handleSubmit} disabled={!hasAnyRating} loading={isSubmitting} className="flex-1">
+              {isSubmitting ? 'Sending…' : 'Submit review'}
+            </Button>
+          </div>
+          <Button
+            variant="ghost"
+            onClick={onDismissPermanently}
+            disabled={isSubmitting}
+            title="Don't ask for reviews on any order again"
+            className="mt-1 w-full text-muted-foreground"
           >
-            Remind me later
-          </Button>
-          <Button 
-            onClick={handleSubmit}
-            disabled={!hasAnyRating || isSubmitting}
-            className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold transition disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isSubmitting ? (
-              <span className="flex items-center gap-2">
-                <div className="size-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                Submitting...
-              </span>
-            ) : "Submit Reviews"}
+            Don&apos;t ask again
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };

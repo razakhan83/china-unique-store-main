@@ -7,25 +7,13 @@ import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { MapPin, Package, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 
+import HomeIcon from '@/components/icons/HomeIcon';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCartActions, useCartItems, useCartUi } from '@/features/cart/providers/CartContext';
 import { scrollBehavior } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const MobileAccountDrawer = dynamic(() => import('@/features/user/components/MobileAccountDrawer'), { ssr: false });
-
-function HomeIcon({ active }) {
-  return (
-    <svg width="25" height="25" viewBox="0 0 24 24" fill={active ? 'currentColor' : 'none'}>
-      <path
-        d="M2 10.8Q2 9 3.35 7.8L9.7 2.35Q12 .4 14.3 2.35L20.65 7.8Q22 9 22 10.8V19Q22 22 19 22H16Q14.6 22 14.6 20.6V15A2.6 2.6 0 0 0 9.4 15V20.6Q9.4 22 8 22H5Q2 22 2 19Z"
-        stroke="currentColor"
-        strokeWidth={active ? 0.6 : 2}
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
 
 function MobileNavButton({
   active = false,
@@ -41,7 +29,7 @@ function MobileNavButton({
       <span aria-hidden="true" className="relative grid place-items-center">
         {iconSwap ?? <Icon size={25} strokeWidth={active ? 2.4 : 2.1} />}
         {badge > 0 && (
-          <span className="absolute -right-2 -bottom-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
+          <span key={badge} className="absolute -right-2 -bottom-1 flex animate-badge-pop h-4.5 min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-bold leading-none text-destructive-foreground tabular-nums ring-2 ring-card">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
@@ -50,18 +38,18 @@ function MobileNavButton({
     </>
   );
 
-  const baseClassName = 'relative grid h-11 min-w-0 flex-1 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition-transform active:scale-90';
+  const baseClassName = 'relative grid h-11 min-w-0 flex-1 place-items-center rounded-full outline-none transition-[color,scale] duration-150 active:scale-[0.96] focus-visible:ring-2 focus-visible:ring-ring';
 
   if (href) {
     return (
-      <Link href={href} aria-current={active ? 'page' : undefined} onClick={onClick} className={baseClassName}>
+      <Link href={href} aria-current={active ? 'page' : undefined} onClick={onClick} className={cn(baseClassName, active && 'text-primary')}>
         {content}
       </Link>
     );
   }
 
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={baseClassName}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={cn(baseClassName, active && 'text-primary')}>
       {content}
     </button>
   );
@@ -134,13 +122,13 @@ export default function MobileBottomNav({
             aria-label="Mobile navigation"
             inert={isCoveredByPanel}
             className={cn(
-              'mobile-floating-bar pointer-events-auto flex bg-white px-2 py-1.5 text-black',
+              'mobile-floating-bar pointer-events-auto flex bg-card px-2 py-1.5 text-foreground',
               hidesOnScroll && 'in-data-[nav-hidden=true]:pointer-events-none'
             )}
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 mx-auto max-w-md px-2">
               <div
-                className="h-11 w-1/5 rounded-full bg-[#f0f1f4] motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out"
+                className="h-11 w-1/5 rounded-full bg-primary-soft motion-safe:transition-[transform,opacity] motion-safe:duration-300 motion-safe:ease-out"
                 style={{ transform: `translateX(${Math.max(0, activeTab) * 100}%)`, opacity: activeTab < 0 ? 0 : 1 }}
               />
             </div>
@@ -184,14 +172,14 @@ export default function MobileBottomNav({
                 onSearchOpenChange(true);
               }}
               active={activeTab === 3}
-              iconSwap={isSearchOpen ? <X className="size-5" strokeWidth={2.5} /> : undefined}
+              iconSwap={isSearchOpen ? <X size={25} strokeWidth={2.4} /> : undefined}
             />
             <MobileNavButton
               icon={UserRound}
               label="Account"
               onClick={handleAccountClick}
               active={activeTab === 4}
-              iconSwap={accountOpen ? <X size={24} /> : session?.user?.image ? (
+              iconSwap={accountOpen ? <X size={25} strokeWidth={2.4} /> : session?.user?.image ? (
                 <Avatar className="size-7">
                   <AvatarImage src={session.user.image} alt="" />
                   <AvatarFallback><UserRound size={22} /></AvatarFallback>

@@ -1,93 +1,88 @@
-// ── Category Color Palettes ───────────────────────────────────────────────────
-// 8 distinct pastel backgrounds. Each category section on the home page and
-// product detail pages gets a different colour so users can instantly tell
-// sections apart on both mobile and desktop.
-//
-// The `bg` property is a Tailwind class used when the class is statically
-// resolvable. The `style` property is an inline-CSS fallback for dynamically
-// generated category names that Tailwind JIT can't pre-scan.
+// ── Category color palettes ──────────────────────────────────────────────────
+// Eight pale fills around the brand green, for categories without a color of their own.
+// The admin color picker offers the `hex` values, so they stay plain hex.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const PALETTES = [
-  // 0 – Fresh Mint
+  // 0 – Mint
   {
-    bg: 'bg-[#edf7f2]',
-    style: { backgroundColor: '#edf7f2' },
-    text: 'text-emerald-800',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    border: 'border-emerald-200',
-    accent: '#015347',
-    hex: '#edf7f2',
+    bg: 'bg-[#e6f3ee]',
+    style: { backgroundColor: '#e6f3ee' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#e6f3ee',
   },
-  // 1 – Soft Sage
+  // 1 – Pale sage
   {
-    bg: 'bg-[#f0f6f3]',
-    style: { backgroundColor: '#f0f6f3' },
-    text: 'text-emerald-900',
-    badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    border: 'border-emerald-200/70',
-    accent: '#059669',
-    hex: '#f0f6f3',
+    bg: 'bg-[#eef4ee]',
+    style: { backgroundColor: '#eef4ee' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#eef4ee',
   },
-  // 2 – Frosted Mint
+  // 2 – Frosted mint
   {
-    bg: 'bg-[#e8f5ee]',
-    style: { backgroundColor: '#e8f5ee' },
-    text: 'text-emerald-900',
-    badge: 'bg-emerald-100/60 text-emerald-800 border-emerald-200',
-    border: 'border-emerald-200',
-    accent: '#10b981',
-    hex: '#e8f5ee',
+    bg: 'bg-[#dff0e9]',
+    style: { backgroundColor: '#dff0e9' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#dff0e9',
   },
-  // 3 – Cool Gray-Mint Neutral
+  // 3 – Mist
   {
-    bg: 'bg-[#f2f6f4]',
-    style: { backgroundColor: '#f2f6f4' },
-    text: 'text-slate-800',
-    badge: 'bg-slate-100 text-slate-700 border-slate-200',
-    border: 'border-slate-200',
-    accent: '#475569',
-    hex: '#f2f6f4',
+    bg: 'bg-[#f0f5f3]',
+    style: { backgroundColor: '#f0f5f3' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#f0f5f3',
   },
-  // 4 – Subtle Pale Emerald
+  // 4 – Soft leaf
   {
-    bg: 'bg-[#edf5f1]',
-    style: { backgroundColor: '#edf5f1' },
-    text: 'text-emerald-800',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    border: 'border-emerald-200',
-    accent: '#047857',
-    hex: '#edf5f1',
+    bg: 'bg-[#e9f4ea]',
+    style: { backgroundColor: '#e9f4ea' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#e9f4ea',
   },
-  // 5 – Clean Off-White Neutral
+  // 5 – Off-white
   {
-    bg: 'bg-[#f6f8f7]',
-    style: { backgroundColor: '#f6f8f7' },
-    text: 'text-zinc-800',
-    badge: 'bg-zinc-100 text-zinc-700 border-zinc-200',
-    border: 'border-zinc-200',
-    accent: '#52525b',
-    hex: '#f6f8f7',
+    bg: 'bg-[#f5f9f7]',
+    style: { backgroundColor: '#f5f9f7' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#f5f9f7',
   },
-  // 6 – Light Eucalyptus
+  // 6 – Eucalyptus
   {
-    bg: 'bg-[#eaf4ef]',
-    style: { backgroundColor: '#eaf4ef' },
-    text: 'text-emerald-900',
-    badge: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    border: 'border-emerald-200/80',
-    accent: '#0f766e',
-    hex: '#eaf4ef',
+    bg: 'bg-[#e2efe9]',
+    style: { backgroundColor: '#e2efe9' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#e2efe9',
   },
-  // 7 – Slate Neutral
+  // 7 – Stone
   {
-    bg: 'bg-[#f1f4f3]',
-    style: { backgroundColor: '#f1f4f3' },
-    text: 'text-slate-700',
-    badge: 'bg-slate-100 text-slate-600 border-slate-200',
-    border: 'border-slate-200',
-    accent: '#64748b',
-    hex: '#f1f4f3',
+    bg: 'bg-[#edf2ef]',
+    style: { backgroundColor: '#edf2ef' },
+    text: 'text-primary',
+    badge: 'bg-primary-soft text-primary border-primary/20',
+    border: 'border-border',
+    accent: 'var(--color-primary)',
+    hex: '#edf2ef',
   },
 ];
 
