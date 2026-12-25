@@ -1,77 +1,13 @@
-// @ts-nocheck
 'use client';
 
 import * as React from 'react';
-import useEmblaCarousel from 'embla-carousel-react';
-import Ssr from 'embla-carousel-ssr';
 
+import { useAutoplayInView } from '@/hooks/useAutoplayInView';
 import { cn } from '@/lib/utils';
-
-/** @typedef {import('embla-carousel').EmblaCarouselType} CarouselApi */
-/** @typedef {import('embla-carousel').EmblaOptionsType} CarouselOptions */
-/** @typedef {import('embla-carousel').EmblaPluginType} CarouselPlugin */
 
 const CarouselContext = React.createContext(null);
 
-function withoutLegacySsrOption(opts) {
-  if (!opts || typeof opts !== 'object') {
-    return { emblaOptions: {}, ssrPluginOptions: null };
-  }
-
-  const { ssr, breakpoints, ...rest } = opts;
-  const ssrPluginOptions = {};
-
-  if (Array.isArray(ssr) && ssr.length > 0) {
-    ssrPluginOptions.slideSizes = ssr;
-  }
-
-  if (breakpoints && typeof breakpoints === 'object') {
-    const emblaBreakpoints = {};
-    const ssrBreakpoints = {};
-
-    for (const [query, breakpointOptions] of Object.entries(breakpoints)) {
-      if (!breakpointOptions || typeof breakpointOptions !== 'object') {
-        continue;
-      }
-
-      const { ssr: breakpointSsr, ...breakpointRest } = breakpointOptions;
-      if (Object.keys(breakpointRest).length > 0) {
-        emblaBreakpoints[query] = breakpointRest;
-      }
-      if (Array.isArray(breakpointSsr) && breakpointSsr.length > 0) {
-        ssrBreakpoints[query] = { slideSizes: breakpointSsr };
-      }
-    }
-
-    if (Object.keys(emblaBreakpoints).length > 0) {
-      rest.breakpoints = emblaBreakpoints;
-    }
-
-    if (Object.keys(ssrBreakpoints).length > 0) {
-      ssrPluginOptions.breakpoints = ssrBreakpoints;
-    }
-  }
-
-  return {
-    emblaOptions: rest,
-    ssrPluginOptions: Array.isArray(ssrPluginOptions.slideSizes)
-      ? ssrPluginOptions
-      : null,
-  };
-}
-
-function getCarouselSsrStyles(serverApi, contentId) {
-  try {
-    return (
-      serverApi?.plugins?.().ssr?.getStyles(`#${contentId}`, '[data-embla-slide]') ||
-      ''
-    );
-  } catch {
-    return '';
-  }
-}
-
-function useCarousel() {
+export function useCarousel() {
   const context = React.useContext(CarouselContext);
 
   if (!context) {
@@ -81,108 +17,55 @@ function useCarousel() {
   return context;
 }
 
-/** True once the element has come near the screen. Stays true. */
-function useHasComeNear(ref, enabled) {
-  const [hasComeNear, setHasComeNear] = React.useState(!enabled);
-
-  React.useEffect(() => {
-    if (hasComeNear) return undefined;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setHasComeNear(true);
-      },
-      { rootMargin: '400px 0px' }
-    );
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [hasComeNear, ref]);
-
-  return hasComeNear;
+function getStep(track) {
+  return track.firstElementChild?.getBoundingClientRect().width || 0;
 }
 
 /**
- * `lazy` starts the carousel only when it comes near the screen. Starting measures every slide,
- * which adds up on a page with many carousels. Until then it shows its first slides.
+ * A native scroll-snap strip. The browser moves it off the main thread, so swipes stay smooth while
+ * the page is busy and work before React starts. State only changes once the strip comes to rest.
+ *
+ * `autoplay` moves one slide at a time while the carousel is on screen and nobody is using it.
  * @param {Record<string, any>} props
  */
-function Carousel({
-  lazy = false,
-  orientation = 'horizontal',
-  opts,
-  setApi,
-  plugins,
-  ssr,
-  className,
-  children,
-  ...props
-}) {
+export function Carousel({ autoplay = false, label, className, children, ...props }) {
   const rootRef = React.useRef(null);
-  const canStart = useHasComeNear(rootRef, lazy);
-  const reactId = React.useId();
-  const carouselId = React.useMemo(
-    () => `embla-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`,
-    [reactId]
-  );
-  const contentId = `${carouselId}-container`;
-  const { emblaOptions, ssrPluginOptions: legacySsrPluginOptions } = React.useMemo(
-    () => withoutLegacySsrOption(opts),
-    [opts]
-  );
-  const ssrPluginOptions = ssr || legacySsrPluginOptions;
-  const emblaPlugins = React.useMemo(() => {
-    const nextPlugins = Array.isArray(plugins) ? [...plugins] : [];
-    const hasSsrPlugin = nextPlugins.some((plugin) => plugin?.name === 'ssr');
+  const trackRef = React.useRef(null);
+  // `count` is the number of places the strip can stop at, null until it is measured.
+  const [{ index, count }, setPosition] = React.useState({ index: 0, count: null });
 
-    if (!hasSsrPlugin && ssrPluginOptions) {
-      nextPlugins.push(Ssr(ssrPluginOptions));
-    }
+  const { handlePointerInteraction } = useAutoplayInView({
+    containerRef: rootRef,
+    enabled: autoplay,
+    onAdvance() {
+      const track = trackRef.current;
+      if (!track || rootRef.current.querySelector(':focus-visible')) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    return nextPlugins;
-  }, [plugins, ssrPluginOptions]);
-  const [carouselRef, api, serverApi] = useEmblaCarousel(
-    {
-      axis: orientation === 'horizontal' ? 'x' : 'y',
-      ...emblaOptions,
-    },
-    emblaPlugins
-  );
-  const ssrStyles = !api ? getCarouselSsrStyles(serverApi, contentId) : '';
-
-  React.useEffect(() => {
-    if (!api) {
-      return;
-    }
-
-    if (setApi) {
-      setApi(api);
-    }
-
-    return () => {
-      if (setApi) {
-        setApi(undefined);
+      if (track.scrollLeft >= track.scrollWidth - track.clientWidth - 1) {
+        track.scrollTo({ left: 0, behavior: 'instant' });
+      } else {
+        track.scrollBy({ left: getStep(track) });
       }
-    };
-  }, [api, setApi]);
+    },
+  });
 
   const value = React.useMemo(
     () => ({
-      carouselRef: canStart ? carouselRef : undefined,
-      api,
-      contentId,
-      orientation,
-      canGoToPrev: () => (typeof api?.canScrollPrev === 'function' ? api.canScrollPrev() : typeof api?.canGoToPrev === 'function' ? api.canGoToPrev() : false),
-      canGoToNext: () => (typeof api?.canScrollNext === 'function' ? api.canScrollNext() : typeof api?.canGoToNext === 'function' ? api.canGoToNext() : false),
-      goToPrev: (instant) => (typeof api?.scrollPrev === 'function' ? api.scrollPrev(instant) : api?.goToPrev?.(instant)),
-      goToNext: (instant) => (typeof api?.scrollNext === 'function' ? api.scrollNext(instant) : api?.goToNext?.(instant)),
-      goTo: (index, instant, direction) => (typeof api?.scrollTo === 'function' ? api.scrollTo(index, instant) : api?.goTo?.(index, instant, direction)),
-      selectedSnap: () => (typeof api?.selectedScrollSnap === 'function' ? api.selectedScrollSnap() : typeof api?.selectedSnap === 'function' ? api.selectedSnap() : 0),
-      scrollPrev: (instant) => (typeof api?.scrollPrev === 'function' ? api.scrollPrev(instant) : api?.goToPrev?.(instant)),
-      scrollNext: (instant) => (typeof api?.scrollNext === 'function' ? api.scrollNext(instant) : api?.goToNext?.(instant)),
-      scrollTo: (index, instant, direction) => (typeof api?.scrollTo === 'function' ? api.scrollTo(index, instant) : api?.goTo?.(index, instant, direction)),
-      selectedScrollSnap: () => (typeof api?.selectedScrollSnap === 'function' ? api.selectedScrollSnap() : typeof api?.selectedSnap === 'function' ? api.selectedSnap() : 0),
+      trackRef,
+      label,
+      index,
+      count,
+      setPosition,
+      goTo(target) {
+        const track = trackRef.current;
+        if (!track) return;
+        track.scrollTo({ left: target * getStep(track) });
+        // At once, so quick taps on the arrows add up instead of counting from the slide being left.
+        setPosition((previous) => ({ ...previous, index: target }));
+      },
     }),
-    [api, canStart, carouselRef, contentId, orientation]
+    [label, index, count]
   );
 
   return (
@@ -190,11 +73,9 @@ function Carousel({
       <div
         ref={rootRef}
         className={cn('relative', className)}
-        role="region"
-        aria-roledescription="carousel"
+        onPointerDownCapture={autoplay ? handlePointerInteraction : undefined}
         {...props}
       >
-        {ssrStyles ? <style>{ssrStyles}</style> : null}
         {children}
       </div>
     </CarouselContext.Provider>
@@ -202,41 +83,121 @@ function Carousel({
 }
 
 /** @param {Record<string, any>} props */
-function CarouselContent({ className, viewportClassName, ...props }) {
-  const { carouselRef, contentId, orientation } = useCarousel();
+export function CarouselContent({ className, children, ...props }) {
+  const { trackRef, label, setPosition } = useCarousel();
+  const dragRef = React.useRef(null);
+  const size = React.Children.count(children);
+
+  React.useEffect(() => {
+    const track = trackRef.current;
+
+    function sync() {
+      if (!dragRef.current) delete track.dataset.dragging;
+      const step = getStep(track);
+      if (!step) return;
+
+      const end = track.scrollWidth - track.clientWidth;
+      // The last stop can be less than a full step away when the next slide peeks into view.
+      const last = Math.max(0, Math.ceil((end - 1) / step));
+      const current = end - track.scrollLeft <= 1 ? last : Math.round(track.scrollLeft / step);
+      const index = Math.max(0, Math.min(current, last));
+      setPosition((previous) =>
+        previous.index === index && previous.count === last + 1 ? previous : { index, count: last + 1 }
+      );
+    }
+
+    const observer = new ResizeObserver(sync);
+    observer.observe(track);
+
+    let timer;
+    function syncAfterPause() {
+      clearTimeout(timer);
+      timer = setTimeout(sync, 100);
+    }
+    const hasScrollEnd = 'onscrollend' in track;
+    if (hasScrollEnd) track.addEventListener('scrollend', sync);
+    else track.addEventListener('scroll', syncAfterPause, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      track.removeEventListener('scrollend', sync);
+      track.removeEventListener('scroll', syncAfterPause);
+    };
+  }, [trackRef, setPosition, size]);
+
+  // Touch and trackpad scrolling stay native. A mouse is captured only once it drags.
+  function startDrag(event) {
+    const track = event.currentTarget;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || track.scrollWidth <= track.clientWidth) return;
+    dragRef.current = { id: event.pointerId, x: event.clientX, left: track.scrollLeft, isActive: false };
+  }
+
+  function moveDrag(event) {
+    const drag = dragRef.current;
+    if (!drag || event.pointerId !== drag.id || !event.buttons) return;
+
+    const track = event.currentTarget;
+    const distance = drag.x - event.clientX;
+    if (!drag.isActive) {
+      if (Math.abs(distance) < 6) return;
+      drag.isActive = true;
+      track.setPointerCapture(drag.id);
+      track.dataset.dragging = 'true';
+    }
+    track.scrollTo({ left: drag.left + distance, behavior: 'instant' });
+  }
+
+  function endDrag(event) {
+    const drag = dragRef.current;
+    if (drag?.id !== event.pointerId) return;
+    dragRef.current = null;
+    if (!drag.isActive) return;
+
+    // Slide to the next stop in the direction of the drag. Snapping returns when it arrives.
+    const track = event.currentTarget;
+    const step = getStep(track);
+    const position = track.scrollLeft / step;
+    const target = track.scrollLeft > drag.left ? Math.ceil(position - 0.2) : Math.floor(position + 0.2);
+    const left = Math.max(0, Math.min(target * step, track.scrollWidth - track.clientWidth));
+    if (Math.abs(left - track.scrollLeft) < 1) delete track.dataset.dragging;
+    else track.scrollTo({ left });
+  }
 
   return (
-    <div ref={carouselRef} className={cn('overflow-hidden', viewportClassName)}>
-      <div
-        id={contentId}
-        className={cn(
-          'flex touch-pan-y',
-          orientation === 'horizontal' ? '-ml-4' : '-mt-4 flex-col',
-          className
-        )}
-        {...props}
-      />
+    <div
+      ref={trackRef}
+      role="region"
+      aria-roledescription="carousel"
+      aria-label={label}
+      tabIndex={0}
+      className={cn(
+        'hide-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain motion-safe:scroll-smooth',
+        'data-dragging:cursor-grabbing data-dragging:snap-none data-dragging:select-none',
+        'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring',
+        className
+      )}
+      onPointerDown={startDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
+      onDragStart={(event) => event.preventDefault()}
+      {...props}
+    >
+      {children}
     </div>
   );
 }
 
-/** @param {Record<string, any>} props */
-function CarouselItem({ className, ...props }) {
-  const { orientation } = useCarousel();
-
+/** Set its width with a `basis-*` class and the space between slides with left padding. */
+export function CarouselItem({ className, ...props }) {
   return (
     <div
-      data-embla-slide
       role="group"
       aria-roledescription="slide"
-      className={cn(
-        'min-w-0 shrink-0 grow-0 basis-full',
-        orientation === 'horizontal' ? 'pl-4' : 'pt-4',
-        className
-      )}
+      className={cn('min-w-0 shrink-0 grow-0 basis-full snap-start', className)}
       {...props}
     />
   );
 }
-
-export { Carousel, CarouselContent, CarouselItem, useCarousel };

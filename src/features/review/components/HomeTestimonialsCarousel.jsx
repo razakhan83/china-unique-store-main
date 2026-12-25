@@ -1,7 +1,6 @@
 'use client';
 
 import { CarouselSliderDots } from '@/components/SliderDots';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { BadgeCheck, Star } from 'lucide-react';
 import {
   Carousel,
@@ -11,81 +10,36 @@ import {
 import { CarouselArrows } from '@/features/category/components/CategoryProductSlider';
 import SectionHeader from '@/features/home/components/SectionHeader';
 import { cn } from '@/lib/utils';
-import { useAutoplayInView } from '@/hooks/useAutoplayInView';
 
 export default function HomeTestimonialsCarousel({
   reviews = [],
   title = 'Customer reviews',
   description = '',
 }) {
-  const [emblaApi, setEmblaApi] = useState(null);
-  const wrapperRef = useRef(null);
-
   const reviewCount = Array.isArray(reviews) ? reviews.length : 0;
   const isInteractive = reviewCount > 1;
-
-  const advance = useCallback(() => {
-    if (!emblaApi || wrapperRef.current?.querySelector(':focus-visible')) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (typeof emblaApi.scrollNext === 'function') {
-      emblaApi.scrollNext();
-    } else if (typeof emblaApi.goToNext === 'function') {
-      emblaApi.goToNext();
-    }
-  }, [emblaApi]);
-
-  const { handlePointerInteraction } = useAutoplayInView({
-    containerRef: wrapperRef,
-    onAdvance: advance,
-    intervalMs: 8000,
-    idleResumeMs: 10000,
-    enabled: Boolean(emblaApi && isInteractive),
-    pauseOnHover: true,
-  });
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    emblaApi.on('pointerdown', handlePointerInteraction);
-    return () => {
-      if (typeof emblaApi.off === 'function') {
-        emblaApi.off('pointerdown', handlePointerInteraction);
-      }
-    };
-  }, [emblaApi, handlePointerInteraction]);
 
   if (reviewCount === 0) {
     return null;
   }
 
   return (
-    <section
-      ref={wrapperRef}
-      className="store-section isolate bg-background"
-    >
+    <section className="store-section isolate bg-background">
       <div className="store-container">
-        <Carousel
-          aria-label={title || 'Customer reviews'}
-          setApi={setEmblaApi}
-          opts={{
-            align: 'start',
-            loop: reviewCount > 2,
-            watchDrag: true,
-            duration: 25,
-          }}
-          className="flex flex-col"
-        >
+        <Carousel label={title || 'Customer reviews'} autoplay={isInteractive} className="flex flex-col">
           <SectionHeader title={title || 'Customer reviews'} description={description}>
-            {isInteractive ? <CarouselArrows itemLabel="review" className="flex" onInteract={handlePointerInteraction} /> : null}
+            {isInteractive ? <CarouselArrows itemLabel="review" className="flex" /> : null}
           </SectionHeader>
 
           {/* Review Cards */}
-          <CarouselContent className="-ml-3 md:-ml-4" viewportClassName="overflow-hidden">
-            {reviews.map((review) => {
+          <CarouselContent className="-ml-3 md:-ml-4">
+            {reviews.map((review, reviewIndex) => {
               const rating = Math.min(5, Math.max(1, Number(review.rating || 5)));
 
               return (
                 <CarouselItem
                   key={review._id}
+                  aria-label={`${reviewIndex + 1} of ${reviewCount}`}
                   className="pl-3 basis-[88%] sm:basis-1/2 lg:basis-1/3 md:pl-4"
                 >
                   <figure className="flex h-full flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:p-5">

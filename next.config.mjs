@@ -34,9 +34,6 @@ const nextConfig = {
     agentUpgrade: 'latest',
     // Long product descriptions, custom pages and bulk edits are saved through server actions (default 1 MB).
     serverActions: { bodySizeLimit: '4mb' },
-    optimizePackageImports: [
-      'embla-carousel-react',
-    ],
   },
 
   // ── Keep heavy server-only libs out of the client bundle ─────────────────────

@@ -8,7 +8,7 @@ export default function ProductDetailsTabs({ reviewCount, descriptionContent, re
     <Accordion
       type="multiple"
       defaultValue={['description', 'reviews']}
-      className="mt-8 md:mt-14 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12"
+      className="md:mt-14 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12"
     >
       <AccordionItem value="description" className="border-t border-border not-last:border-b-0">
         <AccordionTrigger heading="h2" className={triggerClass}>Description</AccordionTrigger>

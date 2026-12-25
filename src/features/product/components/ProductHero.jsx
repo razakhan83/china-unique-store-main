@@ -157,7 +157,7 @@ function ProductFacts({ product, settings }) {
   const otherFee = Number(settings.outsideKarachiDeliveryFee) || 300;
 
   return (
-    <Accordion type="multiple" className="border-y border-border">
+    <Accordion type="multiple" className="border-t border-border">
       {(product.bulletPoints?.length > 0 || product.specifications?.length > 0) && (
         <AccordionItem value="details">
           <AccordionTrigger heading="h2" className={factTriggerClass}>Product details</AccordionTrigger>
@@ -270,7 +270,7 @@ export function ProductDetailSkeleton() {
               ))}
             </div>
 
-            <div className="divide-y divide-border border-y border-border">
+            <div className="divide-y divide-border border-t border-border">
               {['7rem', '8rem'].map((width) => (
                 <div key={width}>
                   <SkeletonLines className="border border-transparent py-3 text-base" widths={[width]} />

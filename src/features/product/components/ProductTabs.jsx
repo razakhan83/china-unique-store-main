@@ -24,7 +24,7 @@ export async function ProductTabs({ slug }) {
 
 export function ProductTabsSkeleton() {
   return (
-    <div className="mt-8 md:mt-14 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
+    <div className="md:mt-14 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12">
       {['7rem', '6rem'].map((width, index) => (
         <div key={width} className="border-t border-border pb-6">
           <SkeletonLines className="border border-transparent py-4 text-lg" widths={[width]} />

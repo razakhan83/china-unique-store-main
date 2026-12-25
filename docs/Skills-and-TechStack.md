@@ -174,14 +174,11 @@ China Unique Store is a full-stack Pakistani e-commerce application. The entire 
 
 ---
 
-## 9. Carousel — Embla Carousel
+## 9. Carousel — native scroll snap
 
-| Package | Version |
-|---|---|
-| `embla-carousel-react` | ^9.0.0-rc04 |
-| `embla-carousel-ssr` | ^9.0.0-rc04 |
+No package. `src/components/ui/carousel.jsx` is a CSS scroll-snap strip, used by `CategoryProductSlider.jsx` and `HomeTestimonialsCarousel.jsx`. `ProductGallery.jsx` and `HomeProductSlider.jsx` scroll the same way with their own markup.
 
-**Why:** Powers `src/components/ui/carousel.jsx`, used by `ProductGallery.jsx`, `CategoryProductSlider.jsx`, `HomeCategoriesGrid.jsx` and `HomeTestimonialsCarousel.jsx`. The hero slider has its own code. Embla is performant and imperative — no opinionated markup.
+**Why:** The browser moves the strip off the main thread, so swipes stay smooth while the page is busy. A JavaScript carousel has to run on every frame.
 
 ---
 

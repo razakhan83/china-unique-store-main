@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useCarousel } from '@/components/ui/carousel';
 import { cn } from '@/lib/utils';
 
@@ -51,34 +50,9 @@ export default function SliderDots({ count, index, onSelect, label = 'slide', to
   );
 }
 
-/** SliderDots wired to the surrounding <Carousel>. */
+/** SliderDots wired to the surrounding <Carousel>. `slideCount` is used until it is measured. */
 export function CarouselSliderDots({ slideCount, ...props }) {
-  const { api } = useCarousel();
-  const [state, setState] = useState({ index: 0, count: slideCount });
+  const { index, count, goTo } = useCarousel();
 
-  useEffect(() => {
-    if (!api) return undefined;
-    const sync = () => {
-      const snaps = api.scrollSnapList?.() ?? api.snapList?.();
-      const count = snaps?.length || slideCount;
-      const selected = api.selectedScrollSnap?.() ?? api.selectedSnap?.() ?? 0;
-      setState({ count, index: selected % (count || 1) });
-    };
-    sync();
-    api.on('select', sync);
-    api.on('reinit', sync);
-    return () => {
-      api.off('select', sync);
-      api.off('reinit', sync);
-    };
-  }, [api, slideCount]);
-
-  return (
-    <SliderDots
-      count={state.count}
-      index={state.index}
-      onSelect={(i) => (api?.scrollTo ? api.scrollTo(i) : api?.goTo?.(i))}
-      {...props}
-    />
-  );
+  return <SliderDots count={count ?? slideCount} index={index} onSelect={goTo} {...props} />;
 }

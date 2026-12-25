@@ -1,11 +1,10 @@
 'use client';
 import { withKeys } from '@/lib/withKeys';
 import SliderDots from '@/components/SliderDots';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, ImageIcon, Maximize2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
-import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { Badge } from '@/components/ui/badge';
 import { CLOUDINARY_IMAGE_PRESETS, optimizeCloudinaryUrl } from '@/lib/cloudinaryImage';
 import { normalizeProductImage } from '@/features/product/product-images';
@@ -17,68 +16,56 @@ import { cn } from '@/lib/utils';
 
 const photoButtonClass = 'absolute rounded-full bg-card/90 hover:bg-card hover:text-primary';
 
+/** Scrolls inside the strip only, never the page. */
+function scrollStripTo(strip, left, smooth) {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  strip.scrollTo({ left, behavior: smooth && !reduceMotion ? 'smooth' : 'instant' });
+}
+
+/**
+ * The photos are a native scroll-snap strip, not a JavaScript carousel: the browser moves them off
+ * the main thread, so a swipe stays smooth while the page is busy and works before React starts.
+ */
 export default function ProductGallery({ images, product }) {
   const flashLive = useFlashSaleActive(product?.discountType === 'time-based' ? product.discountEndsAt : null);
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [mainApi, setMainApi] = useState();
-  const [thumbsApi, setThumbsApi] = useState();
+  const [isFirstPhotoLoaded, setIsFirstPhotoLoaded] = useState(false);
+  const photosRef = useRef(null);
+  const thumbsRef = useRef(null);
   const normalizedImages = useMemo(
     () => (Array.isArray(images) ? images.map(normalizeProductImage).filter(Boolean) : []),
     [images]
   );
   const hasMultipleImages = normalizedImages.length > 1;
-  const mainOptions = useMemo(
-    () => ({
-      active: hasMultipleImages,
-      align: 'start',
-      focus: false,
-      loop: hasMultipleImages,
-      slideChanges: false,
-      slidesToScroll: 1,
-    }),
-    [hasMultipleImages]
-  );
-  const mainSsr = useMemo(
-    () =>
-      hasMultipleImages
-        ? {
-            slideSizes: Array.from({ length: normalizedImages.length }, () => 100),
-          }
-        : undefined,
-    [hasMultipleImages, normalizedImages.length]
-  );
-  const thumbsOptions = useMemo(
-    () => ({
-      active: hasMultipleImages,
-      align: 'start',
-      containScroll: 'trimSnaps',
-      dragFree: true,
-      slideChanges: false,
-      slidesToScroll: 1,
-    }),
-    [hasMultipleImages]
-  );
 
+  // The photo that fills most of the frame is the selected one. No work runs while it moves.
   useEffect(() => {
-    if (!mainApi) {
-      return;
-    }
+    const strip = photosRef.current;
+    if (!strip || !hasMultipleImages) return undefined;
 
-    const syncSelection = () => {
-      const nextIndex = mainApi.selectedSnap();
-      setSelectedIndex(nextIndex);
-      thumbsApi?.goTo(nextIndex);
-    };
+    const slides = [...strip.children];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const shown = entries.find((entry) => entry.intersectionRatio >= 0.6);
+        if (shown) setSelectedIndex(slides.indexOf(shown.target));
+      },
+      { root: strip, threshold: 0.6 }
+    );
+    slides.forEach((slide) => observer.observe(slide));
+    return () => observer.disconnect();
+  }, [hasMultipleImages, normalizedImages]);
 
-    syncSelection();
-    mainApi.on('select', syncSelection);
-    mainApi.on('reinit', syncSelection);
+  // Keeps the selected thumbnail in view.
+  useEffect(() => {
+    const strip = thumbsRef.current;
+    const thumb = strip?.children[selectedIndex];
+    if (!thumb) return;
 
-    return () => {
-      mainApi.off('select', syncSelection);
-      mainApi.off('reinit', syncSelection);
-    };
-  }, [mainApi, thumbsApi]);
+    const start = thumb.offsetLeft;
+    const end = start + thumb.offsetWidth;
+    if (start < strip.scrollLeft) scrollStripTo(strip, start, true);
+    else if (end > strip.scrollLeft + strip.clientWidth) scrollStripTo(strip, end - strip.clientWidth, true);
+  }, [selectedIndex]);
 
   if (normalizedImages.length === 0) {
     return (
@@ -90,7 +77,11 @@ export default function ProductGallery({ images, product }) {
   }
 
   const handleThumbnailClick = (index) => {
-    mainApi?.goTo(index);
+    const strip = photosRef.current;
+    if (!strip) return;
+    // Only a neighbour slides in. Further photos switch at once instead of running past the others.
+    scrollStripTo(strip, index * strip.clientWidth, Math.abs(index - selectedIndex) === 1);
+    setSelectedIndex(index);
   };
 
   const showNeighbour = (step) => {
@@ -127,33 +118,35 @@ export default function ProductGallery({ images, product }) {
           <ProductWishlistButton product={product} mode="detail" className={cn(photoButtonClass, 'max-sm:size-11 max-sm:px-0', 'right-3 top-3 z-20')} />
         )}
 
-        <Carousel
-          setApi={setMainApi}
-          opts={mainOptions}
-          ssr={mainSsr}
-          className="h-full"
+        <div
+          ref={photosRef}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Product photos"
+          tabIndex={hasMultipleImages ? 0 : undefined}
+          className="hide-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-[inherit] focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring"
         >
-          <CarouselContent viewportClassName="h-full" className="ml-0 h-full">
-            {withKeys(normalizedImages, (image) => image.url).map(({ item: image, key }, index) => {
-              const productName = product?.Name || product?.name || 'Product';
-              return (
-                <CarouselItem key={key} className="h-full basis-full pl-0">
-                  <div className="relative h-full w-full">
-                    <Image
-                      src={optimizeCloudinaryUrl(image.url, CLOUDINARY_IMAGE_PRESETS.productGalleryMain)}
-                      alt={`${productName} - View ${index + 1}`}
-                      fill
-                      sizes="(min-width: 1440px) 660px, (min-width: 768px) 50vw, 100vw"
-                      className="object-contain"
-                      preload={index === 0}
-                      fetchPriority={index === 0 ? 'high' : 'auto'}
-                    />
-                  </div>
-                </CarouselItem>
-              );
-            })}
-          </CarouselContent>
-        </Carousel>
+          {withKeys(normalizedImages, (image) => image.url).map(({ item: image, key }, index) => {
+            const productName = product?.Name || product?.name || 'Product';
+            return (
+              <div key={key} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${normalizedImages.length}`} className="relative h-full w-full shrink-0 snap-start snap-always">
+                <Image
+                  src={optimizeCloudinaryUrl(image.url, CLOUDINARY_IMAGE_PRESETS.productGalleryMain)}
+                  alt={`${productName} - View ${index + 1}`}
+                  fill
+                  sizes="(min-width: 1440px) 660px, (min-width: 768px) 50vw, 100vw"
+                  className="object-contain"
+                  preload={index === 0}
+                  fetchPriority={index === 0 ? 'high' : 'auto'}
+                  // The next photos load ahead of the swipe, once the first one is in.
+                  loading={index > 0 ? (isFirstPhotoLoaded && index <= selectedIndex + 2 ? 'eager' : 'lazy') : undefined}
+                  onLoad={index === 0 ? () => setIsFirstPhotoLoaded(true) : undefined}
+                  draggable={false}
+                />
+              </div>
+            );
+          })}
+        </div>
 
         {hasMultipleImages && (
           <SliderDots
@@ -209,40 +202,31 @@ export default function ProductGallery({ images, product }) {
       </div>
 
       {hasMultipleImages ? (
-        <Carousel
-          setApi={setThumbsApi}
-          opts={thumbsOptions}
-          className="hidden w-full md:block"
-        >
-          <CarouselContent className="-ml-3">
-            {withKeys(normalizedImages, (image) => image.url).map(({ item: image, key }, index) => (
-              <CarouselItem
-                key={key}
-                className="basis-1/5 pl-3"
+        <div ref={thumbsRef} className="hide-scrollbar relative hidden w-full gap-3 overflow-x-auto overscroll-x-contain md:flex">
+          {withKeys(normalizedImages, (image) => image.url).map(({ item: image, key }, index) => (
+            <div key={key} className="w-[calc((100%-3rem)/5)] shrink-0">
+              <button
+                type="button"
+                onClick={() => handleThumbnailClick(index)}
+                aria-label={`Show product image ${index + 1}`}
+                aria-pressed={index === selectedIndex}
+                className={`relative block aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-card outline-none transition-[opacity,border-color] focus-visible:ring-3 focus-visible:ring-ring/65 focus-visible:ring-inset ${
+                  index === selectedIndex
+                    ? 'border-primary'
+                    : 'border-border hover:border-field-strong'
+                }`}
               >
-                <button
-                  type="button"
-                  onClick={() => handleThumbnailClick(index)}
-                  aria-label={`Show product image ${index + 1}`}
-                  aria-pressed={index === selectedIndex}
-                  className={`relative block aspect-square w-full min-w-0 cursor-pointer overflow-hidden rounded-lg border-2 bg-card outline-none transition-[opacity,border-color] focus-visible:ring-3 focus-visible:ring-ring/65 focus-visible:ring-inset ${
-                    index === selectedIndex
-                      ? 'border-primary'
-                      : 'border-border hover:border-field-strong'
-                  }`}
-                >
-                  <Image
-                    src={optimizeCloudinaryUrl(image.url, CLOUDINARY_IMAGE_PRESETS.productGalleryThumb)}
-                    alt={`${product?.Name || product?.name || 'Product'} thumbnail ${index + 1}`}
-                    fill
-                    sizes="130px"
-                    className="object-contain"
-                  />
-                </button>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-        </Carousel>
+                <Image
+                  src={optimizeCloudinaryUrl(image.url, CLOUDINARY_IMAGE_PRESETS.productGalleryThumb)}
+                  alt={`${product?.Name || product?.name || 'Product'} thumbnail ${index + 1}`}
+                  fill
+                  sizes="130px"
+                  className="object-contain"
+                />
+              </button>
+            </div>
+          ))}
+        </div>
       ) : null}
     </div>
   );
