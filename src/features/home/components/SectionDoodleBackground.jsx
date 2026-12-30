@@ -79,31 +79,41 @@ const PLACES = [
   [3, 288, 48, 10], [2, 288, 144, -8],
 ];
 
+const TILE_CACHE = new Map();
+
+function getFamilyTileDataUri(family) {
+  if (TILE_CACHE.has(family)) return TILE_CACHE.get(family);
+  const paths = MOTIFS[family] || MOTIFS.brand;
+  const body = PLACES.map(([motif, x, y, turn]) => {
+    const d = paths[motif] || paths[0];
+    return `<g transform="translate(${x + 24} ${y}) rotate(${turn} 24 24)"><path d="${d}"/></g><circle cx="${x + 48}" cy="${(y + 72) % 192}" r="1.5"/>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 384 192" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+  const uri = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  TILE_CACHE.set(family, uri);
+  return uri;
+}
+
 /** A tiled line drawing for the category, in the brand color. Fills the nearest positioned parent and
  *  fades out at its top and bottom. */
 export default function SectionDoodleBackground({ categoryLabel = '' }) {
   const label = String(categoryLabel || '').toLowerCase();
   const family = getCategoryFamily(label);
-  const id = `pattern-${family}-${label.replace(/[^a-z0-9]+/g, '-')}`;
+  const tileMask = getFamilyTileDataUri(family);
 
   return (
-    <svg aria-hidden="true" focusable="false" className="section-tint-pattern pointer-events-none absolute inset-0 size-full text-primary opacity-10">
-      <defs>
-        {MOTIFS[family].map((path, index) => (
-          <path key={path} id={`${id}-${index}`} d={path} />
-        ))}
-        <pattern id={id} width="384" height="192" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-            {PLACES.map(([motif, x, y, turn]) => (
-              <g key={`${x}-${y}`}>
-                <use href={`#${id}-${motif}`} transform={`translate(${x + 24} ${y}) rotate(${turn} 24 24)`} />
-                <circle cx={x + 48} cy={(y + 72) % 192} r="1.5" />
-              </g>
-            ))}
-          </g>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill={`url(#${id})`} />
-    </svg>
+    <div aria-hidden="true" className="section-tint-pattern pointer-events-none absolute inset-0 size-full overflow-hidden">
+      <div
+        className="size-full bg-primary opacity-10"
+        style={{
+          maskImage: tileMask,
+          WebkitMaskImage: tileMask,
+          maskRepeat: 'repeat',
+          WebkitMaskRepeat: 'repeat',
+          maskSize: '384px 192px',
+          WebkitMaskSize: '384px 192px',
+        }}
+      />
+    </div>
   );
 }

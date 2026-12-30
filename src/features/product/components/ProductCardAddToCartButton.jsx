@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { BellRing } from 'lucide-react';
 
 import { buttonVariants } from '@/components/ui/button-variants';
@@ -18,7 +18,6 @@ const buttonClass =
   "relative cursor-pointer rounded-full after:absolute after:-inset-1 after:content-[''] md:after:hidden";
 
 export default function ProductCardAddToCartButton({ product, isOutOfStock = false }) {
-  const router = useRouter();
   const { addToCart } = useCartActions() || {};
   const [isAdded, setIsAdded] = useState(false);
   const lastAddRef = useRef(0);
@@ -30,15 +29,15 @@ export default function ProductCardAddToCartButton({ product, isOutOfStock = fal
 
   if (isOutOfStock) {
     return (
-      <button
-        type="button"
-        onClick={() => router.push(`/products/${product.slug || product._id || product.id}`)}
+      <Link
+        href={`/products/${product.slug || product._id || product.id}`}
+        prefetch={false}
         className={cn(buttonVariants({ variant: 'outline', size: 'icon-sm' }), buttonClass)}
         aria-label={`Notify me when ${productName} is in stock`}
         title="Notify me when in stock"
       >
         <BellRing aria-hidden="true" />
-      </button>
+      </Link>
     );
   }
 

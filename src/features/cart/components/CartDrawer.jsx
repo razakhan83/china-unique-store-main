@@ -4,7 +4,6 @@ import { quickSheetClass } from '@/components/ui/sheet-classes';
 import { withKeys } from '@/lib/withKeys';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useAutoAnimate } from '@formkit/auto-animate/react';
 import CartLineItem from '@/features/cart/components/CartLineItem';
 import ClearCartButton from '@/features/cart/components/ClearCartButton';
 import FreeShippingProgress from '@/features/cart/components/FreeShippingProgress';
@@ -31,7 +30,6 @@ import {
   SheetContent,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { buildCartWhatsAppMessage, createWhatsAppUrl } from '@/lib/whatsapp';
 import { cn } from '@/lib/utils';
 import { formatPrice, getSellingPrice } from '@/features/product/product-pricing';
@@ -40,7 +38,6 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
   const { cart } = useCartItems();
   const { isCartOpen } = useCartUi();
   const { updateQuantity, removeFromCart, clearCart, setIsCartOpen } = useCartActions();
-  const [animationParent] = useAutoAnimate();
 
   const subtotal = cart.reduce((total, item) => {
     return total + getSellingPrice(item) * item.quantity;
@@ -68,7 +65,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
           </SidebarHeader>
 
           <SidebarContent>
-            <ScrollArea className="min-h-0 flex-1 px-4 py-2 md:px-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-2 md:px-5">
               {cart.length ? (
                 <>
                   <div className="flex min-h-11 items-center justify-between gap-3">
@@ -77,7 +74,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
                     </p>
                     <ClearCartButton onClear={clearCart} />
                   </div>
-                  <ul ref={animationParent} className="divide-y divide-border border-t border-border">
+                  <ul className="divide-y divide-border border-t border-border">
                     {withKeys(cart, (item) => item.id || item.slug || item._id || item.Name || item.name).map(({ item, key }) => (
                       <li key={key}>
                         <CartLineItem
@@ -112,7 +109,7 @@ export default function CartDrawer({ whatsappNumber = '', storeName = SITE_NAME,
                   </EmptyContent>
                 </Empty>
               )}
-            </ScrollArea>
+            </div>
           </SidebarContent>
 
           {cart.length ? (

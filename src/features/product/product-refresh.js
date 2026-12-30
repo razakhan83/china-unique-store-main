@@ -11,6 +11,6 @@ export function refreshProduct(product, { previousSlug = '', everyPage = false }
   for (const key of new Set([product?.slug, product?._id?.toString(), previousSlug])) {
     if (key) revalidateTag(productTags.detail(key), { expire: 0 });
   }
-  revalidateTag(productTags.lists, { expire: 0 });
+  revalidateTag(productTags.lists, everyPage ? { expire: 0 } : 'max');
   revalidateTag(productTags.all, everyPage ? { expire: 0 } : 'max');
 }

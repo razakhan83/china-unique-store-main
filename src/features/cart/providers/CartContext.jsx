@@ -93,6 +93,7 @@ export function CartProvider({ children }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const hasReadCart = useRef(false);
+  const skipNextSave = useRef(true);
 
   // Runs again when the browser's Back button returns to a store page that Next.js kept in memory.
   useEffect(() => {
@@ -120,6 +121,10 @@ export function CartProvider({ children }) {
 
   useEffect(() => {
     if (!isInitialized) return;
+    if (skipNextSave.current) {
+      skipNextSave.current = false;
+      return;
+    }
     saveCart(cart);
   }, [cart, isInitialized]);
 

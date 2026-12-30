@@ -175,13 +175,33 @@ async function getHomePageRaw() {
   };
 }
 
-async function getProductsForHomeCategorySectionsRaw(categoryIds = []) {
-  const uniqueIds = Array.from(new Set((Array.isArray(categoryIds) ? categoryIds : []).filter(Boolean)));
-  if (uniqueIds.length === 0) return [];
+async function getProductsForHomeCategorySectionsRaw(categorySections = []) {
+  const limitByCategory = new Map();
+  for (const section of Array.isArray(categorySections) ? categorySections : []) {
+    const id = section?.categoryId;
+    if (!id) continue;
+    const requested = Math.min(24, Math.max(1, Number(section.productLimit || 8)));
+    limitByCategory.set(id, Math.max(limitByCategory.get(id) || 0, requested));
+  }
+  if (limitByCategory.size === 0) return [];
 
   await mongooseConnect();
 
-  return loadProducts(findProductCards({ Category: { $in: uniqueIds } }).sort({ createdAt: -1 }));
+  const groups = await Promise.all(
+    [...limitByCategory.entries()].map(([categoryId, limit]) =>
+      loadProducts(findProductCards({ Category: categoryId }).sort({ createdAt: -1 }).limit(limit * 2)),
+    ),
+  );
+  const seen = new Set();
+  const combined = [];
+  for (const group of groups) {
+    for (const product of group) {
+      if (seen.has(product._id)) continue;
+      seen.add(product._id);
+      combined.push(product);
+    }
+  }
+  return combined;
 }
 
 /** One loader per product collection the home page can show. Each returns its products in display order. */
@@ -362,10 +382,10 @@ export async function getStorefrontHomePage() {
     (category) => category.isEnabled !== false && category.id !== 'special-offers',
   );
   const categoryMap = new Map(categories.map((category) => [category._id, category]));
-  const categorySectionIds = homePage.sections
-    .filter((section) => section.isEnabled !== false && section.type === 'ProductGridByCategory')
-    .map((section) => section.categoryId)
-    .filter(Boolean);
+  const categorySections = homePage.sections.filter(
+    (section) => section.isEnabled !== false && section.type === 'ProductGridByCategory' && section.categoryId,
+  );
+  const categorySectionIds = categorySections.map((section) => section.categoryId);
   const collectionSections = homePage.sections.filter(
     (section) => section.isEnabled !== false && section.type === 'ProductCollection',
   );
@@ -380,7 +400,7 @@ export async function getStorefrontHomePage() {
   const findSection = (type) => homePage.sections.find((section) => section.isEnabled !== false && section.type === type);
   const reviewSection = findSection('CustomerReviews');
   const [categoryProducts, collectionProductsMap, limitedOfferProducts, testimonials] = await Promise.all([
-    getProductsForHomeCategorySectionsRaw(categorySectionIds),
+    getProductsForHomeCategorySectionsRaw(categorySections),
     getProductsForHomeCollectionSectionsRaw(
       collectionSections.map((section) => section.collectionKey),
       collectionLimitMap,
@@ -389,6 +409,7 @@ export async function getStorefrontHomePage() {
     reviewSection ? getStorefrontTestimonials(reviewSection.reviewLimit || 10) : [],
   ]);
   const productsByCategoryId = new Map();
+  const productIdsByCategoryId = new Map();
   const requestedCategoryIds = new Set(categorySectionIds);
 
   for (const product of categoryProducts) {
@@ -400,11 +421,13 @@ export async function getStorefrontHomePage() {
 
       if (!productsByCategoryId.has(categoryId)) {
         productsByCategoryId.set(categoryId, []);
+        productIdsByCategoryId.set(categoryId, new Set());
       }
 
-      const items = productsByCategoryId.get(categoryId);
-      if (!items.some((item) => item._id === cardItem._id)) {
-        items.push(cardItem);
+      const seenIds = productIdsByCategoryId.get(categoryId);
+      if (!seenIds.has(cardItem._id)) {
+        seenIds.add(cardItem._id);
+        productsByCategoryId.get(categoryId).push(cardItem);
       }
     }
   }
@@ -472,11 +495,13 @@ export async function getStorefrontHomePage() {
         const mode = category.showcaseSelectionMode || 'pinned_first';
 
         let resolvedProducts = [];
+        const resolvedIds = new Set();
 
         if (mode === 'curated_only') {
           for (const pid of pinnedIds) {
             const matched = itemMap.get(String(pid));
-            if (matched && !resolvedProducts.some((p) => p._id === matched._id)) {
+            if (matched && !resolvedIds.has(matched._id)) {
+              resolvedIds.add(matched._id);
               resolvedProducts.push(matched);
               if (resolvedProducts.length >= limit) break;
             }
@@ -487,14 +512,16 @@ export async function getStorefrontHomePage() {
           // 'pinned_first'
           for (const pid of pinnedIds) {
             const matched = itemMap.get(String(pid));
-            if (matched && !resolvedProducts.some((p) => p._id === matched._id)) {
+            if (matched && !resolvedIds.has(matched._id)) {
+              resolvedIds.add(matched._id);
               resolvedProducts.push(matched);
               if (resolvedProducts.length >= limit) break;
             }
           }
           if (resolvedProducts.length < limit) {
             for (const item of allCategoryItems) {
-              if (!resolvedProducts.some((p) => p._id === item._id)) {
+              if (!resolvedIds.has(item._id)) {
+                resolvedIds.add(item._id);
                 resolvedProducts.push(item);
                 if (resolvedProducts.length >= limit) break;
               }

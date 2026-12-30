@@ -75,15 +75,6 @@ export default function StoreLogo({
 
   const innerContent = (
     <>
-      {priority && logoUrl ? (
-        <link
-          rel="preload"
-          as="image"
-          href={logoUrl}
-          type="image/avif"
-          fetchPriority="high"
-        />
-      ) : null}
       {hasLogo && (trimmed || white) ? (
         <TrimmedLogo src={logoUrl} storeName={storeName} white={white} onError={() => setImageError(true)} />
       ) : hasLogo ? (
@@ -96,7 +87,7 @@ export default function StoreLogo({
             alt={storeName || 'Store logo'}
             width={264}
             height={80}
-            fetchPriority={priority ? 'high' : 'auto'}
+            fetchPriority="auto"
             loading={priority ? 'eager' : 'lazy'}
             sizes={compact ? '208px' : '192px'}
             className="h-auto w-auto object-contain origin-left-center pointer-events-none"

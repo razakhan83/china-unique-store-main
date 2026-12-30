@@ -59,7 +59,7 @@ function LeadProduct({ product }) {
       <Link href={hrefOf(product)} tabIndex={-1} aria-hidden="true" className={LEAD_IMAGE_CLASS}>
         <ProductImage
           product={product}
-          preset={CLOUDINARY_IMAGE_PRESETS.productGalleryMain}
+          preset={CLOUDINARY_IMAGE_PRESETS.productLead}
           sizes="(max-width: 767px) 100vw, (max-width: 1023px) 40vw, 440px"
         />
       </Link>
@@ -102,7 +102,7 @@ export default async function HomeTrendingProducts() {
   cacheLife(HOME_PAGE_LIFE);
   cacheTag(productTags.all, productTags.lists);
 
-  const { items } = await getProductsList({ limit: 24, sort: 'newest' });
+  const { items } = await getProductsList({ limit: 12, sort: 'newest' });
   const [lead, ...rest] = items.filter(isInStock).slice(0, ROW_COUNT + 1);
   if (!lead) return null;
 

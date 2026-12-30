@@ -234,7 +234,6 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     line-height: 1.5;
-    text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -620,11 +619,11 @@ body:has(.navbar-shell) {
     --toast-top: calc(env(safe-area-inset-top, 0px) + var(--announcement-height) + 56px + 57px + 0.5rem);
   }
 }
-html[data-nav-hidden="true"] body:has(.navbar-shell) {
+[data-sonner-toaster][data-nav-hidden="true"] {
   --toast-top: calc(env(safe-area-inset-top, 0px) + 0.75rem);
 }
 @media (max-width: 767px) {
-  html[data-nav-hidden="true"] body:has(.products-page-bar) {
+  body:has(.products-page-bar) [data-sonner-toaster][data-nav-hidden="true"] {
     --toast-top: calc(env(safe-area-inset-top, 0px) + 57px + 0.5rem);
   }
 }
@@ -717,11 +716,11 @@ body:has(#checkout-root) #store-footer {
 #store-footer:has(#footer-wholesale) { contain-intrinsic-height: auto 1284px; }
 
 @media (min-width: 768px) {
-  .home-product-section { contain-intrinsic-height: auto 512px; }
+  .home-product-section { contain-intrinsic-height: auto 580px; }
   #store-animated-stats { contain-intrinsic-height: auto 229px; }
   #store-marquee-wrapper { contain-intrinsic-height: auto 933px; }
   #store-faq-wrapper { contain-intrinsic-height: auto 684px; }
-  #store-footer { contain-intrinsic-height: auto 695px; }
+  #store-footer { contain-intrinsic-height: auto 730px; }
   #store-footer:has(#footer-wholesale) { contain-intrinsic-height: auto 887px; }
 }
 
@@ -729,6 +728,6 @@ body:has(#checkout-root) #store-footer {
   #store-animated-stats { contain-intrinsic-height: auto 172px; }
   #store-marquee-wrapper { contain-intrinsic-height: auto 624px; }
   #store-faq-wrapper { contain-intrinsic-height: auto 506px; }
-  #store-footer { contain-intrinsic-height: auto 457px; }
-  #store-footer:has(#footer-wholesale) { contain-intrinsic-height: auto 626px; }
+  #store-footer { contain-intrinsic-height: auto 730px; }
+  #store-footer:has(#footer-wholesale) { contain-intrinsic-height: auto 730px; }
 }

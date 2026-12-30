@@ -20,6 +20,9 @@ export const CLOUDINARY_IMAGE_PRESETS = {
   // Product detail gallery — main image (Next.js srcset handles DPR; keep master modest)
   productGalleryMain: { width: 960, height: 960, crop: 'fill', gravity: 'auto', format: 'avif', quality: 80 },
 
+  // Trending lead card (up to ~440px wide on desktop)
+  productLead: { width: 560, height: 560, crop: 'fill', gravity: 'auto', format: 'avif', quality: 80 },
+
   // Home / category banners (below-fold; Next optimizer + sizes do the rest)
   storeBanner: { width: 960, crop: 'fill', gravity: 'auto', format: 'avif', quality: 75 },
 

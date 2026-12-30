@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getProductBySlug } from '@/features/product/product-queries';
+import { productSlugExists } from '@/features/product/product-queries';
 import { getStoreCustomPageBySlug, getStoreSettings } from '@/features/settings/settings-queries';
 import { findUrlRedirect } from '@/lib/storeRoutes';
 
@@ -9,7 +9,7 @@ export async function GET(request) {
   const slug = searchParams.get('slug') || '';
 
   if (searchParams.get('type') === 'product') {
-    return NextResponse.json({ exists: Boolean(await getProductBySlug(slug)) });
+    return NextResponse.json({ exists: await productSlugExists(slug) });
   }
 
   const [page, settings] = await Promise.all([getStoreCustomPageBySlug(slug), getStoreSettings()]);

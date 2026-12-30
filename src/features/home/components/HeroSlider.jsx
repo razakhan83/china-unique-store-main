@@ -54,10 +54,10 @@ function SlideFrame({ href, isActive, children }) {
   );
 }
 
-function isNearbySlide(index, activeIndex, total) {
+function isNearbySlide(index, activeIndex, total, hasInteracted) {
   if (total <= 1) return true;
-  if (index === 0) return true;
   if (index === activeIndex) return true;
+  if (!hasInteracted) return false;
   if (index === (activeIndex + 1) % total) return true;
   if (index === (activeIndex - 1 + total) % total) return true;
   return false;
@@ -112,6 +112,7 @@ function HeroSlideImage({ slide, isPriority }) {
 
 export default function HeroSlider({ slides = [], storeName }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [hasInteracted, setHasInteracted] = useState(false);
   const touchStartXRef = useRef(null);
   const touchStartYRef = useRef(null);
 
@@ -133,6 +134,7 @@ export default function HeroSlider({ slides = [], storeName }) {
   const goToSlide = useCallback(
     (nextIndex) => {
       if (resolvedSlides.length === 0) return;
+      setHasInteracted(true);
       const normalizedIndex =
         ((nextIndex % resolvedSlides.length) + resolvedSlides.length) %
         resolvedSlides.length;
@@ -152,6 +154,7 @@ export default function HeroSlider({ slides = [], storeName }) {
   );
 
   function handleTouchStart(event) {
+    setHasInteracted(true);
     handlePointerInteraction();
     const touch = event.touches?.[0];
     if (!touch) return;
@@ -184,6 +187,7 @@ export default function HeroSlider({ slides = [], storeName }) {
   const advanceHero = useCallback(() => {
     if (containerRef.current?.querySelector(':focus-visible')) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setHasInteracted(true);
     setActiveIndex((current) => (current + 1) % resolvedSlides.length);
   }, [resolvedSlides.length]);
 
@@ -223,7 +227,7 @@ export default function HeroSlider({ slides = [], storeName }) {
             >
               <SlideFrame href={slide.link} isActive={isActive}>
                 <div className="relative h-full w-full">
-                  {isNearbySlide(index, safeActiveIndex, resolvedSlides.length) ? (
+                  {isNearbySlide(index, safeActiveIndex, resolvedSlides.length, hasInteracted) ? (
                     <HeroSlideImage slide={slide} isPriority={index === 0} />
                   ) : null}
                   <span className="sr-only">Buy Now — {slide.alt || 'Shop Featured Collection'}</span>

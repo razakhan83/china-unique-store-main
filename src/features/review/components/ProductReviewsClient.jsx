@@ -37,21 +37,28 @@ export default function ProductReviewsClient({ productId, productName, reviewCou
         return;
       }
 
+      let guestOrdersQuery = '';
+      if (status !== 'authenticated') {
+        let guestOrders = [];
+        try {
+          const parsed = JSON.parse(localStorage.getItem('guest_orders') || '[]');
+          guestOrders = Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          // ignore localStorage error
+        }
+        if (guestOrders.length === 0) {
+          if (!ignore) {
+            setCanReview(false);
+            setCheckingPermission(false);
+          }
+          return;
+        }
+        guestOrdersQuery = `&guestOrders=${encodeURIComponent(JSON.stringify(guestOrders))}`;
+      }
+
       setCheckingPermission(true);
       await runTask(async () => {
-        let url = `/api/reviews/check-permission?productId=${encodeURIComponent(productId)}`;
-
-        // If guest, pass candidate guest orders stored in localStorage
-        if (status !== 'authenticated') {
-          try {
-            const guestOrders = JSON.parse(localStorage.getItem('guest_orders') || '[]');
-            if (guestOrders.length > 0) {
-              url += `&guestOrders=${encodeURIComponent(JSON.stringify(guestOrders))}`;
-            }
-          } catch (e) {
-            // ignore localStorage error
-          }
-        }
+        const url = `/api/reviews/check-permission?productId=${encodeURIComponent(productId)}${guestOrdersQuery}`;
 
         const response = await fetch(url, { cache: 'no-store' });
         const result = await readApiResult(response);
