@@ -337,6 +337,7 @@ ProductSchema.index({ showOnStore: 1, isFeatured: 1, featuredPriority: -1, creat
 ProductSchema.index({ showOnStore: 1, isFreeDelivery: 1, createdAt: -1 });
 ProductSchema.index({ showOnStore: 1, Price: 1, createdAt: -1 });
 ProductSchema.index({ showOnStore: 1, Price: -1, createdAt: -1 });
+ProductSchema.index({ showOnStore: 1, stockQuantity: 1 });
 ProductSchema.index({ 'vendors.name': 1 });
 ProductSchema.index({ 'vendors.vendorId': 1 });
 

@@ -25,7 +25,9 @@ const connectionOptions = {
   autoIndex: false,
   // Otherwise every new connection sends one createCollection command per model.
   autoCreate: false,
-  maxPoolSize: isBuildPhase ? 30 : (isServerlessLike ? 10 : 25),
+  // Official MongoDB serverless guidance: keep pool small (3-5) per function instance.
+  // Total potential connections = instances * (maxPoolSize + 2) * replica members.
+  maxPoolSize: isBuildPhase ? 30 : (isServerlessLike ? 5 : 25),
   minPoolSize: isDev ? 2 : 0,
   maxConnecting: isBuildPhase ? 10 : 4,
   maxIdleTimeMS: isDev ? 300000 : 30000,

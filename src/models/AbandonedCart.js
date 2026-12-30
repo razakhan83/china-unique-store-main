@@ -5,7 +5,6 @@ const AbandonedCartSchema = new mongoose.Schema(
     phone: {
       type: String,
       required: true,
-      index: true,
     },
     name: {
       type: String,
@@ -68,8 +67,7 @@ const AbandonedCartSchema = new mongoose.Schema(
 );
 
 AbandonedCartSchema.index({ phone: 1, status: 1 });
-AbandonedCartSchema.index({ createdAt: -1 });
-// Auto-expire abandoned carts after 30 days
+// Auto-expire abandoned carts after 30 days (also serves reverse createdAt: -1 sorts)
 AbandonedCartSchema.index({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
 
 export default mongoose.models.AbandonedCart || mongoose.model('AbandonedCart', AbandonedCartSchema);

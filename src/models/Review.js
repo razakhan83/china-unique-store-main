@@ -6,7 +6,6 @@ const ReviewSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Product',
       required: true,
-      index: true,
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -42,7 +41,6 @@ const ReviewSchema = new mongoose.Schema(
     showOnHome: {
       type: Boolean,
       default: false,
-      index: true,
     },
   },
   {
@@ -51,6 +49,7 @@ const ReviewSchema = new mongoose.Schema(
 );
 
 ReviewSchema.index({ productId: 1, isApproved: 1, createdAt: -1 });
+ReviewSchema.index({ productId: 1, status: 1, createdAt: -1 });
 ReviewSchema.index({ showOnHome: 1, isApproved: 1, createdAt: -1 });
 ReviewSchema.index({ userId: 1, createdAt: -1 });
 ReviewSchema.index({ createdAt: -1 });

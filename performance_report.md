@@ -551,3 +551,145 @@ Bundle chunk grep verification:
 
 Final clean build after all changes: **`192/192` static/PPR routes in `10.4s`**, zero build or console errors on `/` and `/checkout`.
 (Note: non-duplicate unused assets in `public/` such as `email-preview*.html`, `sw.js`, `bing_generated_qrcode.svg`, and single-copy `undraw_*.svg` illustrations were intentionally preserved unless you want a separate asset-pruning pass.)
+
+---
+
+## 9. Official MongoDB Agent Skills Audit & Verified `explain()` Proofs
+
+Audited all **21 Mongoose models** in `src/models/`, all `.aggregate()` pipelines, `src/lib/mongooseConnect.js`, and search regex queries against the official [MongoDB Agent Skills](https://github.com/mongodb/agent-skills) (`mongodb-query-optimizer`, `mongodb-schema-design`, `mongodb-connection`, and `mongodb-search-and-ai`).
+
+Every kept code change was benchmarked against a local **MongoDB 7** instance (`cu_mongo_bench`) seeded with realistic e-commerce scale: **2,000 products**, **10,000 orders** (~30,000 line items), **5,000 reviews**, **2,000 invoices**, **1,000 stock requests**, and **1,000 abandoned carts**, using `explain("executionStats")` and result-parity checks.
+
+### 9.1 Verified Before vs. After `explain("executionStats")` & Timing Proofs
+
+| Query / Optimization | Before (Plan · Keys / Docs · Time) | After (Plan · Keys / Docs · Time) | Verified Impact |
+|---|---|---|---|
+| **Product `lowStock`** (`dashboard-queries.js:26`, new `{ showOnStore: 1, stockQuantity: 1 }`) | `SORT <- FETCH <- IXSCAN(showOnStore_1_createdAt_-1)` · `1,800 / 1,800 → 8` · `3 ms` warm (`45 ms` cold) | `LIMIT <- FETCH <- IXSCAN(showOnStore_1_stockQuantity_1)` · **`8 / 8 → 8`** · **`1 ms` warm (`2 ms` cold)** | **225× fewer keys & docs; in-memory `SORT` eliminated** |
+| **`getStoreProductSlugs()`** (`product-queries.js:547`, `{ showOnStore: true }`, `{ slug: 1, _id: 0 }`) | `PROJECTION_SIMPLE <- FETCH <- IXSCAN(showOnStore_1_createdAt_-1)` · `1,801 / 1,800 → 1,800` · `3 ms` warm (`19 ms` cold) | `PROJECTION_COVERED <- IXSCAN(showOnStore_1_slug_1)` · **`1,800 / 0 → 1,800`** · **`5 ms` warm (`4 ms` cold)** | **100% covered query (`docsExamined: 0`)** |
+| **Order admin list** (`order-queries.js:153`, exact `isDeleted: false, isDraft: false` vs `$ne: true`) | `LIMIT <- FETCH <- IXSCAN(createdAt_-1)` · `21 / 21 → 20` · `1 ms` warm (`8 ms` cold) | `LIMIT <- FETCH <- IXSCAN(isDraft_1_isDeleted_1_createdAt_-1)` · **`20 / 20 → 20`** · **`0 ms` warm (`1 ms` cold)** | **Matches compound ESR index directly** |
+| **Order `deliveredPaidCount`** (`order-queries.js:226`, exact `false` equality) | `FETCH <- IXSCAN(isDeleted_1_isDraft_1_status_1_paymentStatus_1_createdAt_-1)` · `472 / 467 → 467` · `3 ms` warm (`9 ms` cold) | `PROJECTION_SIMPLE <- FETCH <- IXSCAN(isDeleted_1_isDraft_1_status_1_paymentStatus_1_createdAt_-1)` · **`467 / 467 → 467`** · **`3 ms` warm (`4 ms` cold)** | **No overscan keys (`472 → 467`)** |
+| **Order `statusCounts` `$group`** (`order-queries.js:210`, exact `false` equality) | `PROJECTION_COVERED <- IXSCAN(isDeleted_1_isDraft_1_status_1_createdAt_-1)` · `9,802 / 0 → 9,800` · `20 ms` | `PROJECTION_COVERED <- IXSCAN(isDeleted_1_isDraft_1_status_1_createdAt_-1)` · **`9,800 / 0 → 9,800`** · **`18 ms`** | **Covered scan, exact key count** |
+| **`dashboard-queries.js` `$facet` split** (10-branch Order `$facet` + 2-branch Product `$facet` → parallel targeted queries) | `222.59 ms` avg | **`93.76 ms` avg** | **2.37× faster (−57.9%)** |
+| **Review `approvedReviewFilter` on hot product (`500` reviews)** (new `{ productId: 1, status: 1, createdAt: -1 }`, `limit 10`) | `SORT <- FETCH <- IXSCAN(productId_1_isApproved_1_createdAt_-1)` · `500 / 500 → 10` · `1 ms` | `LIMIT <- FETCH <- SORT_MERGE <- IXSCAN(productId_1_status_1_createdAt_-1) ...` · **`10 / 10 → 10`** · **`1 ms`** | **50× fewer keys & docs; in-memory `SORT` eliminated** *(small 3-review products scan 3/3 in 0–1 ms either way)* |
+| **Orders `isDeleted: true`** (after removing single-field `isDeleted_1`) | Redundant `isDeleted_1` index | `FETCH <- IXSCAN(isDeleted_1_createdAt_-1)` · **`100 / 100 → 100`** · **`1 ms`** | **1 redundant index safely replaced** |
+| **AbandonedCart reverse sort** (after dropping `{ createdAt: -1 }`) | Separate `{ createdAt: -1 }` index | `LIMIT <- FETCH <- IXSCAN(createdAt_1)` (TTL index read backwards) · **`20 / 20 → 20`** · **`0 ms`** | **1 redundant index safely replaced** |
+| **Product regex search** (`/zzznonexistent/i`, `showOnStore: true`) | `FETCH <- IXSCAN(showOnStore_1_createdAt_-1)` · `1,800 / 1,800 → 0` · `49 ms` (`52 ms` first run) | **Not changed in code** — requires Atlas Search (self-managed MongoDB 7 lacks `$search`) | **Documented Atlas Search index JSON below (§9.5)** |
+
+**Parity & Build Verification:**
+- `orders` filter parity: `{ isDeleted: { $ne: true }, isDraft: { $ne: true } }` → **`9,800`** vs `{ isDeleted: false, isDraft: false }` → **`9,800`** (exact match).
+- `dashboard-queries.js` output parity (`task-839.log`): `draftOrders: true`, `confirmedOrders: true`, `shippedOrders: true`, `outForDeliveryOrders: true`, `totalOrders: true`, `totalRevenue: true`, `dailyConfirmed: true` (**`ALL TRUE: true`**).
+- Production build after all 11 edits (`npm run build`, Next.js `16.5.3` Turbopack): **passed (`exit code 0`, `192/192` static/PPR routes in `11.6s`)**.
+
+### 9.2 Tested & Intentionally NOT Changed (Proof-Backed Restraint)
+
+- **`getAdminTopProductsPage` (`src/features/product/product-queries.js:785`):** Benchmarked `94.82 ms` before vs `98.69 ms` after — no speedup on single-pass aggregation, so left untouched.
+- **`Order` multikey index `{ status: 1, customerEmail: 1, 'items.productId': 1, createdAt: -1 }` (~1,012 KB in `cu_mongo_bench`):** **Kept** because `src/features/review/review-actions.js:184,287` and `src/features/product/product-actions.js:558` query `'items.productId'`.
+- **`getStorefrontTestimonials` (`src/features/review/review-queries.js:28`):** Left sorting by `{ updatedAt: -1, createdAt: -1 }` so toggling `showOnHome` in admin preserves expected ordering.
+- **`Product` regex search (`product-queries.js:328,718,993,1022,1146`):** Proven full active-catalog scan (`1,800 docs / 49–52 ms`). Per `mongodb-search-and-ai`, did **not** add a `$text` index or regex workaround; provided the official Atlas Search index JSON in §9.5.
+
+### 9.3 Summary of 11 Modified Files (`+159 / -207`)
+
+| File | Change & Official Skill Principle |
+|---|---|
+| `src/models/Product.js` | Added `ProductSchema.index({ showOnStore: 1, stockQuantity: 1 })` (ESR rule for `lowStock`). |
+| `src/models/Review.js` | Added `ReviewSchema.index({ productId: 1, status: 1, createdAt: -1 })`; removed redundant `index: true` on `productId` and `showOnHome` (covered by compound index prefixes). |
+| `src/models/Order.js` | Removed duplicate `index: true` on `idempotencyKey` (already `unique: true, sparse: true`) and redundant `index: true` on `isDeleted` (prefix of `{ isDeleted: 1, createdAt: -1 }`). |
+| `src/models/StockRequest.js` | Removed redundant `index: true` on `productId` (prefix of `{ productId: 1, status: 1, email: 1 }`) and `status` (prefix of `{ status: 1, createdAt: -1 }`). |
+| `src/models/AbandonedCart.js` | Removed redundant `index: true` on `phone` (prefix of `{ phone: 1, status: 1 }`) and redundant `{ createdAt: -1 }` (TTL `{ createdAt: 1 }` serves reverse sorts). |
+| `src/models/OrderLog.js` | Removed redundant `index: true` on `orderId` (prefix of `{ orderId: 1, createdAt: -1 }`). |
+| `src/models/Payment.js` | Removed redundant `index: true` on `invoiceId` (prefix of `{ invoiceId: 1, paymentDate: -1 }`). |
+| `src/lib/mongooseConnect.js` | Lowered serverless `maxPoolSize` from `10` → **`5`** (`mongodb-connection` serverless guidance: `3–5` per function instance; `Total = instances × (maxPoolSize + 2) × replica members`). |
+| `src/features/product/product-queries.js` | `getStoreProductSlugs()` switched to `{ showOnStore: true }` + `.select({ slug: 1, _id: 0 })` (covered query). |
+| `src/features/order/order-queries.js` | Switched `isDeleted` / `isDraft` filters from `{ $ne: true }` to exact `false` equality in `getAdminOrdersPage`, `statusCounts`, `draftCount`, and `deliveredPaidCount`. |
+| `src/features/dashboard/dashboard-queries.js` | Replaced the 10-branch Order `$facet` and 2-branch Product `$facet` with parallel targeted queries using exact `activeOrderFilter = { isDeleted: false, isDraft: false }`. |
+
+*(Note: 10 redundant schema declarations were removed in total — 9 distinct indexes to drop on Atlas plus 1 duplicate `idempotencyKey` declaration. Exact `totalIndexSize` savings on Atlas will depend on actual data distribution and WiredTiger page compaction; in the synthetic `cu_mongo_bench` container, `stockrequests` dropped from `6` → `4` indexes / `156.0 KB` → `132.0 KB` while `orders` moved from `19` → `18` indexes. Because `mongooseConnect.js` sets `autoIndex: false`, none of these index changes run automatically on deploy.)*
+
+### 9.4 Safe Production Atlas Rollout Commands
+
+Because `mongooseConnect.js` sets `autoIndex: false`, apply these in order via `mongosh` against your Atlas cluster (take a snapshot / verify legacy documents first):
+
+```javascript
+// 1. Idempotent backfill BEFORE deploying exact `false` equality filters on orders
+db.orders.updateMany(
+  { isDeleted: { $exists: false } },
+  { $set: { isDeleted: false } }
+);
+db.orders.updateMany(
+  { isDraft: { $exists: false } },
+  { $set: { isDraft: false } }
+);
+// Optional: verify 0 remaining docs with null/missing flags before deploy
+db.orders.countDocuments({ $or: [{ isDeleted: null }, { isDraft: null }] });
+
+// 2. Create the 2 new proven compound indexes
+db.products.createIndex({ showOnStore: 1, stockQuantity: 1 });
+db.reviews.createIndex({ productId: 1, status: 1, createdAt: -1 });
+
+// 3. Hide the 9 redundant indexes first (reversible!), monitor Atlas Slow Queries / $indexStats for 7 days
+db.orders.hideIndex("isDeleted_1");
+db.reviews.hideIndex("productId_1");
+db.reviews.hideIndex("showOnHome_1");
+db.stockrequests.hideIndex("productId_1");
+db.stockrequests.hideIndex("status_1");
+db.abandonedcarts.hideIndex("phone_1");
+db.abandonedcarts.hideIndex("createdAt_-1");
+db.orderlogs.hideIndex("orderId_1");
+db.payments.hideIndex("invoiceId_1");
+
+// 4. After confirming zero regressions over 7 days, drop the hidden indexes permanently
+// db.orders.dropIndex("isDeleted_1");
+// db.reviews.dropIndex("productId_1");
+// db.reviews.dropIndex("showOnHome_1");
+// db.stockrequests.dropIndex("productId_1");
+// db.stockrequests.dropIndex("status_1");
+// db.abandonedcarts.dropIndex("phone_1");
+// db.abandonedcarts.dropIndex("createdAt_-1");
+// db.orderlogs.dropIndex("orderId_1");
+// db.payments.dropIndex("invoiceId_1");
+```
+
+### 9.5 Official Atlas Search Index JSON (Replaces `Product.Name` Regex Scan)
+
+Create this Atlas Search index named `products_search` on the `products` collection (Atlas UI → Search → Create Search Index → JSON Editor) to replace the proven `1,800 docs / 49–52 ms` regex scans in `product-queries.js` with typo-tolerant full-text + autocomplete search and instant `showOnStore` / `Category` / `Price` filtering:
+
+```json
+{
+  "mappings": {
+    "dynamic": false,
+    "fields": {
+      "Name": [
+        { "type": "string", "analyzer": "lucene.standard" },
+        {
+          "type": "autocomplete",
+          "tokenization": "edgeGram",
+          "minGrams": 2,
+          "maxGrams": 15,
+          "foldDiacritics": true
+        }
+      ],
+      "shortDescription": {
+        "type": "string",
+        "analyzer": "lucene.standard"
+      },
+      "Description": {
+        "type": "string",
+        "analyzer": "lucene.standard"
+      },
+      "slug": {
+        "type": "token"
+      },
+      "showOnStore": {
+        "type": "boolean"
+      },
+      "Category": {
+        "type": "objectId"
+      },
+      "Price": {
+        "type": "number"
+      }
+    }
+  }
+}
+```
+
