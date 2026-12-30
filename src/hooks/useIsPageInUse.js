@@ -7,6 +7,30 @@ const QUIET_PAGE_DELAY_MS = 6000;
 const PAUSE_AFTER_ACTIVITY_MS = 400;
 
 let isPageInUse = false;
+let listenersAttached = false;
+let sharedTimer = null;
+const subscribers = new Set();
+
+function notifyAll() {
+  stopShared();
+  isPageInUse = true;
+  for (const notify of subscribers) notify();
+  subscribers.clear();
+}
+
+function handleActivity({ type, target }) {
+  clearTimeout(sharedTimer);
+  if (type.startsWith('pointer') && target?.closest?.('header, nav')) notifyAll();
+  else sharedTimer = setTimeout(notifyAll, PAUSE_AFTER_ACTIVITY_MS);
+}
+
+function stopShared() {
+  clearTimeout(sharedTimer);
+  sharedTimer = null;
+  if (!listenersAttached) return;
+  listenersAttached = false;
+  ACTIVITY_EVENTS.forEach((name) => window.removeEventListener(name, handleActivity));
+}
 
 /**
  * Turns true as soon as the shopper reaches for the header or the navigation bar, in the first
@@ -14,28 +38,27 @@ let isPageInUse = false;
  * advance (the cart, the menu) that must not slow down the page load or the first scroll.
  */
 export function useIsPageInUse() {
-  const [isInUse, setIsInUse] = useState(false);
+  const [isInUse, setIsInUse] = useState(isPageInUse);
 
   useEffect(() => {
-    let timer = setTimeout(start, isPageInUse ? 0 : QUIET_PAGE_DELAY_MS);
-
-    function handleActivity({ type, target }) {
-      clearTimeout(timer);
-      if (type.startsWith('pointer') && target.closest?.('header, nav')) start();
-      else timer = setTimeout(start, PAUSE_AFTER_ACTIVITY_MS);
-    }
-    function stop() {
-      clearTimeout(timer);
-      ACTIVITY_EVENTS.forEach((name) => window.removeEventListener(name, handleActivity));
-    }
-    function start() {
-      stop();
-      isPageInUse = true;
+    if (isPageInUse) {
       startTransition(() => setIsInUse(true));
+      return;
     }
 
-    ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, handleActivity, { passive: true }));
-    return stop;
+    const notify = () => startTransition(() => setIsInUse(true));
+    subscribers.add(notify);
+
+    if (!listenersAttached) {
+      listenersAttached = true;
+      sharedTimer = setTimeout(notifyAll, QUIET_PAGE_DELAY_MS);
+      ACTIVITY_EVENTS.forEach((name) => window.addEventListener(name, handleActivity, { passive: true }));
+    }
+
+    return () => {
+      subscribers.delete(notify);
+      if (subscribers.size === 0) stopShared();
+    };
   }, []);
 
   return isInUse;

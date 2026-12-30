@@ -514,6 +514,35 @@ export const getProductForPage = cache(async (slug) => {
   return product;
 });
 
+/** Fast indexed existence check for /api/store-path so 404 probes avoid full-detail projections and regex scans. */
+export async function productSlugExists(slug) {
+  'use cache';
+  cacheLife('foreverish');
+
+  const safeSlug = String(slug || '').trim();
+  if (!safeSlug) return false;
+
+  let decodedSlug = safeSlug;
+  try {
+    decodedSlug = decodeURIComponent(safeSlug).trim();
+  } catch {}
+  const hyphenated = decodedSlug.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-');
+
+  cacheTag(productTags.all, productTags.detail(safeSlug), productTags.detail(decodedSlug), productTags.detail(hyphenated));
+
+  const slugs = [...new Set([safeSlug, safeSlug.toLowerCase(), decodedSlug, decodedSlug.toLowerCase(), hyphenated])].filter(Boolean);
+  await mongooseConnect();
+
+  const hit = await Product.exists({ slug: { $in: slugs }, showOnStore: { $ne: false } });
+  if (hit) return true;
+
+  const objectId = slugs.find((value) => /^[0-9a-f]{24}$/i.test(value));
+  if (objectId) {
+    return Boolean(await Product.exists({ _id: objectId, showOnStore: { $ne: false } }));
+  }
+  return false;
+}
+
 /** The address part of every product customers can open, for the quick check in proxy.js. */
 export async function getStoreProductSlugs() {
   'use cache';

@@ -1,13 +1,14 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
+import { useSharedIntentPrefetch } from '@/components/IntentPrefetchProvider';
 
 /** Returns props for a button that leads to `href`, so the page loads before the click ends. See IntentLink. */
 export function useIntentPrefetch() {
-  const router = useRouter();
+  const sharedPrefetch = useSharedIntentPrefetch();
 
   return (href) => {
-    const prefetch = () => router.prefetch(href, { kind: 'full' });
+    if (!sharedPrefetch) return {};
+    const prefetch = () => sharedPrefetch(href);
     return { onPointerEnter: prefetch, onFocus: prefetch };
   };
 }

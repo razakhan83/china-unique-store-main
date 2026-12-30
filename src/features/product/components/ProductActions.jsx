@@ -22,6 +22,7 @@ import { getProductTagById } from '@/features/product/product-labels';
 import FlashSaleTimer, { useFlashSaleActive } from '@/features/product/components/FlashSaleTimer';
 import { useActionLock } from '@/features/product/hooks/use-action-lock';
 import { formatPrice } from '@/features/product/product-pricing';
+import { isNavCurrentlyHidden } from '@/components/NavbarAutoHide';
 
 export function ProductShareButton({ product, className = '' }) {
     const handleShare = async () => {
@@ -87,15 +88,15 @@ const ADDED_MS = 1800;
 
 /** Turns "Add to cart" into "Added" in place, so the button never changes size. */
 function AddToCartLabel({ added, hideIcon = false }) {
-    const layer = 'col-start-1 row-start-1 transition-[opacity,translate,filter] duration-300 ease-morph';
+    const layer = 'col-start-1 row-start-1 transition-[opacity,translate] duration-200 ease-morph';
     return (
         <span className="inline-flex items-center gap-2">
             {hideIcon ? null : <CartCheckIcon isDone={added} />}
             <span className="grid items-center justify-items-start">
-                <span aria-hidden={added} className={cn(layer, added ? '-translate-y-1 opacity-0 blur-xs' : 'translate-y-0 opacity-100 blur-none')}>
+                <span aria-hidden={added} className={cn(layer, added ? '-translate-y-1 opacity-0' : 'translate-y-0 opacity-100')}>
                     Add to cart
                 </span>
-                <span aria-hidden={!added} className={cn(layer, added ? 'translate-y-0 opacity-100 blur-none' : 'translate-y-1 opacity-0 blur-xs')}>
+                <span aria-hidden={!added} className={cn(layer, added ? 'translate-y-0 opacity-100' : 'translate-y-1 opacity-0')}>
                     Added
                 </span>
             </span>
@@ -178,7 +179,6 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
 
     const handleAddToCart = () => addLock.run(async () => {
         if (isOutOfStock) return;
-        const startedAt = performance.now();
         await runTask(async () => {
             const finalPackPrice = selectedPack ? getPackDiscountedPrice(selectedPack.price) : 0;
             const effectivePrice = selectedPack 
@@ -200,11 +200,6 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
             const result = await addToCart(productToAdd, quantity);
             if (result?.success) {
                 setDidJustAdd(true);
-            }
-            const elapsed = performance.now() - startedAt;
-            const remaining = Math.max(140 - elapsed, 0);
-            if (remaining > 0) {
-                await new Promise((resolve) => window.setTimeout(resolve, remaining));
             }
         }, undefined, () => {
             window.clearTimeout(addedTimerRef.current);
@@ -511,7 +506,8 @@ export default function ProductActions({ product, whatsappNumber = '', storeName
         {!isOutOfStock && showStickyBar && (
             <div
                 data-slot="product-purchase-bar"
-                className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-background via-background/90 to-transparent px-4 pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+var(--mobile-bottom-nav-offset))] transition-[translate,opacity] duration-300 ease-out-soft in-data-[nav-hidden=true]:translate-y-[calc(var(--mobile-bottom-nav-offset)-1rem)] starting:translate-y-full starting:opacity-0 md:hidden"
+                data-nav-hidden={isNavCurrentlyHidden() ? 'true' : 'false'}
+                className="pointer-events-none fixed inset-x-0 bottom-0 z-40 bg-linear-to-t from-background via-background/90 to-transparent px-4 pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+var(--mobile-bottom-nav-offset))] transition-[translate,opacity] duration-300 ease-out-soft data-[nav-hidden=true]:translate-y-[calc(var(--mobile-bottom-nav-offset)-1rem)] starting:translate-y-full starting:opacity-0 md:hidden"
             >
                 <div
                     role="group"

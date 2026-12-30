@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import Image from "next/image";
 import Link from '@/components/IntentLink';
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +40,7 @@ function CornerBadge({ product, isUnavailable, isFlashSale, hasDiscount }) {
 }
 
 const ProductCard = memo(function ProductCard({ product, className = "", imageBg, sizes = CARD_SIZES, isPreviewMode = false, priority = false, eager = priority, onNavigate }) {
+  const [showSecondary, setShowSecondary] = useState(false);
   const productName = product.Name || product.name || "Unknown";
   const normalizedImages = normalizeProductImages(product?.Images);
   const primaryImage = normalizedImages[0] || null;
@@ -64,10 +65,13 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
   const ratingLabel = reviewCount > 0 && averageRating > 0 ? averageRating.toFixed(1) : "";
   const isUnavailable = product.StockStatus === "Out of Stock" || product.showOnStore === false || !sellingPrice || sellingPrice <= 0;
   const hasFreeDelivery = Boolean(product.isFreeDelivery || product.primaryTag === 'free-shipping');
+  const revealSecondary = secondaryImageSrc && !isUnavailable ? () => setShowSecondary(true) : undefined;
 
   return (
     <div
       data-slot="card"
+      onPointerEnter={revealSecondary}
+      onFocus={revealSecondary}
       className={cn(
         "product-card-surface group relative flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-colors hover:border-field has-[h3_a:focus-visible]:border-ring has-[h3_a:focus-visible]:ring-3 has-[h3_a:focus-visible]:ring-ring/65",
         className
@@ -104,7 +108,7 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                 decoding="async"
                 className={cn("object-cover", isUnavailable && "opacity-60")}
               />
-              {secondaryImageSrc && !isUnavailable && (
+              {showSecondary && secondaryImageSrc && !isUnavailable && (
                 <div className="absolute inset-0 hidden md:block">
                   <Image
                     src={secondaryImageSrc}
@@ -112,7 +116,6 @@ const ProductCard = memo(function ProductCard({ product, className = "", imageBg
                     fill
                     draggable={false}
                     sizes={sizes}
-                    loading="lazy"
                     decoding="async"
                     className="object-cover opacity-0 transition-opacity duration-200 group-hover:opacity-100"
                   />

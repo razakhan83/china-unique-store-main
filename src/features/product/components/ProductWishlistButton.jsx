@@ -9,20 +9,17 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { useIsWishlisted, useWishlistToggle } from '@/features/product/providers/WishlistContext';
 import { cn } from '@/lib/utils';
 
-/** An outline with a filled heart that grows over it. It flips at once; the context rolls it back if saving fails. */
+/** Single SVG heart toggled with fill/stroke CSS instead of two stacked SVGs per card. */
 function WishlistHeart({ active, className }) {
-  const fillClass = active ? 'scale-100 opacity-100' : 'scale-25 opacity-0';
   return (
-    <span className="grid place-items-center" aria-hidden="true">
-      <Heart className={cn('col-start-1 row-start-1', className)} />
-      <Heart
-        className={cn(
-          'col-start-1 row-start-1 fill-primary stroke-primary transition-[opacity,scale] duration-200 ease-out-soft',
-          fillClass,
-          className,
-        )}
-      />
-    </span>
+    <Heart
+      aria-hidden="true"
+      className={cn(
+        'transition-[fill,stroke,scale] duration-200 ease-out-soft',
+        active ? 'scale-105 fill-primary stroke-primary' : 'scale-100 fill-transparent',
+        className,
+      )}
+    />
   );
 }
 

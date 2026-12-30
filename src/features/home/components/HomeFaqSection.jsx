@@ -1,6 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
+import { ArrowRight, Minus, Plus } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { HOME_FAQS } from '@/features/settings/settings-faqs';
 import WhatsAppIcon from '@/components/icons/WhatsAppIcon';
@@ -28,18 +27,24 @@ export default function HomeFaqSection({ whatsappUrl = '' }) {
           </div>
         </div>
 
-        <Accordion defaultValue={['h1']} className="self-start rounded-2xl border border-border bg-card px-4 md:px-6">
-          {HOME_FAQS.map((faq) => (
-            <AccordionItem key={faq.id} value={faq.id}>
-              <AccordionTrigger className="items-center gap-4 py-4 text-base font-semibold hover:text-primary hover:no-underline">
-                {faq.question}
-              </AccordionTrigger>
-              <AccordionContent className="max-w-prose pb-5 text-sm leading-relaxed text-muted-foreground md:text-base">
+        <div className="flex w-full flex-col self-start rounded-2xl border border-border bg-card px-4 md:px-6">
+          {HOME_FAQS.map((faq, index) => (
+            <details
+              key={faq.id}
+              open={index === 0}
+              className="group not-last:border-b"
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-lg py-4 text-left text-base font-semibold outline-none transition hover:text-primary focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+                <span>{faq.question}</span>
+                <Plus aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-open:hidden" />
+                <Minus aria-hidden="true" className="hidden size-4 shrink-0 text-muted-foreground group-open:inline" />
+              </summary>
+              <div className="max-w-prose pb-5 text-sm leading-relaxed text-muted-foreground md:text-base">
                 {faq.answer}
-              </AccordionContent>
-            </AccordionItem>
+              </div>
+            </details>
           ))}
-        </Accordion>
+        </div>
       </div>
     </section>
   );

@@ -76,6 +76,7 @@ export default function MobileBottomNav({
   const hidesOnScroll = !isSearchOpen && (pathname === '/' || pathname.startsWith('/products'));
 
   useEffect(() => {
+    if (window.matchMedia('(min-width: 768px)').matches) return;
     router.prefetch('/orders');
     router.prefetch('/auth/signin');
   }, [router]);
@@ -111,20 +112,18 @@ export default function MobileBottomNav({
   return (
     <>
       <div
+        data-nav-autohide={hidesOnScroll ? 'bottom' : undefined}
         className={cn(
           'pointer-events-none fixed inset-x-0 bottom-0 z-[350] px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] motion-safe:transition-[translate,opacity] duration-300 ease-out md:hidden',
           isCoveredByPanel ? 'translate-y-full opacity-0' : 'translate-y-0 opacity-100',
-          hidesOnScroll && 'in-data-[nav-hidden=true]:translate-y-full in-data-[nav-hidden=true]:opacity-0 in-data-[nav-hidden=true]:pointer-events-none',
+          hidesOnScroll && 'data-[nav-hidden=true]:translate-y-full data-[nav-hidden=true]:opacity-0 data-[nav-hidden=true]:pointer-events-none',
         )}
       >
         <div className="relative mx-auto max-w-md">
           <nav
             aria-label="Mobile navigation"
             inert={isCoveredByPanel}
-            className={cn(
-              'mobile-floating-bar pointer-events-auto flex bg-card px-2 py-1.5 text-foreground',
-              hidesOnScroll && 'in-data-[nav-hidden=true]:pointer-events-none'
-            )}
+            className="mobile-floating-bar pointer-events-auto flex bg-card px-2 py-1.5 text-foreground"
           >
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 mx-auto max-w-md px-2">
               <div

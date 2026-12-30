@@ -1,18 +1,19 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useCartUi } from '@/features/cart/providers/CartContext';
-import { useIsPageInUse } from '@/hooks/useIsPageInUse';
 
 const loadCartDrawer = () => import('@/features/cart/components/CartDrawer');
 const CartDrawer = dynamic(loadCartDrawer, { ssr: false });
 
-/** Prepares the cart drawer once the page is in use, so it opens without a wait. */
+/** Preloads the cart drawer chunk on idle, and only mounts it once opened. */
 export default function StoreDeferredChrome(props) {
   const { isCartOpen } = useCartUi();
-  const isPageInUse = useIsPageInUse();
+  const [hasOpened, setHasOpened] = useState(false);
+
+  if (isCartOpen && !hasOpened) setHasOpened(true);
 
   useEffect(() => {
     const requestIdle = window.requestIdleCallback ?? ((callback) => setTimeout(callback, 500));
@@ -21,5 +22,5 @@ export default function StoreDeferredChrome(props) {
     return () => cancelIdle(id);
   }, []);
 
-  return isPageInUse || isCartOpen ? <CartDrawer {...props} /> : null;
+  return hasOpened || isCartOpen ? <CartDrawer {...props} /> : null;
 }

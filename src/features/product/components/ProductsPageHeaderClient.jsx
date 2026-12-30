@@ -104,7 +104,7 @@ export default function ProductsPageHeaderClient({
   return (
     <div>
       <div
-        className="products-page-bar fixed inset-x-0 top-[calc(56px+var(--announcement-height))] z-30 translate-y-0 border-b border-border bg-background transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-[calc(56px+var(--announcement-height))] md:hidden"
+        className="products-page-bar fixed inset-x-0 top-[calc(56px+var(--announcement-height))] z-30 translate-y-0 border-b border-border bg-background transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] data-[nav-hidden=true]:-translate-y-[calc(56px+var(--announcement-height))] md:hidden"
       >
           <div
             ref={categoryNavRef}

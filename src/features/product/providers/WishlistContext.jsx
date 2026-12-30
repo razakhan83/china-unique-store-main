@@ -14,7 +14,7 @@ import { addToWishlistAction, mergeWishlistAction, removeFromWishlistAction } fr
 
 const GUEST_IDS_KEY = 'china_unique_guest_wishlist';
 const GUEST_ITEMS_KEY = 'china_unique_guest_wishlist_items';
-const EMPTY_STATE = { ids: [], items: [], isLoading: false };
+const EMPTY_STATE = { ids: [], idSet: new Set(), items: [], isLoading: false };
 
 // The default is used where there is no provider, such as the product preview in the admin.
 const WishlistContext = createContext({
@@ -36,8 +36,10 @@ function readStoredArray(key) {
 }
 
 function readGuestWishlist() {
+  const ids = readStoredArray(GUEST_IDS_KEY).map((id) => String(id).trim()).filter(Boolean);
   return {
-    ids: readStoredArray(GUEST_IDS_KEY).map((id) => String(id).trim()).filter(Boolean),
+    ids,
+    idSet: new Set(ids),
     items: readStoredArray(GUEST_ITEMS_KEY),
     isLoading: false,
   };
@@ -59,14 +61,17 @@ function clearGuestWishlist() {
 
 function withProduct(state, itemId, product) {
   const { ids, items } = withoutProduct(state, itemId);
+  const nextIds = [itemId, ...ids];
   const saved = { ...product, _id: itemId, id: product.id || itemId, slug: product.slug || itemId };
-  return { ...state, ids: [itemId, ...ids], items: [saved, ...items] };
+  return { ...state, ids: nextIds, idSet: new Set(nextIds), items: [saved, ...items] };
 }
 
 function withoutProduct(state, itemId) {
+  const nextIds = state.ids.filter((id) => id !== itemId);
   return {
     ...state,
-    ids: state.ids.filter((id) => id !== itemId),
+    ids: nextIds,
+    idSet: new Set(nextIds),
     items: state.items.filter((item) => getItemId(item) !== itemId),
   };
 }
@@ -81,8 +86,10 @@ async function readWishlist(request) {
   const result = await request;
   if (!result?.success) throw new Error(result?.error || 'Wishlist request failed');
 
+  const ids = Array.isArray(result.data?.ids) ? result.data.ids : [];
   return {
-    ids: Array.isArray(result.data?.ids) ? result.data.ids : [],
+    ids,
+    idSet: new Set(ids),
     items: Array.isArray(result.data?.items) ? result.data.items : [],
     isLoading: false,
   };
@@ -132,12 +139,12 @@ export function WishlistProvider({ children }) {
   useEffect(() => {
     if (status === 'loading') return undefined;
 
-    const guest = readGuestWishlist();
     if (!isSignedIn) {
-      store.setState(guest);
+      // Guest state was already read when the store initialized; avoid re-reading and notifying every card.
       return undefined;
     }
 
+    const guest = readGuestWishlist();
     let ignore = false;
     store.setState({ ...store.getState(), isLoading: true });
 
@@ -168,7 +175,7 @@ export function WishlistProvider({ children }) {
       if (!itemId) return { success: false, isWishlisted: false };
 
       const before = store.getState();
-      const wasSaved = before.ids.includes(itemId);
+      const wasSaved = before.idSet.has(itemId);
       const toggled = wasSaved ? withoutProduct(before, itemId) : withProduct(before, itemId, product);
       store.setState(toggled);
 
@@ -209,10 +216,10 @@ export function useWishlistToggle() {
   return useContext(WishlistContext).toggleWishlist;
 }
 
-/** True when this product is saved. Re-renders only when that changes. */
+/** True when this product is saved. O(1) Set lookup; re-renders only when that changes. */
 export function useIsWishlisted(product) {
   const itemId = getItemId(product);
-  return useWishlistState((state) => state.ids.includes(itemId));
+  return useWishlistState((state) => state.idSet.has(itemId));
 }
 
 export function useWishlistItems() {

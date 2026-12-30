@@ -990,6 +990,7 @@ export default function CheckoutClient({ settings, skeleton }) {
               lightLogoUrl={settings.lightLogoUrl}
               darkLogoUrl={settings.darkLogoUrl}
               logoScalePercent={settings.logoScalePercent * 0.85}
+              variant="light-surface"
               compact
             />
           </div>

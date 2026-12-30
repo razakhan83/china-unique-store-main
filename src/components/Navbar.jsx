@@ -271,14 +271,10 @@ function NavbarContent({
   const announcementItems = normalizeAnnouncementItems(announcementBarMessages, announcementBarText);
   const showAnnouncementBar = announcementBarEnabled && announcementItems.length > 0;
 
-  if (pathname?.startsWith('/checkout')) {
-    return null;
-  }
-
   return (
     <>
       <NavbarAutoHide isPanelOpen={isSearchOpen || isAccountDrawerOpen} />
-      <div className="navbar-shell sticky top-0 z-[200] translate-y-0 overflow-visible bg-card transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] in-data-[nav-hidden=true]:-translate-y-full">
+      <div className="navbar-shell sticky top-0 z-[200] translate-y-0 overflow-visible bg-card transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)] data-[nav-hidden=true]:-translate-y-full">
       {showAnnouncementBar ? (
         <AnnouncementBar items={announcementItems} />
       ) : null}
@@ -309,10 +305,12 @@ function NavbarContent({
             </div>
           </header>
 
-          <MobileSearchOverlay
-            open={isSearchOpen}
-            onOpenChange={setIsSearchOpen}
-          />
+          {(!isDesktop && mounted) || isSearchOpen ? (
+            <MobileSearchOverlay
+              open={isSearchOpen}
+              onOpenChange={setIsSearchOpen}
+            />
+          ) : null}
 
           <div className="relative z-40 hidden md:block">
             <div className={linkRowClass}>

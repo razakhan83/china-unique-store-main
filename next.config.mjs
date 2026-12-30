@@ -52,7 +52,8 @@ const nextConfig = {
   // Cloudinary CDN (which already applies AVIF/WebP compression via CLOUDINARY_IMAGE_PRESETS).
   // This saves ~80-90% of Vercel Fast Origin Transfer and completely halts Vercel Image Cache Writes.
   images: {
-    unoptimized: true,
+    loader: 'custom',
+    loaderFile: './src/lib/cloudinaryLoader.js',
     formats: ['image/avif', 'image/webp'],
     // Mobile-first device sizes: phones (360-428px) → tablet (768px) → desktop
     deviceSizes: [360, 428, 640, 768, 1024, 1280, 1920],

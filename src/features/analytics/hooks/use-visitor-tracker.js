@@ -105,23 +105,28 @@ export function useVisitorTracker() {
     }
 
     // Defer tracker execution until main thread idle
+    let idleId = null;
+    let timer = null;
     if (typeof window !== 'undefined') {
       if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(() => {
+        idleId = window.requestIdleCallback(() => {
           if (!isCancelled) runTracker();
         }, { timeout: 3000 });
       } else {
-        const timer = setTimeout(() => {
+        timer = setTimeout(() => {
           if (!isCancelled) runTracker();
         }, 1200);
-        return () => {
-          clearTimeout(timer);
-        };
       }
     }
 
     return () => {
       isCancelled = true;
+      if (idleId != null && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timer != null) {
+        clearTimeout(timer);
+      }
     };
   }, [pathname]);
 }

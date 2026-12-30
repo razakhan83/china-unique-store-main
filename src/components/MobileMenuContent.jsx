@@ -5,12 +5,6 @@ import Link from '@/components/IntentLink';
 import { useSession } from 'next-auth/react';
 import { LayoutGrid, LogOut, Phone, Store, Tag, User } from 'lucide-react';
 
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { buttonVariants } from '@/components/ui/button-variants';
 import { SidebarMenu, SidebarMenuItem } from '@/components/ui/sidebar';
@@ -35,6 +29,11 @@ const menuRowClass = (active) => cn(
   active ? 'bg-primary-soft text-primary hover:bg-primary-soft' : 'text-foreground',
 );
 
+const tabButtonClass = (active) => cn(
+  'inline-flex h-full flex-1 items-center justify-center rounded-md px-1.5 py-0.5 text-sm font-semibold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+  active ? 'bg-background text-foreground shadow-sm' : 'text-foreground/60 hover:text-foreground',
+);
+
 const socialLinkClass = 'inline-flex size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-primary active:bg-muted';
 
 export default function MobileMenuContent({
@@ -50,6 +49,7 @@ export default function MobileMenuContent({
 }) {
   const { data: session } = useSession();
   const intentProps = useIntentPrefetch();
+  const [activeTab, setActiveTab] = useState('menu');
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
 
   const cleanFacebook = normalizeSocialUrl(facebookPageUrl);
@@ -59,18 +59,41 @@ export default function MobileMenuContent({
   const hasSocials = Boolean(cleanFacebook || cleanInstagram || cleanWhatsApp || cleanTikTok);
 
   return (
-    <Tabs defaultValue="menu" className="flex h-full min-h-0 w-full flex-col overflow-hidden">
+    <div className="flex h-full min-h-0 w-full flex-col overflow-hidden">
       <div className="shrink-0 px-4 pt-3 pb-1">
-        <TabsList className="grid h-11 w-full grid-cols-2 group-data-horizontal/tabs:h-11">
-          <TabsTrigger value="menu" className="font-semibold">Menu</TabsTrigger>
-          <TabsTrigger value="categories" className="font-semibold">Categories</TabsTrigger>
-        </TabsList>
+        <div role="tablist" aria-label="Menu sections" className="grid h-11 w-full grid-cols-2 items-center rounded-lg bg-muted p-[3px] text-muted-foreground">
+          <button
+            type="button"
+            role="tab"
+            id="mobile-menu-tab-menu"
+            aria-selected={activeTab === 'menu'}
+            aria-controls="mobile-menu-panel-menu"
+            onClick={() => setActiveTab('menu')}
+            className={tabButtonClass(activeTab === 'menu')}
+          >
+            Menu
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="mobile-menu-tab-categories"
+            aria-selected={activeTab === 'categories'}
+            aria-controls="mobile-menu-panel-categories"
+            onClick={() => setActiveTab('categories')}
+            className={tabButtonClass(activeTab === 'categories')}
+          >
+            Categories
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 relative overflow-hidden">
-        <TabsContent
-          value="menu"
-          className="m-0 h-full overflow-y-auto overscroll-contain px-3 py-2 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 transition-none duration-150 ease-out"
+        <div
+          role="tabpanel"
+          id="mobile-menu-panel-menu"
+          aria-labelledby="mobile-menu-tab-menu"
+          hidden={activeTab !== 'menu'}
+          className="m-0 h-full overflow-y-auto overscroll-contain px-3 py-2 focus-visible:outline-none"
         >
           <SidebarMenu className="gap-0.5">
             <SidebarMenuItem>
@@ -112,11 +135,14 @@ export default function MobileMenuContent({
               </Link>
             </SidebarMenuItem>
           </SidebarMenu>
-        </TabsContent>
+        </div>
 
-        <TabsContent
-          value="categories"
-          className="m-0 h-full overflow-y-auto overscroll-contain px-3 py-2 focus-visible:outline-none data-hidden:hidden not-data-hidden:animate-in not-data-hidden:fade-in-50 transition-none duration-150 ease-out"
+        <div
+          role="tabpanel"
+          id="mobile-menu-panel-categories"
+          aria-labelledby="mobile-menu-tab-categories"
+          hidden={activeTab !== 'categories'}
+          className="m-0 h-full overflow-y-auto overscroll-contain px-3 py-2 focus-visible:outline-none"
         >
           <SidebarMenu className="gap-0.5">
             {categories.map((category) => (
@@ -132,7 +158,7 @@ export default function MobileMenuContent({
               </SidebarMenuItem>
             ))}
           </SidebarMenu>
-        </TabsContent>
+        </div>
       </div>
 
       <div className="flex shrink-0 flex-col gap-2 border-t border-border p-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
@@ -188,6 +214,6 @@ export default function MobileMenuContent({
         onOpenChange={setLogoutConfirmOpen}
         onConfirm={() => setIsSidebarOpen(false)}
       />
-    </Tabs>
+    </div>
   );
 }

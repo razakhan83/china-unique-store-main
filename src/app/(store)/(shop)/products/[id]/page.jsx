@@ -6,6 +6,7 @@ import { ProductDetailSkeleton, ProductHero, ProductRatingSummary, ProductRating
 import { ProductStructuredData } from '@/features/product/components/ProductStructuredData';
 import { ProductTabs, ProductTabsSkeleton } from '@/features/product/components/ProductTabs';
 import { RelatedProducts, RelatedProductsSkeleton } from '@/features/product/components/RelatedProducts';
+import ProductPageScrollReset from '@/features/product/components/ProductPageScrollReset';
 import { getProductMetadata, getProductStaticParams } from '@/features/product/product-metadata';
 
 export function generateStaticParams() {
@@ -19,6 +20,9 @@ export function generateMetadata({ params }) {
 export default function ProductPage({ params }) {
   return (
     <div className="product-detail-shell min-h-[100dvh] bg-background">
+      <Suspense>
+        <ProductPageScrollReset />
+      </Suspense>
       <Suspense fallback={<ProductDetailSkeleton />}>
         {params.then(({ id }) => (
           <>

@@ -7,14 +7,27 @@ import { useCartUi } from '@/features/cart/providers/CartContext';
 
 const USER_SCROLL_EVENTS = ['wheel', 'touchmove', 'keydown', 'mousedown'];
 
+const NAV_AUTOHIDE_SELECTOR = '.navbar-shell, .products-page-bar, [data-nav-autohide], [data-slot="product-purchase-bar"], [data-sonner-toaster]';
+
+let currentNavHidden = false;
+
+export function isNavCurrentlyHidden() {
+  return currentNavHidden;
+}
+
 function setNavHidden(isHidden) {
-  document.documentElement.setAttribute('data-nav-hidden', String(isHidden));
+  currentNavHidden = Boolean(isHidden);
+  const value = String(currentNavHidden);
+  const targets = document.querySelectorAll(NAV_AUTOHIDE_SELECTOR);
+  for (const el of targets) {
+    el.setAttribute('data-nav-hidden', value);
+  }
 }
 
 /**
  * Hides the navigation while the shopper scrolls down and shows it again when they scroll up.
- * It only sets `data-nav-hidden` on <html>. The bars react in CSS (`in-data-[nav-hidden=true]:…`),
- * so scrolling never renders any React component.
+ * Sets `data-nav-hidden` directly on the few fixed bars and toaster instead of <html>,
+ * avoiding a full-document style recalculation across thousands of nodes.
  */
 export default function NavbarAutoHide({ isPanelOpen = false }) {
   const { isCartOpen, isSidebarOpen } = useCartUi();

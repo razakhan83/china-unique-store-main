@@ -1,42 +1,118 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { formatPrice } from '@/features/product/product-pricing';
 
-// One timer for every countdown, badge and price on the page. It runs only while one of them is shown.
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
+// One timer for visible countdowns. Pauses automatically when the tab is hidden or no timer is visible.
 const clockListeners = new Set();
 let clockTimer = null;
+let visibilityBound = false;
+
+function startClock() {
+  if (clockTimer != null || clockListeners.size === 0) return;
+  if (typeof document !== 'undefined' && document.hidden) return;
+  clockTimer = setInterval(() => clockListeners.forEach((listener) => listener()), 1000);
+}
+
+function stopClock() {
+  if (clockTimer != null) {
+    clearInterval(clockTimer);
+    clockTimer = null;
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.hidden) {
+    stopClock();
+  } else {
+    clockListeners.forEach((listener) => listener());
+    startClock();
+  }
+}
 
 function subscribeToClock(notify) {
   clockListeners.add(notify);
-  clockTimer ??= setInterval(() => clockListeners.forEach((listener) => listener()), 1000);
+  if (!visibilityBound && typeof document !== 'undefined') {
+    visibilityBound = true;
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+  }
+  startClock();
 
   return () => {
     clockListeners.delete(notify);
     if (clockListeners.size === 0) {
-      clearInterval(clockTimer);
-      clockTimer = null;
+      stopClock();
+    }
+  };
+}
+
+// Single expiry timeout per target timestamp so badges and prices never re-render every second.
+const expirySubscribers = new Map();
+
+function subscribeToExpiry(targetMs, notify) {
+  if (!Number.isFinite(targetMs)) return () => {};
+  let entry = expirySubscribers.get(targetMs);
+  if (!entry) {
+    entry = { listeners: new Set(), timer: null };
+    expirySubscribers.set(targetMs, entry);
+  }
+  entry.listeners.add(notify);
+
+  const schedule = () => {
+    if (entry.timer != null) clearTimeout(entry.timer);
+    const delay = targetMs - Date.now();
+    if (delay <= 0) {
+      entry.timer = null;
+      return;
+    }
+    entry.timer = setTimeout(() => {
+      if (targetMs - Date.now() > 0) {
+        schedule();
+      } else {
+        entry.timer = null;
+        entry.listeners.forEach((listener) => listener());
+      }
+    }, Math.min(delay + 20, MAX_TIMEOUT_MS));
+  };
+
+  if (entry.timer == null) schedule();
+
+  return () => {
+    entry.listeners.delete(notify);
+    if (entry.listeners.size === 0) {
+      if (entry.timer != null) clearTimeout(entry.timer);
+      expirySubscribers.delete(targetMs);
     }
   };
 }
 
 const subscribeToNothing = () => () => {};
 
+function toTargetMs(targetDate) {
+  if (!targetDate) return NaN;
+  const ms = targetDate instanceof Date ? targetDate.getTime() : new Date(targetDate).getTime();
+  return Number.isFinite(ms) ? ms : NaN;
+}
+
 export function useFlashSaleActive(targetDate) {
+  const targetMs = toTargetMs(targetDate);
   return useSyncExternalStore(
-    targetDate ? subscribeToClock : subscribeToNothing,
-    () => Boolean(targetDate) && new Date(targetDate).getTime() > Date.now(),
+    Number.isFinite(targetMs) ? (notify) => subscribeToExpiry(targetMs, notify) : subscribeToNothing,
+    () => Number.isFinite(targetMs) && targetMs > Date.now(),
     () => Boolean(targetDate),
   );
 }
 
 /** Whole seconds left, null once the sale is over, undefined on the server and while hydrating. */
-function useSecondsLeft(targetDate) {
+function useSecondsLeft(targetDate, shouldTick = false) {
+  const targetMs = toTargetMs(targetDate);
   return useSyncExternalStore(
-    targetDate ? subscribeToClock : subscribeToNothing,
+    shouldTick && Number.isFinite(targetMs) ? subscribeToClock : subscribeToNothing,
     () => {
-      const left = targetDate ? new Date(targetDate).getTime() - Date.now() : 0;
+      const left = Number.isFinite(targetMs) ? targetMs - Date.now() : 0;
       return left > 0 ? Math.floor(left / 1000) : null;
     },
     () => undefined,
@@ -53,7 +129,20 @@ function timeLabel({ days, hours, minutes, seconds }) {
 }
 
 export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
-  const totalSeconds = useSecondsLeft(targetDate);
+  const [node, setNode] = useState(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setIsVisible(entry.isIntersecting),
+      { rootMargin: '100px 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [node]);
+
+  const totalSeconds = useSecondsLeft(targetDate, isVisible);
 
   const remaining = totalSeconds != null ? {
     days: Math.floor(totalSeconds / 86400),
@@ -64,7 +153,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
 
   if (!remaining) {
     if (variant === 'full' && totalSeconds === undefined) {
-      return <div className="h-5" aria-hidden="true" />;
+      return <div ref={setNode} className="h-5" aria-hidden="true" />;
     }
     return null;
   }
@@ -73,7 +162,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
 
   if (variant === 'full') {
     return (
-      <p className="text-sm text-muted-foreground" role="timer" aria-label={spoken}>
+      <p ref={setNode} className="text-sm text-muted-foreground" role="timer" aria-label={spoken}>
         Offer ends in <span className="font-semibold text-foreground tabular-nums">{timeLabel(remaining)}</span>
       </p>
     );
@@ -82,6 +171,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
   if (variant === 'overlay') {
     return (
       <span
+        ref={setNode}
         className="inline-flex max-w-full items-center gap-1 rounded-md bg-card px-2 py-1 text-xs font-semibold whitespace-nowrap tabular-nums text-foreground"
         role="timer"
         aria-label={spoken}
@@ -93,7 +183,7 @@ export default function FlashSaleTimer({ targetDate, variant = 'compact' }) {
   }
 
   return (
-    <span className="inline-flex h-6 items-center rounded-md border border-border bg-card px-2 text-xs font-semibold tabular-nums text-foreground" role="timer" aria-label={spoken}>
+    <span ref={setNode} className="inline-flex h-6 items-center rounded-md border border-border bg-card px-2 text-xs font-semibold tabular-nums text-foreground" role="timer" aria-label={spoken}>
       {timeLabel(remaining)}
     </span>
   );

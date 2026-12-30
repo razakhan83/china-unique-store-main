@@ -26,27 +26,33 @@ export default function TrackingScripts({
     }
 
     let timer = null;
+    let deferTimer = null;
+    let idleId = null;
 
     const triggerLoad = () => {
-      setLoadScripts(true);
       cleanup();
+      deferTimer = setTimeout(() => setLoadScripts(true), 0);
     };
 
-    const events = ['click', 'keydown', 'touchstart'];
+    const events = ['click', 'keydown', 'scroll'];
     const addListeners = () => {
       events.forEach((evt) => window.addEventListener(evt, triggerLoad, { passive: true, once: true }));
     };
     const cleanup = () => {
       events.forEach((evt) => window.removeEventListener(evt, triggerLoad));
       if (timer) clearTimeout(timer);
+      if (deferTimer) clearTimeout(deferTimer);
+      if (idleId != null && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
     };
 
     if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(() => {
-        timer = setTimeout(triggerLoad, 5000);
+      idleId = window.requestIdleCallback(() => {
+        timer = setTimeout(() => setLoadScripts(true), 5000);
       }, { timeout: 6000 });
     } else {
-      timer = setTimeout(triggerLoad, 5000);
+      timer = setTimeout(() => setLoadScripts(true), 5000);
     }
 
     addListeners();
