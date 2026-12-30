@@ -6,7 +6,6 @@ const StockRequestSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Product',
       required: true,
-      index: true,
     },
     productSlug: {
       type: String,
@@ -38,7 +37,6 @@ const StockRequestSchema = new mongoose.Schema(
       type: String,
       enum: ['pending', 'contacted', 'closed'],
       default: 'pending',
-      index: true,
     },
     source: {
       type: String,

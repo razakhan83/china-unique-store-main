@@ -550,7 +550,7 @@ export async function getStoreProductSlugs() {
 
   try {
     await mongooseConnect();
-    const products = await Product.find({ showOnStore: { $ne: false } }).select('slug').lean();
+    const products = await Product.find({ showOnStore: true }).select({ slug: 1, _id: 0 }).lean();
     cacheLife('foreverish');
     return products.map((product) => product.slug).filter(Boolean);
   } catch (error) {

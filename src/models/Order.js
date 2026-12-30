@@ -13,7 +13,6 @@ const OrderSchema = new mongoose.Schema(
             type: String,
             unique: true,
             sparse: true,
-            index: true,
         },
         customerEmail: {
             type: String,
@@ -266,7 +265,6 @@ const OrderSchema = new mongoose.Schema(
         isDeleted: {
             type: Boolean,
             default: false,
-            index: true,
         },
         deletedAt: {
             type: Date,

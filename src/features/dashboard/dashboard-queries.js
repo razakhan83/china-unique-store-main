@@ -32,224 +32,182 @@ export async function getAdminDashboardData() {
     return { threshold, products };
   };
 
-  const [orderDashboardAgg, productDashboardAgg, recentReviewsAgg, lowStock] = await Promise.all([
+  const activeOrderFilter = { isDeleted: false, isDraft: false };
+  const confirmedStatuses = ['Order Confirmed', 'Confirmed', 'Pending'];
+  const outForDeliveryStatuses = ['Out For Delivery', 'Out for Delivery'];
+
+  const [
+    draftOrders,
+    statusTotalsAgg,
+    customersAgg,
+    recentOrders,
+    dailyConfirmedOrders,
+    topProductsAgg,
+    topCustomersAgg,
+    productCountsAgg,
+    topVendorsAgg,
+    recentReviewsAgg,
+    lowStock,
+  ] = await Promise.all([
+    Order.countDocuments({ isDeleted: false, isDraft: true }),
     Order.aggregate([
+      { $match: activeOrderFilter },
       {
-        $facet: {
-          draftCount: [
-            { $match: { isDraft: true, isDeleted: { $ne: true } } },
-            { $count: 'count' },
-          ],
-          confirmedCount: [
-            { $match: { isDraft: { $ne: true }, isDeleted: { $ne: true }, status: { $in: ['Order Confirmed', 'Confirmed', 'Pending'] } } },
-            { $count: 'count' },
-          ],
-          shippedCount: [
-            { $match: { isDraft: { $ne: true }, isDeleted: { $ne: true }, status: 'Shipped' } },
-            { $count: 'count' },
-          ],
-          outForDeliveryCount: [
-            { $match: { isDraft: { $ne: true }, isDeleted: { $ne: true }, status: { $in: ['Out For Delivery', 'Out for Delivery'] } } },
-            { $count: 'count' },
-          ],
-          totals: [
-            {
-              $match: {
-                isDraft: { $ne: true },
-                isDeleted: { $ne: true },
+        $group: {
+          _id: '$status',
+          count: { $sum: 1 },
+          revenue: { $sum: '$totalAmount' },
+        },
+      },
+    ]),
+    Order.aggregate([
+      { $match: activeOrderFilter },
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $ne: [{ $ifNull: ['$customerEmail', ''] }, ''] },
+              { $ifNull: ['$customerEmail', ''] },
+              {
+                $cond: [
+                  { $ne: [{ $ifNull: ['$customerPhone', ''] }, ''] },
+                  { $ifNull: ['$customerPhone', ''] },
+                  { $toString: '$_id' },
+                ],
               },
-            },
-            {
-              $group: {
-                _id: null,
-                totalOrders: { $sum: 1 },
-                pendingOrders: {
-                  $sum: {
-                    $cond: [{ $in: ['$status', ['Order Confirmed', 'Confirmed', 'Pending']] }, 1, 0],
-                  },
-                },
-                totalRevenue: { $sum: '$totalAmount' },
+            ],
+          },
+        },
+      },
+      { $count: 'count' },
+    ]),
+    Order.find(activeOrderFilter).sort({ createdAt: -1 }).limit(5).lean(),
+    Order.countDocuments({
+      ...activeOrderFilter,
+      status: { $in: confirmedStatuses },
+      createdAt: { $gte: startOfToday, $lt: startOfTomorrow },
+    }),
+    Order.aggregate([
+      { $match: activeOrderFilter },
+      { $unwind: '$items' },
+      {
+        $match: {
+          'items.productId': { $ne: 'unknown-default' },
+          'items.name': { $ne: 'Unknown item' },
+        },
+      },
+      {
+        $group: {
+          _id: '$items.productId',
+          name: { $first: '$items.name' },
+          image: { $first: '$items.image' },
+          totalSold: { $sum: '$items.quantity' },
+        },
+      },
+      { $sort: { totalSold: -1 } },
+      { $limit: 5 },
+    ]),
+    Order.aggregate([
+      { $match: activeOrderFilter },
+      {
+        $group: {
+          _id: {
+            $cond: [
+              { $ne: [{ $ifNull: ['$customerPhone', ''] }, ''] },
+              { $ifNull: ['$customerPhone', ''] },
+              {
+                $cond: [
+                  { $ne: [{ $ifNull: ['$customerEmail', ''] }, ''] },
+                  { $ifNull: ['$customerEmail', ''] },
+                  { $toString: '$_id' },
+                ],
               },
+            ],
+          },
+          name: { $first: '$customerName' },
+          phone: { $first: '$customerPhone' },
+          email: { $first: '$customerEmail' },
+          totalSpent: { $sum: '$totalAmount' },
+          ordersCount: { $sum: 1 },
+        },
+      },
+      { $sort: { totalSpent: -1 } },
+      { $limit: 5 },
+    ]),
+    Product.aggregate([
+      {
+        $group: {
+          _id: null,
+          totalProducts: { $sum: 1 },
+          liveProducts: {
+            $sum: {
+              $cond: [{ $eq: ['$showOnStore', true] }, 1, 0],
             },
-          ],
-          customers: [
-            {
-              $match: {
-                isDraft: { $ne: true },
-                isDeleted: { $ne: true },
-              },
-            },
-            {
-              $group: {
-                _id: {
-                  $cond: [
-                    { $ne: [{ $ifNull: ['$customerEmail', ''] }, ''] },
-                    { $ifNull: ['$customerEmail', ''] },
-                    {
-                      $cond: [
-                        { $ne: [{ $ifNull: ['$customerPhone', ''] }, ''] },
-                        { $ifNull: ['$customerPhone', ''] },
-                        { $toString: '$_id' },
-                      ],
-                    },
-                  ],
-                },
-              },
-            },
-            { $count: 'count' },
-          ],
-          recentOrders: [
-            {
-              $match: {
-                isDraft: { $ne: true },
-                isDeleted: { $ne: true },
-              },
-            },
-            { $sort: { createdAt: -1 } },
-            { $limit: 5 },
-          ],
-          dailyConfirmedOrders: [
-            {
-              $match: {
-                isDraft: { $ne: true },
-                isDeleted: { $ne: true },
-                status: { $in: ['Order Confirmed', 'Confirmed', 'Pending'] },
-                createdAt: { $gte: startOfToday, $lt: startOfTomorrow },
-              },
-            },
-            { $count: 'count' },
-          ],
-          topProducts: [
-            {
-              $match: {
-                isDraft: { $ne: true },
-                isDeleted: { $ne: true },
-              },
-            },
-            { $unwind: '$items' },
-            {
-              $match: {
-                'items.productId': { $ne: 'unknown-default' },
-                'items.name': { $ne: 'Unknown item' },
-              },
-            },
-            {
-              $group: {
-                _id: '$items.productId',
-                name: { $first: '$items.name' },
-                image: { $first: '$items.image' },
-                totalSold: { $sum: '$items.quantity' },
-              },
-            },
-            { $sort: { totalSold: -1 } },
-            { $limit: 5 },
-          ],
-          topCustomers: [
-            {
-              $match: {
-                isDraft: { $ne: true },
-                isDeleted: { $ne: true },
-              },
-            },
-            {
-              $group: {
-                _id: {
-                  $cond: [
-                    { $ne: [{ $ifNull: ['$customerPhone', ''] }, ''] },
-                    { $ifNull: ['$customerPhone', ''] },
-                    {
-                      $cond: [
-                        { $ne: [{ $ifNull: ['$customerEmail', ''] }, ''] },
-                        { $ifNull: ['$customerEmail', ''] },
-                        { $toString: '$_id' },
-                      ],
-                    },
-                  ],
-                },
-                name: { $first: '$customerName' },
-                phone: { $first: '$customerPhone' },
-                email: { $first: '$customerEmail' },
-                totalSpent: { $sum: '$totalAmount' },
-                ordersCount: { $sum: 1 },
-              },
-            },
-            { $sort: { totalSpent: -1 } },
-            { $limit: 5 },
-          ],
+          },
         },
       },
     ]),
     Product.aggregate([
+      { $match: { showOnStore: true, vendors: { $exists: true, $ne: [] } } },
+      { $unwind: '$vendors' },
       {
-        $facet: {
-          counts: [
-            {
-              $group: {
-                _id: null,
-                totalProducts: { $sum: 1 },
-                liveProducts: {
-                  $sum: {
-                    $cond: [{ $eq: ['$showOnStore', true] }, 1, 0],
-                  },
-                },
-              },
-            },
-          ],
-          topVendors: [
-            { $match: { showOnStore: true, vendors: { $exists: true, $ne: [] } } },
-            { $unwind: '$vendors' },
-            {
-              $group: {
-                _id: {
-                  vendorId: '$vendors.vendorId',
-                  name: '$vendors.name',
-                  shopNumber: '$vendors.shopNumber',
-                },
-                totalLiveItems: { $sum: 1 },
-              },
-            },
-            { $sort: { totalLiveItems: -1, '_id.name': 1 } },
-            { $limit: 5 },
-          ],
+        $group: {
+          _id: {
+            vendorId: '$vendors.vendorId',
+            name: '$vendors.name',
+            shopNumber: '$vendors.shopNumber',
+          },
+          totalLiveItems: { $sum: 1 },
         },
       },
+      { $sort: { totalLiveItems: -1, '_id.name': 1 } },
+      { $limit: 5 },
     ]),
     Review.find().sort({ createdAt: -1 }).limit(5).populate('productId', 'Name images').lean(),
     loadLowStock(),
   ]);
 
-  const orderDashboard = orderDashboardAgg?.[0] || {};
-  const productDashboard = productDashboardAgg?.[0] || {};
-  const totals = orderDashboard.totals?.[0] || {};
-  const productCounts = productDashboard.counts?.[0] || {};
-  const recentOrders = Array.isArray(orderDashboard.recentOrders) ? orderDashboard.recentOrders : [];
-  const topVendorsAgg = Array.isArray(productDashboard.topVendors) ? productDashboard.topVendors : [];
+  let totalOrders = 0;
+  let totalRevenue = 0;
+  let confirmedOrders = 0;
+  let shippedOrders = 0;
+  let outForDeliveryOrders = 0;
+  for (const row of statusTotalsAgg) {
+    const count = Number(row?.count || 0);
+    totalOrders += count;
+    totalRevenue += Number(row?.revenue || 0);
+    if (confirmedStatuses.includes(row?._id)) confirmedOrders += count;
+    else if (row?._id === 'Shipped') shippedOrders += count;
+    else if (outForDeliveryStatuses.includes(row?._id)) outForDeliveryOrders += count;
+  }
+
+  const productCounts = productCountsAgg?.[0] || {};
   const { threshold: lowStockThreshold, products: lowStockProductsAgg } = lowStock;
 
   return {
     summary: {
-      totalOrders: Number(totals.totalOrders || 0),
-      pendingOrders: Number(totals.pendingOrders || 0),
+      totalOrders,
+      pendingOrders: confirmedOrders,
       totalProducts: Number(productCounts.totalProducts || 0),
       liveProducts: Number(productCounts.liveProducts || 0),
-      totalRevenue: Number(totals.totalRevenue || 0),
-      totalCustomers: Number(orderDashboard.customers?.[0]?.count || 0),
-      dailyConfirmedOrders: Number(orderDashboard.dailyConfirmedOrders?.[0]?.count || 0),
-      draftOrders: Number(orderDashboard.draftCount?.[0]?.count || 0),
-      confirmedOrders: Number(orderDashboard.confirmedCount?.[0]?.count || 0),
-      shippedOrders: Number(orderDashboard.shippedCount?.[0]?.count || 0),
-      outForDeliveryOrders: Number(orderDashboard.outForDeliveryCount?.[0]?.count || 0),
+      totalRevenue,
+      totalCustomers: Number(customersAgg?.[0]?.count || 0),
+      dailyConfirmedOrders: Number(dailyConfirmedOrders || 0),
+      draftOrders: Number(draftOrders || 0),
+      confirmedOrders,
+      shippedOrders,
+      outForDeliveryOrders,
       lowStockCount: lowStockProductsAgg.length,
     },
     recentOrders: recentOrders.map(toOrderSummaryRow),
-    topProducts: Array.isArray(orderDashboard.topProducts) ? orderDashboard.topProducts : [],
-    topVendors: topVendorsAgg.map((entry) => ({
+    topProducts: Array.isArray(topProductsAgg) ? topProductsAgg : [],
+    topVendors: (Array.isArray(topVendorsAgg) ? topVendorsAgg : []).map((entry) => ({
       vendorId: entry?._id?.vendorId?.toString?.() || '',
       name: String(entry?._id?.name || '').trim(),
       shopNumber: String(entry?._id?.shopNumber || '').trim(),
       totalLiveItems: Number(entry?.totalLiveItems || 0),
     })).filter((entry) => entry.name),
-    topCustomers: Array.isArray(orderDashboard.topCustomers) ? orderDashboard.topCustomers : [],
+    topCustomers: Array.isArray(topCustomersAgg) ? topCustomersAgg : [],
     lowStockThreshold,
     lowStockProducts: lowStockProductsAgg.map((p) => ({
       _id: p._id.toString(),

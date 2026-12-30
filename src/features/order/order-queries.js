@@ -150,19 +150,19 @@ export async function getAdminOrdersPage({
   const safePage = Math.max(1, Number(page) || 1);
   const safeLimit = Math.min(200, Math.max(1, Number(limit) || 12));
 
-  const query = { isDeleted: { $ne: true } };
+  const query = { isDeleted: false };
 
   if (safeStatus === 'draft') {
     query.isDraft = true;
   } else if (safeStatus !== 'all') {
-    query.isDraft = { $ne: true };
+    query.isDraft = false;
     query.status = getOrderStatusQueryValue(safeStatus);
   }
 
   // Works on any tab: orders whose bank deposit still has to be checked.
   if (safePaymentFilter === 'bank-pending') {
     query.paymentStatus = 'Pending Bank Verification';
-    query.isDraft = { $ne: true };
+    query.isDraft = false;
   }
 
   if (safeStatus === 'Delivered') {
@@ -210,8 +210,8 @@ export async function getAdminOrdersPage({
     Order.aggregate([
       {
         $match: {
-          isDraft: { $ne: true },
-          isDeleted: { $ne: true },
+          isDeleted: false,
+          isDraft: false,
         },
       },
       {
@@ -221,9 +221,9 @@ export async function getAdminOrdersPage({
         },
       },
     ]),
-    Order.countDocuments({ isDraft: true, isDeleted: { $ne: true } }),
+    Order.countDocuments({ isDeleted: false, isDraft: true }),
     Order.countDocuments({ isDeleted: true }),
-    Order.countDocuments({ isDraft: { $ne: true }, isDeleted: { $ne: true }, status: 'Delivered', paymentStatus: 'Paid' }),
+    Order.countDocuments({ isDeleted: false, isDraft: false, status: 'Delivered', paymentStatus: 'Paid' }),
   ]);
 
   const statusCountMap = new Map(
